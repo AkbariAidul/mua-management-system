@@ -1,0 +1,18 @@
+project_id = "aliyya-makeup"
+
+# Semua fungsi memverifikasi otorisasi sendiri:
+# - sync-calendar: token admin + tabel admin_users (requireAdmin)
+# - create-booking: rate-limit Turnstile + RPC service role
+# - availability & booking-portal: hanya data publik / token booking
+# verify_jwt dimatikan agar tetap jalan dengan publishable key baru Supabase.
+[functions.availability]
+verify_jwt = false
+
+[functions.create-booking]
+verify_jwt = false
+
+[functions.booking-portal]
+verify_jwt = false
+
+[functions.sync-calendar]
+verify_jwt = false

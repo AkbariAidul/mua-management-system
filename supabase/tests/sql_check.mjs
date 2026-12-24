@@ -1,0 +1,775 @@
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync } from "node:fs";
+import assert from "node:assert/strict";
+
+const db = new PGlite();
+const migration = readFileSync(new URL("../migrations/0001_init.sql", import.meta.url), "utf8");
+
+const ID = {
+  svcWisuda: "10000000-0000-4000-8000-000000000001",
+  svcHourly: "10000000-0000-4000-8000-000000000006",
+  svcCustom: "10000000-0000-4000-8000-000000000007",
+  svcPesta: "10000000-0000-4000-8000-000000000004",
+  svcFoto: "10000000-0000-4000-8000-000000000005",
+  cash: "20000000-0000-4000-8000-000000000001",
+  bank: "20000000-0000-4000-8000-000000000002",
+  qris: "20000000-0000-4000-8000-000000000003",
+  ar: "20000000-0000-4000-8000-000000000004",
+  deposit: "20000000-0000-4000-8000-000000000008",
+  equity: "20000000-0000-4000-8000-000000000010",
+  revenue: "20000000-0000-4000-8000-000000000013",
+  expSupplies: "20000000-0000-4000-8000-000000000015",
+};
+
+const WITA = 8 * 3600 * 1000;
+const pad = (n) => String(n).padStart(2, "0");
+function witaToday() {
+  return new Date(Date.now() + WITA).toISOString().slice(0, 10);
+}
+function addDaysKey(key, days) {
+  const [y, m, d] = key.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  return `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}-${pad(dt.getUTCDate())}`;
+}
+function witaIso(key, time) {
+  const [y, m, d] = key.split("-").map(Number);
+  const [hh, mm] = time.split(":").map(Number);
+  return new Date(Date.UTC(y, m - 1, d, hh, mm) - WITA).toISOString();
+}
+function prevMonth(key) {
+  const [y, m] = key.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 2, 1));
+  return `${dt.getUTCFullYear()}-${pad(dt.getUTCMonth() + 1)}`;
+}
+
+async function one(sql, params = []) {
+  const res = await db.query(sql, params);
+  return res.rows[0];
+}
+async function all(sql, params = []) {
+  const res = await db.query(sql, params);
+  return res.rows;
+}
+// PGlite returns composite values as text; expand them into columns like PostgREST does.
+async function callComposite(callSql, params = []) {
+  return one(`with r as (select ${callSql} as p) select (p).* from r`, params);
+}
+async function expectError(fn, pattern, label = "") {
+  let raised = null;
+  try {
+    await fn();
+  } catch (e) {
+    raised = e;
+  }
+  assert.ok(raised, `expected error${label ? " (" + label + ")" : ""} but call succeeded`);
+  const msg = String(raised.message ?? raised);
+  assert.match(msg, pattern, `unexpected error message: ${msg}`);
+  return msg;
+}
+
+let passed = 0;
+function ok(label) {
+  passed += 1;
+  console.log(`  ok ${passed} - ${label}`);
+}
+
+async function setActor(role, email = null) {
+  await db.exec("reset role");
+  const claims = email ? { email, role } : { role };
+  await db.query("select set_config('request.jwt.claims', $1, false)", [JSON.stringify(claims)]);
+  if (role !== "postgres") await db.exec(`set role ${role}`);
+}
+
+/* ---------------------------- stubs + migration ---------------------------- */
+await db.exec(`
+create schema if not exists auth;
+create or replace function auth.jwt() returns jsonb language sql stable as $$
+  select coalesce(nullif(current_setting('request.jwt.claims', true), '')::jsonb, '{}'::jsonb)
+$$;
+create schema if not exists storage;
+create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, owner uuid, created_at timestamptz default now());
+alter table storage.objects enable row level security;
+do $$ begin create role anon nologin; exception when duplicate_object then null; end $$;
+do $$ begin create role authenticated nologin; exception when duplicate_object then null; end $$;
+do $$ begin create role service_role nologin; exception when duplicate_object then null; end $$;
+`);
+await db.exec(migration);
+await db.exec(`
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on all tables in schema public to anon, authenticated, service_role;
+grant usage, select on all sequences in schema public to anon, authenticated, service_role;
+`);
+ok("migration applied on PGlite (Postgres WASM)");
+
+/* --------------------------------- seed ---------------------------------- */
+{
+  const counts = await one(`select
+    (select count(*)::int from settings) as settings,
+    (select count(*)::int from weekly_hours) as hours,
+    (select count(*)::int from accounts) as accounts,
+    (select count(*)::int from bank_accounts) as banks,
+    (select count(*)::int from services) as services,
+    (select count(*)::int from gallery_categories) as cats,
+    (select count(*)::int from gallery_items) as items,
+    (select count(*)::int from storage.buckets) as buckets`);
+  assert.deepEqual(counts, { settings: 1, hours: 7, accounts: 20, banks: 1, services: 7, cats: 6, items: 24, buckets: 2 });
+  const buckets = await all(`select id, public from storage.buckets order by id`);
+  assert.deepEqual(buckets, [{ id: "gallery", public: true }, { id: "proofs", public: false }]);
+  ok("seed rows and storage buckets");
+}
+
+/* --------------------------- RLS as anon --------------------------------- */
+const today = witaToday();
+await setActor("anon");
+{
+  assert.equal((await one(`select public.is_admin() as v`)).v, false);
+  assert.equal((await one(`select count(*)::int as c from bookings`)).c, 0);
+  assert.equal((await one(`select count(*)::int as c from accounts`)).c, 0);
+  assert.equal((await one(`select count(*)::int as c from payments`)).c, 0);
+  assert.equal((await one(`select count(*)::int as c from journals`)).c, 0);
+  assert.equal((await one(`select count(*)::int as c from expenses`)).c, 0);
+  assert.equal((await one(`select count(*)::int as c from admin_users`)).c, 0);
+  assert.equal((await one(`select count(*)::int as c from settings`)).c, 0);
+  const publicSettings = await one(`select * from public.public_settings`);
+  assert.ok(publicSettings.brand_name, "public_settings must expose non-sensitive columns");
+  assert.equal("google_calendar_id" in publicSettings, false);
+  assert.equal((await one(`select count(*)::int as c from public.settings where google_calendar_id is not null`)).c, 0);
+  assert.equal((await one(`select count(*)::int as c from weekly_hours`)).c, 7);
+  assert.equal((await one(`select count(*)::int as c from services`)).c, 6);
+  assert.equal((await one(`select count(*)::int as c from gallery_items where is_published`)).c, 24);
+  assert.equal((await one(`select count(*)::int as c from bank_accounts`)).c, 1);
+  const quote = await all(`select name, quote_token from public.get_quote_service('demo-custom')`);
+  assert.equal(quote.length, 1);
+  assert.equal(quote[0].name, "Paket Custom (Contoh Penawaran)");
+  assert.equal((await all(`select 1 from public.get_quote_service('salah')`)).length, 0);
+  await expectError(
+    () => db.query(`insert into public.bookings (code, lookup_token, service_id, service_name, service_mode, start_at, end_at, total_amount, payment_option, amount_due, customer_name, customer_phone) values ('X','y',$1,'s','session', now(), now(), 1,'full',1,'a','b')`, [ID.svcWisuda]),
+    /row-level security/,
+    "anon insert booking",
+  );
+  await expectError(
+    () => db.query(`select * from public.admin_save_settings('{}'::jsonb, '[]'::jsonb)`),
+    /permission denied/,
+    "anon execute admin RPC",
+  );
+  ok("anon RLS: public reads only, quote RPC, no private data leaks");
+}
+
+/* --------------------- authenticated non-admin --------------------------- */
+await setActor("authenticated", "bukan@admin.local");
+{
+  assert.equal((await one(`select public.is_admin() as v`)).v, false);
+  assert.equal((await one(`select count(*)::int as c from bookings`)).c, 0);
+  assert.equal((await one(`select count(*)::int as c from settings`)).c, 0);
+  assert.equal((await one(`select count(*)::int as c from public.public_settings`)).c, 1);
+  assert.equal((await one(`select count(*)::int as c from time_blocks`)).c, 0);
+  await expectError(
+    () => db.query(`select public.admin_create_journal(current_date, 'Coba', '[]'::jsonb)`),
+    /Akses ditolak/,
+    "non-admin journal",
+  );
+  ok("authenticated non-admin is rejected");
+}
+
+/* ------------------------ secure_create_booking -------------------------- */
+await setActor("service_role");
+const day3 = addDaysKey(today, 3);
+const day4 = addDaysKey(today, 4);
+const day5 = addDaysKey(today, 5);
+const day6 = addDaysKey(today, 6);
+
+const createBooking = async (params) => {
+  const row = await one(
+    `select public.secure_create_booking(
+      p_service_id => $1, p_quote_token => $2, p_start_at => $3::timestamptz, p_hours => $4,
+      p_customer_name => $5, p_customer_phone => $6, p_notes => $7, p_payment_option => $8,
+      p_external_busy => $9::jsonb) as r`,
+    [
+      params.serviceId,
+      params.quoteToken ?? null,
+      params.startAt,
+      params.hours ?? null,
+      params.name,
+      params.phone,
+      params.notes ?? "",
+      params.option,
+      JSON.stringify(params.externalBusy ?? []),
+    ],
+  );
+  return row.r;
+};
+
+const bookingA = await createBooking({
+  serviceId: ID.svcWisuda,
+  startAt: witaIso(day3, "10:00"),
+  name: "Siti Aminah",
+  phone: "081234567890",
+  option: "dp",
+});
+assert.equal(bookingA.booking.status, "pending_payment");
+assert.equal(bookingA.booking.payment_option, "dp");
+assert.equal(bookingA.booking.dp_percent, 30);
+assert.equal(bookingA.booking.total_amount, 350000);
+assert.equal(bookingA.booking.amount_due, 105000);
+assert.equal(bookingA.booking.amount_paid, 0);
+assert.equal(bookingA.booking.payment_status, "unpaid");
+assert.match(bookingA.booking.code, /^ALY-\d{6}-[A-Z0-9]{4}$/);
+assert.equal(bookingA.booking.lookup_token.length, 32);
+assert.equal(bookingA.payment.kind, "dp");
+assert.equal(bookingA.payment.amount, 105000);
+assert.equal(bookingA.payment.status, "pending");
+assert.equal(bookingA.payment.accounting_account_id, ID.bank);
+assert.equal(new Date(bookingA.booking.end_at) - new Date(bookingA.booking.start_at), 120 * 60000);
+assert.ok(new Date(bookingA.booking.hold_expires_at).getTime() > Date.now());
+const withinHold = (await one(`select (now() + interval '40 minutes') < $1::timestamptz as v`, [bookingA.booking.hold_expires_at])).v;
+assert.equal(withinHold, true);
+ok("create booking DP: amounts, code, hold, linked pending payment");
+
+await expectError(
+  () => createBooking({ serviceId: ID.svcWisuda, startAt: witaIso(day3, "10:00"), name: "Budi", phone: "081234567891", option: "full" }),
+  /sudah tidak tersedia/,
+  "double book",
+);
+await expectError(
+  () => createBooking({ serviceId: ID.svcWisuda, startAt: witaIso(day3, "10:15"), name: "Budi", phone: "081234567891", option: "full" }),
+  /sudah tidak tersedia/,
+  "off-grid 10:15",
+);
+await expectError(
+  () => createBooking({ serviceId: ID.svcWisuda, startAt: witaIso(day3, "17:00"), name: "Budi", phone: "081234567891", option: "full" }),
+  /sudah tidak tersedia/,
+  "17:00 + 150min exceeds 18:00",
+);
+await expectError(
+  () => createBooking({ serviceId: ID.svcWisuda, startAt: witaIso(day3, "11:30"), name: "Budi", phone: "081234567891", option: "full", externalBusy: [{ startAt: witaIso(day3, "12:00"), endAt: witaIso(day3, "13:00") }] }),
+  /sudah tidak tersedia/,
+  "external google busy overlap",
+);
+await expectError(
+  () => createBooking({ serviceId: ID.svcWisuda, startAt: witaIso(day3, "11:30"), name: "B", phone: "081234567891", option: "full" }),
+  /Nama minimal 2 karakter/,
+);
+await expectError(
+  () => createBooking({ serviceId: ID.svcWisuda, startAt: witaIso(day3, "11:30"), name: "Budi", phone: "12345", option: "full" }),
+  /Nomor WhatsApp tidak valid/,
+);
+await expectError(
+  () => createBooking({ serviceId: ID.svcWisuda, startAt: "2020-01-01T01:00:00.000Z", name: "Budi", phone: "081234567891", option: "full" }),
+  /harus di masa depan/,
+);
+await expectError(
+  () => createBooking({ serviceId: ID.svcCustom, quoteToken: "salah", startAt: witaIso(day3, "08:00"), name: "Budi", phone: "081234567891", option: "full" }),
+  /Layanan tidak ditemukan atau sudah tidak aktif/,
+  "custom service wrong token",
+);
+await expectError(
+  () => createBooking({ serviceId: ID.svcHourly, hours: 9, startAt: witaIso(day4, "08:00"), name: "Budi", phone: "081234567891", option: "full" }),
+  /Durasi per jam harus 1 sampai 8 jam/,
+);
+ok("create booking validations: conflicts, grid, hours, external busy, phone, quote token");
+
+// time block conflict (insert as table owner, then continue as service_role)
+await setActor("postgres");
+await db.query(`insert into public.time_blocks (start_at, end_at, reason) values ($1, $2, 'Acara keluarga')`, [witaIso(day3, "15:00"), witaIso(day3, "16:00")]);
+await setActor("anon");
+assert.equal((await one(`select count(*)::int as c from time_blocks`)).c, 0);
+await setActor("service_role");
+await expectError(
+  () => createBooking({ serviceId: ID.svcWisuda, startAt: witaIso(day3, "14:30"), name: "Budi", phone: "081234567891", option: "full" }),
+  /sudah tidak tersedia/,
+  "time block overlap (14:30-16:30 vs 15:00-16:00)",
+);
+ok("time block blocks conflicting slot");
+
+// full-payment custom (non-public) booking with valid quote token
+const bookingC = await createBooking({
+  serviceId: ID.svcCustom,
+  quoteToken: "demo-custom",
+  startAt: witaIso(day6, "08:00"),
+  name: "Rina Custom",
+  phone: "+6281234567891",
+  option: "full",
+});
+assert.equal(bookingC.booking.payment_option, "full");
+assert.equal(bookingC.booking.dp_percent, 0);
+assert.equal(bookingC.booking.amount_due, 500000);
+assert.equal(bookingC.payment.kind, "full");
+ok("custom service booking via quote token (full payment)");
+
+// hourly booking: 2 hours x 150000, DP 30% = 90000
+const bookingB = await createBooking({
+  serviceId: ID.svcHourly,
+  hours: 2,
+  startAt: witaIso(day4, "10:00"),
+  name: "Dewi Lestari",
+  phone: "081298765432",
+  option: "dp",
+});
+assert.equal(bookingB.booking.hours, 2);
+assert.equal(bookingB.booking.total_amount, 300000);
+assert.equal(bookingB.booking.amount_due, 60000 * 1.5);
+assert.equal(new Date(bookingB.booking.end_at) - new Date(bookingB.booking.start_at), 120 * 60000);
+assert.equal(bookingB.booking.buffer_minutes, 30);
+ok("hourly booking: total, DP rounding, end time");
+
+// remaining bookings for other scenarios
+const bookingD = await createBooking({ serviceId: ID.svcPesta, startAt: witaIso(day4, "14:00"), name: "Tari CancelRefund", phone: "081200000001", option: "dp" });
+const bookingE = await createBooking({ serviceId: ID.svcFoto, startAt: witaIso(day5, "10:00"), name: "Eka CancelNoRefund", phone: "081200000002", option: "dp" });
+const bookingF = await createBooking({ serviceId: ID.svcPesta, startAt: witaIso(day5, "14:00"), name: "Fajar PendingCancel", phone: "081200000003", option: "full" });
+
+/* ----------------------------- admin actor ------------------------------- */
+await setActor("postgres");
+await db.query(`insert into public.admin_users (email) values ('owner@aliyya.local')`);
+await setActor("authenticated", "Owner@Aliyya.local");
+{
+  assert.equal((await one(`select public.is_admin() as v`)).v, true);
+  assert.equal((await one(`select count(*)::int as c from bookings`)).c, 6);
+  assert.equal((await one(`select count(*)::int as c from payments`)).c, 6);
+  assert.equal((await one(`select count(*)::int as c from settings`)).c, 1);
+  assert.equal((await one(`select count(*)::int as c from time_blocks`)).c, 1);
+  ok("admin allowlist works (case-insensitive email) and admin sees all rows via RLS");
+}
+
+/* ------------------------ verify / reject payment ------------------------- */
+// Booking C: reject proof, ensure hold extended + booking back to pending
+await db.query(`select public.admin_reject_payment(p_payment_id => $1, p_reason => 'Bukti buram, mohon unggah ulang')`, [bookingC.payment.id]);
+{
+  const pay = await one(`select status, rejection_reason, verified_at from payments where id = $1`, [bookingC.payment.id]);
+  assert.equal(pay.status, "rejected");
+  assert.match(pay.rejection_reason, /Bukti buram/);
+  const bk = await one(`select status, payment_status, hold_expires_at from bookings where id = $1`, [bookingC.booking.id]);
+  assert.equal(bk.status, "pending_payment");
+  assert.equal(bk.payment_status, "unpaid");
+  assert.ok(new Date(bk.hold_expires_at).getTime() > Date.now());
+  await expectError(
+    () => db.query(`select public.admin_verify_payment(p_payment_id => $1, p_accounting_account_id => $2, p_method => 'transfer')`, [bookingC.payment.id, ID.bank]),
+    /sudah diproses/,
+  );
+  await expectError(
+    () => db.query(`select public.admin_reject_payment(p_payment_id => $1, p_reason => 'x')`, [bookingC.payment.id]),
+    /minimal 3 karakter/,
+  );
+  ok("reject payment: status, reason, reverted booking, hold extended, double-process blocked");
+}
+
+// Booking A: verify DP (30% = 105000) into bank
+await db.query(`select public.admin_verify_payment(p_payment_id => $1, p_accounting_account_id => $2, p_method => 'transfer')`, [bookingA.payment.id, ID.bank]);
+{
+  const bk = await one(`select status, amount_paid, payment_status, hold_expires_at from bookings where id = $1`, [bookingA.booking.id]);
+  assert.deepEqual(bk, { status: "confirmed", amount_paid: 105000, payment_status: "dp_paid", hold_expires_at: null });
+  const pay = await one(`select status, method, verified_at, rejection_reason from payments where id = $1`, [bookingA.payment.id]);
+  assert.equal(pay.status, "verified");
+  assert.equal(pay.method, "transfer");
+  assert.ok(pay.verified_at);
+  const lines = await all(
+    `select jl.account_id, jl.debit::int, jl.credit::int, j.number, j.source, j.source_id, j.date::text, j.created_by
+       from journals j join journal_lines jl on jl.journal_id = j.id where j.source_id = $1 order by jl.debit desc`,
+    [bookingA.payment.id],
+  );
+  assert.equal(lines.length, 2);
+  assert.equal(lines[0].number, lines[1].number);
+  assert.equal(lines[0].account_id, ID.bank);
+  assert.equal(lines[0].debit, 105000);
+  assert.equal(lines[0].credit, 0);
+  assert.equal(lines[1].account_id, ID.deposit);
+  assert.equal(lines[1].credit, 105000);
+  assert.equal(lines[0].date, today);
+  assert.equal(lines[0].created_by, "Owner@Aliyya.local");
+  await expectError(
+    () => db.query(`select public.admin_verify_payment(p_payment_id => $1, p_accounting_account_id => $2, p_method => 'transfer')`, [bookingA.payment.id, ID.bank]),
+    /sudah diproses/,
+    "verify twice",
+  );
+  await expectError(
+    () => db.query(`select public.admin_verify_payment(p_payment_id => $1, p_accounting_account_id => $2, p_method => 'transfer')`, [bookingC.payment.id, ID.bank]),
+    /sudah diproses/,
+    "verify rejected payment",
+  );
+  ok("verify DP: cash Dr / customer_deposit Cr, booking confirmed, hold cleared");
+}
+
+/* --------------------- complete + settlement (A) ------------------------- */
+{
+  // Recording payment on non-cash/expense account must fail.
+  await expectError(
+    () => db.query(`select public.admin_record_payment(p_booking_id => $1, p_amount => 1000, p_method => 'cash', p_accounting_account_id => $2, p_proof_path => null, p_proof_note => '')`, [bookingA.booking.id, ID.ar]),
+    /Pilih akun kas\/bank yang aktif/,
+  );
+  await expectError(
+    () => db.query(`select public.admin_record_payment(p_booking_id => $1, p_amount => 350000, p_method => 'cash', p_accounting_account_id => $2, p_proof_path => null, p_proof_note => '')`, [bookingA.booking.id, ID.bank]),
+    /melebihi sisa tagihan/,
+  );
+
+  await db.query(`select public.admin_complete_booking(p_booking_id => $1)`, [bookingA.booking.id]);
+  const bk = await one(`select status, payment_status, amount_paid, completed_at from bookings where id = $1`, [bookingA.booking.id]);
+  assert.equal(bk.status, "completed");
+  assert.equal(bk.payment_status, "dp_paid");
+  assert.ok(bk.completed_at);
+  const rows = await all(
+    `select jl.account_id, jl.debit::int, jl.credit::int from journals j join journal_lines jl on jl.journal_id = j.id
+      where j.source = 'revenue' and j.source_id = $1 order by jl.debit desc`,
+    [bookingA.booking.id],
+  );
+  assert.deepEqual(rows, [
+    { account_id: ID.ar, debit: 245000, credit: 0 },
+    { account_id: ID.deposit, debit: 105000, credit: 0 },
+    { account_id: ID.revenue, debit: 0, credit: 350000 },
+  ]);
+  await expectError(
+    () => db.query(`select public.admin_complete_booking(p_booking_id => $1)`, [bookingA.booking.id]),
+    /Hanya booking terkonfirmasi/,
+  );
+
+  // Settlement after completion: Dr bank / Cr AR
+  const settlement = await callComposite(
+    `public.admin_record_payment(p_booking_id => $1, p_amount => 245000, p_method => 'transfer', p_accounting_account_id => $2, p_proof_path => 'manual/x.webp', p_proof_note => 'Pelunasan transfer')`,
+    [bookingA.booking.id, ID.bank],
+  );
+  assert.equal(settlement.kind, "settlement");
+  assert.equal(settlement.status, "verified");
+  assert.equal(settlement.amount, 245000);
+  assert.equal(settlement.proof_path, "manual/x.webp");
+  const lines = await all(
+    `select jl.account_id, jl.debit::int, jl.credit::int from journals j join journal_lines jl on jl.journal_id = j.id where j.source_id = $1`,
+    [settlement.id],
+  );
+  assert.deepEqual(lines.sort((a, b) => b.debit - a.debit), [
+    { account_id: ID.bank, debit: 245000, credit: 0 },
+    { account_id: ID.ar, debit: 0, credit: 245000 },
+  ]);
+  const bk2 = await one(`select payment_status, amount_paid, status from bookings where id = $1`, [bookingA.booking.id]);
+  assert.deepEqual(bk2, { payment_status: "paid", amount_paid: 350000, status: "completed" });
+  await expectError(
+    () => db.query(`select public.admin_record_payment(p_booking_id => $1, p_amount => 1000, p_method => 'cash', p_accounting_account_id => $2, p_proof_path => null, p_proof_note => '')`, [bookingA.booking.id, ID.bank]),
+    /melebihi sisa tagihan/,
+  );
+  const arLedger = await one(
+    `select coalesce(sum(jl.debit - jl.credit), 0)::int as bal from journal_lines jl
+      join journals j on j.id = jl.journal_id join accounts a on a.id = jl.account_id where a.system_key = 'accounts_receivable'`,
+  );
+  assert.equal(arLedger.bal, 0);
+  const depositLedger = await one(
+    `select coalesce(sum(jl.credit - jl.debit), 0)::int as bal from journal_lines jl
+      join journals j on j.id = jl.journal_id join accounts a on a.id = jl.account_id where a.system_key = 'customer_deposit'`,
+  );
+  assert.equal(depositLedger.bal, 0);
+  ok("complete booking: Dr deposit + Dr AR / Cr revenue; settlement Dr bank / Cr AR; AR & deposit zero");
+}
+
+/* --------------------- hourly B: DP cash, full qris, complete ------------ */
+{
+  await db.query(`select public.admin_verify_payment(p_payment_id => $1, p_accounting_account_id => $2, p_method => 'cash')`, [bookingB.payment.id, ID.cash]);
+  let bk = await one(`select amount_paid, payment_status, status from bookings where id = $1`, [bookingB.booking.id]);
+  assert.deepEqual(bk, { amount_paid: 90000, payment_status: "dp_paid", status: "confirmed" });
+  const rec = await callComposite(
+    `public.admin_record_payment(p_booking_id => $1, p_amount => 210000, p_method => 'qris', p_accounting_account_id => $2, p_proof_path => null, p_proof_note => '')`,
+    [bookingB.booking.id, ID.qris],
+  );
+  assert.equal(rec.kind, "full");
+  bk = await one(`select amount_paid, payment_status, status from bookings where id = $1`, [bookingB.booking.id]);
+  assert.deepEqual(bk, { amount_paid: 300000, payment_status: "paid", status: "confirmed" });
+  const qrisCredit = await one(
+    `select jl.credit::int as c, a.system_key as k from journals j join journal_lines jl on jl.journal_id = j.id join accounts a on a.id = jl.account_id where j.source_id = $1 and jl.credit > 0`,
+    [rec.id],
+  );
+  assert.deepEqual(qrisCredit, { c: 210000, k: "customer_deposit" });
+  await db.query(`select public.admin_complete_booking(p_booking_id => $1)`, [bookingB.booking.id]);
+  const revLines = await all(
+    `select a.system_key as k, jl.debit::int as d, jl.credit::int as c from journals j join journal_lines jl on jl.journal_id = j.id join accounts a on a.id = jl.account_id where j.source = 'revenue' and j.source_id = $1 order by jl.debit desc`,
+    [bookingB.booking.id],
+  );
+  assert.deepEqual(revLines, [
+    { k: "customer_deposit", d: 300000, c: 0 },
+    { k: "service_revenue", d: 0, c: 300000 },
+  ]);
+  ok("hourly booking: DP cash + full QRIS recorded manually, revenue recognised with no receivable");
+}
+
+/* --------------------------- cancel bookings ----------------------------- */
+{
+  await db.query(`select public.admin_verify_payment(p_payment_id => $1, p_accounting_account_id => $2, p_method => 'transfer')`, [bookingD.payment.id, ID.bank]);
+  const before = (await one(`select count(*)::int as c from journals`)).c;
+  await db.query(`select public.admin_cancel_booking(p_booking_id => $1, p_refund_account_id => $2)`, [bookingD.booking.id, ID.cash]);
+  const after = (await one(`select count(*)::int as c from journals`)).c;
+  assert.equal(after, before + 1);
+  const refund = await all(
+    `select a.system_key as k, jl.debit::int as d, jl.credit::int as c, j.source, j.source_id, j.reversal_of from journals j
+      join journal_lines jl on jl.journal_id = j.id join accounts a on a.id = jl.account_id where j.source_id = $1 and j.source = 'reversal'`,
+    [bookingD.booking.id],
+  );
+  assert.equal(refund.length, 2);
+  assert.equal(refund.find((r) => r.k === "customer_deposit").d, 120000);
+  assert.equal(refund.find((r) => r.k === "cash").c, 120000);
+  const bkD = await one(`select status, hold_expires_at from bookings where id = $1`, [bookingD.booking.id]);
+  assert.equal(bkD.status, "cancelled");
+  assert.equal(bkD.hold_expires_at, null);
+  await expectError(
+    () => db.query(`select public.admin_cancel_booking(p_booking_id => $1, p_refund_account_id => null)`, [bookingD.booking.id]),
+    /sudah tidak aktif/,
+  );
+  await expectError(
+    () => db.query(`select public.admin_cancel_booking(p_booking_id => $1, p_refund_account_id => null)`, [bookingA.booking.id]),
+    /tidak bisa dibatalkan/,
+  );
+  await expectError(
+    () => db.query(`select public.admin_complete_booking(p_booking_id => $1)`, [bookingD.booking.id]),
+    /Hanya booking terkonfirmasi/,
+  );
+
+  // E: verified DP, cancel without refund -> deposit remains liability, no new journal
+  await db.query(`select public.admin_verify_payment(p_payment_id => $1, p_accounting_account_id => $2, p_method => 'transfer')`, [bookingE.payment.id, ID.bank]);
+  const beforeE = (await one(`select count(*)::int as c from journals`)).c;
+  await db.query(`select public.admin_cancel_booking(p_booking_id => $1, p_refund_account_id => null)`, [bookingE.booking.id]);
+  assert.equal((await one(`select count(*)::int as c from journals`)).c, beforeE);
+  assert.equal((await one(`select status from bookings where id = $1`, [bookingE.booking.id])).status, "cancelled");
+
+  // F: pending cancelled -> pending payment rejected, then cannot verify
+  await db.query(`select public.admin_cancel_booking(p_booking_id => $1, p_refund_account_id => null)`, [bookingF.booking.id]);
+  const payF = await one(`select status, rejection_reason from payments where id = $1`, [bookingF.payment.id]);
+  assert.equal(payF.status, "rejected");
+  assert.match(payF.rejection_reason, /Booking dibatalkan oleh owner/);
+  await expectError(
+    () => db.query(`select public.admin_verify_payment(p_payment_id => $1, p_accounting_account_id => $2, p_method => 'transfer')`, [bookingF.payment.id, ID.bank]),
+    /sudah diproses/,
+  );
+  ok("cancel: refund journal (Dr deposit / Cr cash), non-refund keeps deposit, pending proofs rejected");
+}
+
+/* ------------------------------- expenses -------------------------------- */
+{
+  await expectError(
+    () => db.query(`select public.admin_create_expense(p_date => $1, p_description => 'Salah akun', p_amount => 1000, p_expense_account_id => $2, p_payment_account_id => $3, p_receipt_path => null)`, [today, ID.deposit, ID.bank]),
+    /Pilih akun beban yang aktif/,
+  );
+  await expectError(
+    () => db.query(`select public.admin_create_expense(p_date => $1, p_description => 'Salah kas', p_amount => 1000, p_expense_account_id => $2, p_payment_account_id => $3, p_receipt_path => null)`, [today, ID.expSupplies, ID.ar]),
+    /Pilih akun kas\/bank yang aktif/,
+  );
+  await expectError(
+    () => db.query(`select public.admin_create_expense(p_date => $1, p_description => 'Nol', p_amount => 0, p_expense_account_id => $2, p_payment_account_id => $3, p_receipt_path => null)`, [today, ID.expSupplies, ID.bank]),
+    /harus lebih dari 0/,
+  );
+  const exp = await callComposite(
+    `public.admin_create_expense(p_date => $1, p_description => 'Beli spons & kapas', p_amount => 50000, p_expense_account_id => $2, p_payment_account_id => $3, p_receipt_path => 'receipts/a.webp')`,
+    [today, ID.expSupplies, ID.bank],
+  );
+  assert.equal(exp.status, "posted");
+  assert.equal(exp.amount, 50000);
+  assert.equal(exp.receipt_path, "receipts/a.webp");
+  const lines = await all(
+    `select a.system_key as k, jl.debit::int as d, jl.credit::int as c, j.source, j.source_id from journals j join journal_lines jl on jl.journal_id = j.id join accounts a on a.id = jl.account_id where j.id = $1 order by jl.debit desc`,
+    [exp.journal_id],
+  );
+  assert.deepEqual(lines, [
+    { k: null, d: 50000, c: 0, source: "expense", source_id: exp.id },
+    { k: "bank", d: 0, c: 50000, source: "expense", source_id: exp.id },
+  ]);
+  await db.query(`select public.admin_void_expense(p_expense_id => $1)`, [exp.id]);
+  assert.equal((await one(`select status from expenses where id = $1`, [exp.id])).status, "void");
+  const rev = await all(
+    `select a.system_key as k, jl.debit::int as d, jl.credit::int as c, j.source, j.reversal_of, j.date::text as dt from journals j join journal_lines jl on jl.journal_id = j.id join accounts a on a.id = jl.account_id where j.reversal_of = $1`,
+    [exp.journal_id],
+  );
+  assert.equal(rev.length, 2);
+  assert.equal(rev.find((r) => r.k === "bank").d, 50000);
+  assert.equal(rev[0].dt, today);
+  assert.equal(rev[0].source, "reversal");
+  await expectError(() => db.query(`select public.admin_void_expense(p_expense_id => $1)`, [exp.id]), /sudah dibatalkan/);
+  ok("expense: auto journal Dr expense / Cr cash, void reversal dated today, guards");
+}
+
+/* ------------------------------- accounts -------------------------------- */
+{
+  const acc = await callComposite(
+    `public.admin_save_account(p_id => null, p_code => '5999', p_name => 'Beban Lain-lain', p_type => 'expense', p_normal_balance => 'debit', p_is_cash => false, p_is_active => true)`,
+  );
+  assert.equal(acc.code, "5999");
+  assert.equal(acc.system_key, null);
+  await expectError(
+    () => db.query(`select public.admin_save_account(p_id => null, p_code => '5999', p_name => 'Dobel', p_type => 'expense', p_normal_balance => 'debit', p_is_cash => false, p_is_active => true)`),
+    /sudah dipakai/,
+  );
+  await expectError(
+    () => db.query(`select public.admin_save_account(p_id => null, p_code => 'AB99', p_name => 'Huruf', p_type => 'expense', p_normal_balance => 'debit', p_is_cash => false, p_is_active => true)`),
+    /3 sampai 6 digit/,
+  );
+  await expectError(
+    () => db.query(`select public.admin_save_account(p_id => null, p_code => '6000', p_name => 'Kas salah', p_type => 'expense', p_normal_balance => 'debit', p_is_cash => true, p_is_active => true)`),
+    /Hanya akun aset/,
+  );
+  await expectError(
+    () => db.query(`select public.admin_save_account(p_id => $1, p_code => '2000', p_name => 'Uang Muka Pelanggan', p_type => 'asset', p_normal_balance => 'credit', p_is_cash => false, p_is_active => true)`, [ID.deposit]),
+    /akun sistem tidak bisa diubah/,
+  );
+  await expectError(
+    () => db.query(`select public.admin_save_account(p_id => $1, p_code => '1000', p_name => 'Kas', p_type => 'asset', p_normal_balance => 'debit', p_is_cash => false, p_is_active => true)`, [ID.cash]),
+    /kas\/bank sistem tidak bisa/,
+  );
+  const updated = await callComposite(
+    `public.admin_save_account(p_id => $1, p_code => '5998', p_name => 'Beban Lain', p_type => 'expense', p_normal_balance => 'debit', p_is_cash => false, p_is_active => true)`,
+    [acc.id],
+  );
+  assert.equal(updated.code, "5998");
+  assert.equal(updated.name, "Beban Lain");
+  await db.query(`select public.admin_toggle_account(p_id => $1, p_is_active => false)`, [acc.id]);
+  assert.equal((await one(`select is_active from accounts where id = $1`, [acc.id])).is_active, false);
+  await expectError(
+    () => db.query(`select public.admin_toggle_account(p_id => $1, p_is_active => false)`, [ID.cash]),
+    /tidak bisa dinonaktifkan/,
+  );
+  ok("chart of accounts: create/update/toggle, code & system guards");
+}
+
+/* --------------------------- manual journals ----------------------------- */
+{
+  await expectError(
+    () => db.query(`select public.admin_create_journal(p_date => $1, p_memo => 'Tidak seimbang', p_lines => $2::jsonb)`, [today, JSON.stringify([{ accountId: ID.bank, debit: 10000, credit: 0 }, { accountId: ID.revenue, debit: 0, credit: 9000 }])]),
+    /tidak seimbang/,
+  );
+  await expectError(
+    () => db.query(`select public.admin_create_journal(p_date => $1, p_memo => 'Satu baris', p_lines => $2::jsonb)`, [today, JSON.stringify([{ accountId: ID.bank, debit: 10000, credit: 10000 }])]),
+    /hanya boleh berisi debit atau kredit/,
+  );
+  await expectError(
+    () => db.query(`select public.admin_create_journal(p_date => $1, p_memo => 'Minimal', p_lines => $2::jsonb)`, [today, JSON.stringify([{ accountId: ID.bank, debit: 10000, credit: 0 }])]),
+    /minimal dua baris/,
+  );
+  await expectError(
+    () => db.query(`select public.admin_create_journal(p_date => $1, p_memo => 'Nol', p_lines => $2::jsonb)`, [today, JSON.stringify([{ accountId: ID.bank, debit: 0, credit: 0 }, { accountId: ID.revenue, debit: 0, credit: 0 }])]),
+    /minimal dua baris|Total debit harus lebih dari 0/,
+  );
+  await expectError(
+    () => db.query(`select public.admin_create_journal(p_date => $1, p_memo => 'xx', p_lines => $2::jsonb)`, [today, JSON.stringify([{ accountId: ID.bank, debit: 10000, credit: 0 }, { accountId: ID.revenue, debit: 0, credit: 10000 }])]),
+    /Memo jurnal minimal 3 karakter/,
+  );
+  await expectError(
+    () => db.query(`select public.admin_create_journal(p_date => $1, p_memo => 'Akun asing', p_lines => $2::jsonb)`, [today, JSON.stringify([{ accountId: "20000000-0000-4000-8000-000000000099", debit: 10000, credit: 0 }, { accountId: ID.revenue, debit: 0, credit: 10000 }])]),
+    /Akun jurnal tidak ditemukan/,
+  );
+  const journal = await callComposite(
+    `public.admin_create_journal(p_date => $1, p_memo => 'Setoran modal pemilik', p_lines => $2::jsonb)`,
+    [today, JSON.stringify([{ accountId: ID.bank, debit: 1000000, credit: 0, memo: "Transfer modal" }, { accountId: ID.equity, debit: 0, credit: 1000000, memo: "Modal awal" }])],
+  );
+  assert.equal(journal.source, "manual");
+  assert.equal(journal.reversal_of, null);
+  assert.match(journal.number, new RegExp(`^JU-${today.slice(0, 7).replace("-", "")}-\\d{4}$`));
+  assert.equal(journal.created_by, "Owner@Aliyya.local");
+  const jl = await all(`select account_id, debit::int as d, credit::int as c, memo from journal_lines where journal_id = $1 order by debit desc`, [journal.id]);
+  assert.deepEqual(jl.map((l) => [l.account_id, l.d, l.c]), [[ID.bank, 1000000, 0], [ID.equity, 0, 1000000]]);
+  assert.equal(jl[0].memo, "Transfer modal");
+
+  const reversal = await callComposite(`public.admin_reverse_journal(p_journal_id => $1)`, [journal.id]);
+  assert.equal(reversal.source, "reversal");
+  assert.equal(reversal.reversal_of, journal.id);
+  assert.equal(reversal.date instanceof Date ? reversal.date.toISOString().slice(0, 10) : reversal.date, today);
+  const revLines = await all(`select account_id, debit::int as d, credit::int as c from journal_lines where journal_id = $1 order by debit desc`, [reversal.id]);
+  assert.deepEqual(revLines.map((l) => [l.account_id, l.d, l.c]), [[ID.equity, 1000000, 0], [ID.bank, 0, 1000000]]);
+  await expectError(() => db.query(`select public.admin_reverse_journal(p_journal_id => $1)`, [journal.id]), /sudah memiliki jurnal balik/);
+  await expectError(() => db.query(`select public.admin_reverse_journal(p_journal_id => $1)`, [reversal.id]), /tidak bisa dibalik lagi/);
+  ok("manual journal + reversal: validation, numbering, mirrored lines, double-reversal guard");
+}
+
+/* ------------------------------ close period ------------------------------ */
+{
+  const last = prevMonth(today);
+  await expectError(
+    () => db.query(`select public.admin_close_period(p_period => $1)`, [today.slice(0, 7)]),
+    /Hanya bulan yang sudah lewat/,
+  );
+  await expectError(() => db.query(`select public.admin_close_period(p_period => '2026/01')`), /Format periode/);
+  await db.query(`select public.admin_close_period(p_period => $1)`, [last]);
+  const cp = await one(`select period, closed_by from closed_periods where period = $1`, [last]);
+  assert.deepEqual(cp, { period: last, closed_by: "Owner@Aliyya.local" });
+  await expectError(() => db.query(`select public.admin_close_period(p_period => $1)`, [last]), /sudah ditutup/);
+  await expectError(
+    () => db.query(`select public.admin_create_expense(p_date => $1, p_description => 'Beban bulan lalu', p_amount => 10000, p_expense_account_id => $2, p_payment_account_id => $3, p_receipt_path => null)`, [`${last}-15`, ID.expSupplies, ID.bank]),
+    /sudah ditutup/,
+  );
+  await expectError(
+    () => db.query(`select public.admin_create_journal(p_date => $1, p_memo => 'Jurnal periode tertutup', p_lines => $2::jsonb)`, [`${last}-10`, JSON.stringify([{ accountId: ID.bank, debit: 5000, credit: 0 }, { accountId: ID.revenue, debit: 0, credit: 5000 }])]),
+    /sudah ditutup/,
+  );
+  // reversal of an existing journal dated today still works
+  const j = await callComposite(`public.admin_create_journal(p_date => $1, p_memo => 'Koreksi kecil', p_lines => $2::jsonb)`, [today, JSON.stringify([{ accountId: ID.cash, debit: 20000, credit: 0 }, { accountId: ID.revenue, debit: 0, credit: 20000 }])]);
+  const rev = await callComposite(`public.admin_reverse_journal(p_journal_id => $1)`, [j.id]);
+  assert.equal(rev.date instanceof Date ? rev.date.toISOString().slice(0, 10) : rev.date, today);
+  ok("close period: only past months, blocks new postings there, reversal still allowed in open period");
+}
+
+/* ------------------------------- settings -------------------------------- */
+{
+  const settingsPayload = {
+    brandName: "Aliyya MakeUp Studio",
+    tagline: "Riasan cantik",
+    whatsapp: "6281111111111",
+    email: "halo@aliyya.id",
+    address: "Jl. Contoh No. 1",
+    city: "Banjarmasin",
+    instagram: "aliyya.studio",
+    tiktok: "",
+    heroImage: "/images/stock/hero-960.webp",
+    aboutImage: "/images/stock/about-960.webp",
+    aboutText: "Tentang Aliyya",
+    qrisImageUrl: "/images/demo/qris-sample.webp",
+    dpEnabled: true,
+    dpPercent: 40,
+    holdMinutes: 90,
+    googleCalendarId: "abc123@group.calendar.google.com",
+    reminderMinutes: [1440, 120, 30],
+  };
+  const newBankId = "90000000-0000-4000-8000-000000000202";
+  const banks = [
+    { id: "90000000-0000-4000-8000-000000000101", bankName: "BCA", accountNumber: "1234567890", accountHolder: "Aliyya MakeUp", accountingAccountId: ID.bank, isActive: true, sortOrder: 1 },
+    { id: newBankId, bankName: "Mandiri", accountNumber: "9876543210", accountHolder: "Aliyya MakeUp", accountingAccountId: ID.cash, isActive: true, sortOrder: 2 },
+  ];
+  await db.query(`select public.admin_save_settings(p_settings => $1::jsonb, p_banks => $2::jsonb)`, [JSON.stringify(settingsPayload), JSON.stringify(banks)]);
+  const s = await one(`select brand_name, dp_percent, hold_minutes, google_calendar_id, reminder_minutes, whatsapp from settings where id = 1`);
+  assert.equal(s.brand_name, "Aliyya MakeUp Studio");
+  assert.equal(s.dp_percent, 40);
+  assert.equal(s.hold_minutes, 90);
+  assert.equal(s.google_calendar_id, "abc123@group.calendar.google.com");
+  assert.deepEqual(s.reminder_minutes, [1440, 120, 30]);
+  const bankRows = await all(`select id, bank_name, accounting_account_id, sort_order from bank_accounts order by sort_order`);
+  assert.equal(bankRows.length, 2);
+  assert.equal(bankRows[1].id, newBankId);
+  assert.equal(bankRows[1].accounting_account_id, ID.cash);
+
+  // invalid bank (non-cash account) must not wipe existing rows
+  await expectError(
+    () => db.query(`select public.admin_save_settings(p_settings => $1::jsonb, p_banks => $2::jsonb)`, [JSON.stringify(settingsPayload), JSON.stringify([{ ...banks[0], accountingAccountId: ID.ar }])]),
+    /Pilih akun kas\/bank yang aktif/,
+  );
+  assert.equal((await one(`select count(*)::int as c from bank_accounts`)).c, 2);
+  await expectError(
+    () => db.query(`select public.admin_save_settings(p_settings => $1::jsonb, p_banks => $2::jsonb)`, [JSON.stringify({ ...settingsPayload, dpPercent: 0 }), JSON.stringify(banks)]),
+    /Persentase DP/,
+  );
+  await expectError(
+    () => db.query(`select public.admin_save_settings(p_settings => $1::jsonb, p_banks => $2::jsonb)`, [JSON.stringify({ ...settingsPayload, holdMinutes: 1 }), JSON.stringify(banks)]),
+    /Batas waktu pembayaran/,
+  );
+  // new bookings now use 40% DP and 90 minute hold
+  await setActor("service_role");
+  const bookingG = await createBooking({ serviceId: ID.svcWisuda, startAt: witaIso(day3, "12:30"), name: "Gita DP40", phone: "081200000004", option: "dp" });
+  assert.equal(bookingG.booking.dp_percent, 40);
+  assert.equal(bookingG.booking.amount_due, 140000);
+  ok("settings + banks saved atomically; new DP% and hold apply to next booking");
+}
+
+/* ------------------------ final ledger consistency ------------------------ */
+{
+  await setActor("postgres");
+  const totals = await one(`select coalesce(sum(debit), 0)::bigint as d, coalesce(sum(credit), 0)::bigint as c from journal_lines`);
+  assert.equal(String(totals.d), String(totals.c), "ledger must stay balanced");
+  const perJournal = await all(`select j.id, sum(jl.debit)::bigint as d, sum(jl.credit)::bigint as c from journals j join journal_lines jl on jl.journal_id = j.id group by j.id having sum(jl.debit) <> sum(jl.credit)`);
+  assert.equal(perJournal.length, 0);
+  const numbers = await all(`select number from journals`);
+  assert.equal(new Set(numbers.map((n) => n.number)).size, numbers.length);
+  console.log(`  journal entries: ${numbers.length}, total debit = total credit = ${totals.d}`);
+  ok("all journal entries balanced and uniquely numbered");
+}
+
+await setActor("postgres");
+console.log(`\nALL ${passed} CHECKS PASSED`);
+await db.close();
