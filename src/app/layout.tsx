@@ -1,0 +1,66 @@
+import type { Metadata, Viewport } from "next";
+import "@fontsource-variable/plus-jakarta-sans";
+import "@fontsource-variable/fraunces";
+import "@fontsource-variable/fraunces/wght-italic.css";
+import "./globals.css";
+import { ToastProvider } from "@/components/ui";
+import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
+
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://aliyya-makeup.pages.dev";
+
+export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "Aliyya MakeUp — Riasan yang bikin kamu percaya diri",
+    template: "%s · Aliyya MakeUp",
+  },
+  description:
+    "Company profile dan booking online Aliyya MakeUp. Layanan makeup wisuda, pernikahan, engagement, pesta, photoshoot, dan harian per jam di Banjarmasin, Kalimantan Selatan.",
+  applicationName: "Aliyya MakeUp",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "default",
+    title: "Aliyya MakeUp",
+  },
+  icons: {
+    icon: [
+      { url: "/favicon.png", sizes: "64x64", type: "image/png" },
+      { url: "/icon.svg", type: "image/svg+xml" },
+    ],
+    apple: "/icons/apple-touch-icon.png",
+  },
+  openGraph: {
+    type: "website",
+    locale: "id_ID",
+    url: "/",
+    siteName: "Aliyya MakeUp",
+    title: "Aliyya MakeUp — Riasan yang bikin kamu percaya diri",
+    description: "Lihat layanan, galeri, dan booking jadwal makeup online di Aliyya MakeUp.",
+    images: [{ url: "/images/og-cover.webp", width: 1200, height: 630, alt: "Aliyya MakeUp" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Aliyya MakeUp",
+    description: "Riasan yang bikin kamu percaya diri di setiap momen.",
+    images: ["/images/og-cover.webp"],
+  },
+};
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#0B1B3F",
+};
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="id">
+      <body className="min-h-dvh antialiased">
+        <ToastProvider>{children}</ToastProvider>
+        <ServiceWorkerRegister />
+      </body>
+    </html>
+  );
+}

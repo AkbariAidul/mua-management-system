@@ -1,0 +1,811 @@
+"use client";
+
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  Check,
+  Clock,
+  Info,
+  MessageCircle,
+  ShieldCheck,
+  Sparkles,
+  UserRound,
+  WalletCards,
+} from "lucide-react";
+import { PublicShell, usePublicData } from "@/components/public/PublicShell";
+import { SmartImage } from "@/components/SmartImage";
+import { TurnstileWidget, turnstileEnabled } from "@/components/TurnstileWidget";
+import { Badge, Button, Card, Field, Input, LoadingBlock, Textarea, useToast } from "@/components/ui";
+import { backend } from "@/lib/data";
+import { calculateDue, calculateTotal, serviceDurationMinutes, SLOT_STEP_MINUTES } from "@/lib/booking";
+import { addDays, formatDateID, formatDateShort, formatTimeRange, timeFromMinutes, minutesFromTime, toTimeKey, todayDateKey, weekdayOfDate } from "@/lib/time";
+import { formatIDR, isValidPhone, normalizePhone, waLink } from "@/lib/utils";
+import type { DayAvailability, PaymentOption, Service } from "@/lib/types";
+
+export default function BookingPage() {
+  return (
+    <PublicShell>
+      <Suspense fallback={<LoadingBlock label="Menyiapkan halaman booking…" />}>
+        <BookingFlow />
+      </Suspense>
+    </PublicShell>
+  );
+}
+
+type Step = 1 | 2 | 3;
+
+function BookingFlow() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const layananParam = searchParams.get("layanan");
+  const quoteToken = searchParams.get("quote");
+  const { data, loading, error } = usePublicData();
+  const { show } = useToast();
+
+  const [today, setToday] = useState<string | null>(null);
+  const [step, setStep] = useState<Step>(1);
+  const [quoteService, setQuoteService] = useState<Service | null>(null);
+  const [quoteState, setQuoteState] = useState<"idle" | "loading" | "done" | "missing">(quoteToken ? "loading" : "idle");
+  const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null);
+  const [hours, setHours] = useState<number | null>(null);
+  const [days, setDays] = useState<DayAvailability[]>([]);
+  const [availLoading, setAvailLoading] = useState(false);
+  const [availError, setAvailError] = useState<string | null>(null);
+  const [dateKey, setDateKey] = useState<string | null>(null);
+  const [slotStart, setSlotStart] = useState<string | null>(null);
+
+  const [customerName, setCustomerName] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [notes, setNotes] = useState("");
+  const [paymentOption, setPaymentOption] = useState<PaymentOption>("dp");
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    setToday(todayDateKey());
+  }, []);
+
+  useEffect(() => {
+    if (!quoteToken) return;
+    let cancelled = false;
+    setQuoteState("loading");
+    backend
+      .getQuoteService(quoteToken)
+      .then((svc) => {
+        if (cancelled) return;
+        if (!svc) {
+          setQuoteState("missing");
+          return;
+        }
+        setQuoteService(svc);
+        setQuoteState("done");
+        setSelectedServiceId(svc.id);
+        setHours(svc.mode === "hourly" ? svc.minHours : null);
+      })
+      .catch(() => {
+        if (!cancelled) setQuoteState("missing");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [quoteToken]);
+
+  const allServices = useMemo(() => {
+    const list = data?.services ?? [];
+    return quoteService && !list.some((s) => s.id === quoteService.id) ? [...list, quoteService] : list;
+  }, [data, quoteService]);
+
+  const selectedService = useMemo(
+    () => allServices.find((s) => s.id === selectedServiceId) ?? null,
+    [allServices, selectedServiceId],
+  );
+  const lockedByQuote = Boolean(quoteToken && quoteService);
+
+  useEffect(() => {
+    if (!data || selectedServiceId || quoteToken) return;
+    if (layananParam) {
+      const match = data.services.find((s) => s.slug === layananParam);
+      if (match) {
+        setSelectedServiceId(match.id);
+        setHours(match.mode === "hourly" ? match.minHours : null);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, layananParam, quoteToken]);
+
+  const selectService = (id: string) => {
+    if (lockedByQuote) return;
+    const svc = allServices.find((s) => s.id === id);
+    if (!svc) return;
+    setSelectedServiceId(id);
+    setHours(svc.mode === "hourly" ? svc.minHours : null);
+    setDateKey(null);
+    setSlotStart(null);
+  };
+
+  const serviceId = selectedService?.id ?? null;
+
+  useEffect(() => {
+    if (!serviceId || !today) {
+      setDays([]);
+      return;
+    }
+    let cancelled = false;
+    setAvailLoading(true);
+    setAvailError(null);
+    backend
+      .getAvailability({ serviceId, quoteToken: quoteToken ?? undefined, fromDate: today, days: 14, hours })
+      .then((result) => {
+        if (cancelled) return;
+        setDays(result);
+        setDateKey((prev) => {
+          if (prev && result.some((d) => d.date === prev)) return prev;
+          return result.find((d) => d.isOpen && d.slots.length > 0)?.date ?? result.find((d) => d.isOpen)?.date ?? result[0]?.date ?? null;
+        });
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setDays([]);
+        setAvailError(err instanceof Error ? err.message : "Gagal memuat jadwal.");
+      })
+      .finally(() => {
+        if (!cancelled) setAvailLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [serviceId, quoteToken, hours, today]);
+
+  useEffect(() => {
+    setSlotStart(null);
+  }, [dateKey, hours]);
+
+  const settings = data?.settings;
+  const dpEnabled = settings?.dpEnabled ?? true;
+  const dpPercent = settings?.dpPercent ?? 30;
+  const holdMinutes = settings?.holdMinutes ?? 60;
+  const weeklyHours = data?.weeklyHours ?? [];
+
+  const selectedDay = days.find((d) => d.date === dateKey) ?? null;
+  const selectedSlot = selectedDay?.slots.find((s) => s.startAt === slotStart) ?? null;
+
+  const total = selectedService ? calculateTotal(selectedService, hours) : 0;
+  const effectiveOption: PaymentOption = dpEnabled ? paymentOption : "full";
+  const dueInfo = selectedService ? calculateDue(total, effectiveOption, dpEnabled, dpPercent) : null;
+  const duration = selectedService ? serviceDurationMinutes(selectedService, hours) : 0;
+
+  const hourOptions = selectedService?.mode === "hourly"
+    ? Array.from({ length: 8 - selectedService.minHours + 1 }, (_, i) => selectedService.minHours + i)
+    : [];
+
+  const goStep = (next: Step) => {
+    setStep(next);
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const submitBooking = useCallback(async () => {
+    if (!selectedService || !selectedSlot) return;
+    if (customerName.trim().length < 2) {
+      show("Nama minimal 2 karakter.", "error");
+      return;
+    }
+    if (!isValidPhone(customerPhone)) {
+      show("Nomor WhatsApp tidak valid. Contoh: 081234567890.", "error");
+      return;
+    }
+    if (turnstileEnabled && !turnstileToken) {
+      show("Selesaikan verifikasi anti-spam terlebih dahulu.", "error");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const result = await backend.createBooking({
+        serviceId: selectedService.id,
+        quoteToken: quoteToken ?? null,
+        startAt: selectedSlot.startAt,
+        hours: selectedService.mode === "hourly" ? hours ?? selectedService.minHours : null,
+        customerName: customerName.trim(),
+        customerPhone: normalizePhone(customerPhone),
+        notes: notes.trim(),
+        paymentOption: effectiveOption,
+        turnstileToken,
+      });
+      try {
+        window.localStorage.setItem("aliyya.lastBookingToken", result.booking.lookupToken);
+      } catch {
+        // storage may be blocked; the status URL still carries the token
+      }
+      router.push(`/booking/status/?token=${encodeURIComponent(result.booking.lookupToken)}&new=1`);
+    } catch (err) {
+      show(err instanceof Error ? err.message : "Booking gagal dibuat.", "error");
+      if (selectedService && today) {
+        backend
+          .getAvailability({ serviceId: selectedService.id, quoteToken: quoteToken ?? undefined, fromDate: today, days: 14, hours })
+          .then((result) => {
+            setDays(result);
+            setSlotStart(null);
+          })
+          .catch(() => undefined);
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }, [
+    selectedService,
+    selectedSlot,
+    customerName,
+    customerPhone,
+    turnstileToken,
+    quoteToken,
+    hours,
+    notes,
+    effectiveOption,
+    router,
+    show,
+    today,
+  ]);
+
+  if (loading && !data) return <LoadingBlock label="Menyiapkan halaman booking…" />;
+  if (error && !data) return null;
+
+  if (quoteToken && quoteState === "loading" && !quoteService) {
+    return <LoadingBlock label="Membuka penawaran khusus…" />;
+  }
+
+  const waNumber = settings?.whatsapp ?? "";
+  const waMessage = selectedService
+    ? `Halo Aliyya MakeUp! Saya mau tanya soal booking ${selectedService.name}${selectedSlot && dateKey ? ` pada ${formatDateID(dateKey)} pukul ${toTimeKey(selectedSlot.startAt)} WITA` : ""}.`
+    : "Halo Aliyya MakeUp! Saya mau tanya soal booking makeup.";
+
+  const steps: Array<{ id: Step; label: string; short: string }> = [
+    { id: 1, label: "Pilih Layanan", short: "Layanan" },
+    { id: 2, label: "Pilih Jadwal", short: "Jadwal" },
+    { id: 3, label: "Data & Pembayaran", short: "Bayar" },
+  ];
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 pt-8 pb-4 sm:px-6 sm:pt-12">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="eyebrow">
+            <Sparkles className="h-3.5 w-3.5" />
+            Booking Online
+          </p>
+          <h1 className="mt-2 font-display text-[2rem] leading-tight font-semibold tracking-tight text-ink sm:text-4xl">
+            Booking <span className="text-sky-deep italic">jadwal makeup</span>
+          </h1>
+        </div>
+        <Link href="/booking/status" className="text-sm font-bold text-ink-2 underline decoration-sky decoration-2 underline-offset-4 hover:text-sky-deep">
+          Sudah booking? Cek status
+        </Link>
+      </div>
+
+      {quoteToken && quoteState === "missing" ? (
+        <Card className="mt-8 border-rose-200 bg-rose-50/70 p-6 text-center">
+          <p className="font-bold text-ink">Link penawaran tidak ditemukan.</p>
+          <p className="mx-auto mt-2 max-w-md text-sm text-muted">
+            Link khusus ini mungkin sudah tidak aktif atau layanannya dinonaktifkan. Hubungi owner via WhatsApp untuk
+            mendapatkan link penawaran terbaru.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-2">
+            <a href={waLink(waNumber, "Halo Aliyya MakeUp! Link penawaran khusus saya tidak aktif. Boleh minta link baru?")} target="_blank" rel="noopener noreferrer">
+              <Button variant="dark">
+                <MessageCircle className="h-4 w-4" />
+                Hubungi via WhatsApp
+              </Button>
+            </a>
+            <Link href="/booking">
+              <Button variant="outline">Lihat layanan umum</Button>
+            </Link>
+          </div>
+        </Card>
+      ) : (
+        <>
+          {/* Step indicator */}
+          <ol className="mt-7 flex items-center gap-2 sm:gap-3">
+            {steps.map((s, index) => {
+              const state = step === s.id ? "current" : step > s.id ? "done" : "todo";
+              return (
+                <li key={s.id} className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
+                  <button
+                    type="button"
+                    disabled={state !== "done"}
+                    onClick={() => state === "done" && goStep(s.id)}
+                    className="flex min-w-0 items-center gap-2 text-left disabled:cursor-default"
+                  >
+                    <span
+                      className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold transition ${
+                        state === "current"
+                          ? "bg-ink text-white shadow-[0_8px_16px_-8px_rgba(11,27,63,0.8)]"
+                          : state === "done"
+                            ? "bg-sky text-ink"
+                            : "border border-line bg-white text-muted"
+                      }`}
+                    >
+                      {state === "done" ? <Check className="h-4 w-4" strokeWidth={3} /> : s.id}
+                    </span>
+                    <span
+                      className={`truncate text-xs font-bold sm:text-sm ${
+                        state === "current" ? "text-ink" : state === "done" ? "text-ink-2" : "text-muted"
+                      }`}
+                    >
+                      <span className="sm:hidden">{s.short}</span>
+                      <span className="hidden sm:inline">{s.label}</span>
+                    </span>
+                  </button>
+                  {index < steps.length - 1 ? (
+                    <span className={`h-px flex-1 ${step > s.id ? "bg-sky" : "bg-line"}`} aria-hidden />
+                  ) : null}
+                </li>
+              );
+            })}
+          </ol>
+
+          <div className="mt-7 grid gap-6 lg:grid-cols-12">
+            <div className="lg:col-span-8">
+              <Card className="p-5 sm:p-7">
+                {/* ------------------------------ Step 1 ------------------------------ */}
+                {step === 1 ? (
+                  <div>
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <h2 className="font-display text-2xl font-semibold text-ink">Mau riasan apa?</h2>
+                        <p className="mt-1.5 text-sm text-muted">
+                          {lockedByQuote
+                            ? "Layanan khusus ini disiapkan berdasarkan kesepakatan via WhatsApp."
+                            : "Pilih satu layanan. Harga dan durasi sudah termasuk jelas di bawah."}
+                        </p>
+                      </div>
+                      {!lockedByQuote ? <Badge tone="sky">Langkah 1 dari 3</Badge> : <Badge tone="sun">Penawaran khusus</Badge>}
+                    </div>
+
+                    {quoteToken && quoteState === "done" ? (
+                      <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-sun/70 bg-sun-soft/60 px-4 py-3 text-sm text-[#7c4a03]">
+                        <Info className="mt-0.5 h-4 w-4 shrink-0" />
+                        Layanan custom ini tidak tampil di katalog publik dan hanya bisa dibooking lewat link penawaran
+                        dari owner.
+                      </div>
+                    ) : null}
+
+                    {allServices.length === 0 ? (
+                      <div className="mt-6 rounded-2xl border border-dashed border-line p-8 text-center text-sm text-muted">
+                        Belum ada layanan aktif. Silakan hubungi kami via WhatsApp.
+                      </div>
+                    ) : (
+                      <div className="mt-5 grid gap-3">
+                        {(lockedByQuote ? allServices.filter((s) => s.id === quoteService?.id) : allServices).map((service) => {
+                          const active = selectedServiceId === service.id;
+                          return (
+                            <button
+                              key={service.id}
+                              type="button"
+                              onClick={() => selectService(service.id)}
+                              disabled={lockedByQuote}
+                              className={`flex items-center gap-4 rounded-2xl border p-3 text-left transition sm:p-4 ${
+                                active
+                                  ? "border-sky bg-sky-soft/40 shadow-[0_12px_30px_-20px_rgba(14,165,233,0.9)] ring-1 ring-sky"
+                                  : "border-line bg-white hover:border-sky/70 hover:bg-ice"
+                              } ${lockedByQuote ? "cursor-default" : ""}`}
+                            >
+                              <div className="relative h-18 w-18 shrink-0 overflow-hidden rounded-xl bg-sky-soft sm:h-20 sm:w-20">
+                                <SmartImage src={service.coverUrl} alt={service.name} sizes="80px" className="h-full w-full object-cover" />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="flex flex-wrap items-center gap-2">
+                                  <span className="text-sm font-bold text-ink sm:text-[0.95rem]">{service.name}</span>
+                                  <Badge tone="neutral" className="text-[0.62rem]">{service.category}</Badge>
+                                </div>
+                                <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">{service.description}</p>
+                                <p className="mt-1.5 text-sm font-bold text-ink">
+                                  {formatIDR(service.price)}
+                                  <span className="ml-1 text-xs font-medium text-muted">
+                                    / {service.mode === "hourly" ? "jam" : "sesi"}
+                                  </span>
+                                  <span className="ml-2 inline-flex items-center gap-1 text-xs font-medium text-muted">
+                                    <Clock className="h-3 w-3" />
+                                    {service.mode === "hourly" ? `min. ${service.minHours} jam` : `${service.durationMinutes} menit`}
+                                  </span>
+                                </p>
+                              </div>
+                              <span
+                                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 transition ${
+                                  active ? "border-sky bg-sky text-ink" : "border-line bg-white text-transparent"
+                                }`}
+                                aria-hidden
+                              >
+                                <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <div className="mt-6 flex justify-end">
+                      <Button size="lg" disabled={!selectedService} onClick={() => goStep(2)}>
+                        Lanjut pilih jadwal
+                        <ArrowRight className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+
+                {/* ------------------------------ Step 2 ------------------------------ */}
+                {step === 2 && selectedService ? (
+                  <div>
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <h2 className="font-display text-2xl font-semibold text-ink">Pilih tanggal & jam</h2>
+                        <p className="mt-1.5 text-sm text-muted">
+                          Jam kosong di bawah sudah memperhitungkan booking lain dan jadwal pribadi owner.
+                        </p>
+                      </div>
+                      <Badge tone="sky">Langkah 2 dari 3</Badge>
+                    </div>
+
+                    {selectedService.mode === "hourly" ? (
+                      <div className="mt-5 rounded-2xl border border-line bg-ice/70 p-4">
+                        <p className="label">Berapa jam kamu butuh riasan?</p>
+                        <div className="flex flex-wrap gap-2">
+                          {hourOptions.map((h) => (
+                            <button
+                              key={h}
+                              type="button"
+                              onClick={() => setHours(h)}
+                              className={`rounded-xl px-3.5 py-2 text-sm font-bold transition ${
+                                hours === h
+                                  ? "bg-ink text-white"
+                                  : "border border-line bg-white text-ink-2 hover:border-sky"
+                              }`}
+                            >
+                              {h} jam
+                            </button>
+                          ))}
+                        </div>
+                        <p className="mt-2.5 text-xs text-muted">
+                          {formatIDR(selectedService.price)} / jam · total {formatIDR(calculateTotal(selectedService, hours))} untuk {hours ?? selectedService.minHours} jam
+                        </p>
+                      </div>
+                    ) : null}
+
+                    <div className="mt-5">
+                      <div className="flex items-center justify-between">
+                        <p className="label mb-0 flex items-center gap-1.5">
+                          <CalendarDays className="h-4 w-4 text-sky-deep" />
+                          Pilih tanggal
+                        </p>
+                        <span className="text-[0.7rem] font-medium text-muted">14 hari ke depan</span>
+                      </div>
+                      <div className="no-scrollbar -mx-1 mt-2.5 flex gap-2 overflow-x-auto px-1 pt-1 pb-2">
+                        {Array.from({ length: 14 }, (_, i) => addDays(today ?? todayDateKey(), i)).map((d) => {
+                          const info = days.find((x) => x.date === d);
+                          const openByHours = weeklyHours.find((w) => w.weekday === weekdayOfDate(d))?.isOpen ?? true;
+                          const closed = info ? !info.isOpen : !openByHours;
+                          const slotCount = info?.slots.length ?? 0;
+                          const active = dateKey === d;
+                          const [weekday, dayNum, month] = formatDateShort(d).split(" ");
+                          return (
+                            <button
+                              key={d}
+                              type="button"
+                              disabled={closed || (availLoading && !info)}
+                              onClick={() => setDateKey(d)}
+                              className={`flex w-[4.4rem] shrink-0 flex-col items-center rounded-2xl border px-2 py-2.5 transition ${
+                                active
+                                  ? "border-ink bg-ink text-white shadow-[0_10px_22px_-12px_rgba(11,27,63,0.8)]"
+                                  : closed
+                                    ? "border-line/60 bg-slate-50 text-slate-400"
+                                    : "border-line bg-white text-ink hover:border-sky hover:bg-sky-soft/40"
+                              }`}
+                            >
+                              <span className={`text-[0.65rem] font-bold uppercase ${active ? "text-sky-200" : ""}`}>{weekday}</span>
+                              <span className="font-display text-xl leading-tight font-semibold">{dayNum}</span>
+                              <span className={`text-[0.65rem] font-medium ${active ? "text-sky-100/80" : "text-muted"}`}>{month}</span>
+                              <span
+                                className={`mt-1.5 h-1.5 w-1.5 rounded-full ${
+                                  closed ? "bg-transparent" : slotCount > 0 ? (active ? "bg-sun" : "bg-sky") : active ? "bg-white/30" : "bg-line"
+                                }`}
+                                aria-hidden
+                              />
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+
+                    <div className="mt-5">
+                      <p className="label flex items-center gap-1.5">
+                        <Clock className="h-4 w-4 text-sky-deep" />
+                        Jam mulai {dateKey ? `· ${formatDateID(dateKey, { weekday: "long", day: "numeric", month: "long" })}` : ""}
+                        <span className="ml-auto text-[0.68rem] font-medium text-muted normal-case">WITA (UTC+8)</span>
+                      </p>
+
+                      {availError ? (
+                        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+                          {availError}
+                        </div>
+                      ) : availLoading ? (
+                        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                          {Array.from({ length: 8 }, (_, i) => (
+                            <div key={i} className="h-14 animate-pulse rounded-xl bg-sky-soft/70" />
+                          ))}
+                        </div>
+                      ) : !selectedDay || !selectedDay.isOpen ? (
+                        <div className="rounded-2xl border border-line bg-ice px-4 py-6 text-center text-sm text-muted">
+                          Tutup pada tanggal ini. Pilih tanggal lain yang tersedia.
+                        </div>
+                      ) : selectedDay.slots.length === 0 ? (
+                        <div className="rounded-2xl border border-line bg-ice px-4 py-6 text-center text-sm text-muted">
+                          Tidak ada jam kosong di tanggal ini. Coba tanggal lain.
+                        </div>
+                      ) : (
+                        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                          {selectedDay.slots.map((slot) => {
+                            const active = slotStart === slot.startAt;
+                            return (
+                              <button
+                                key={slot.startAt}
+                                type="button"
+                                onClick={() => setSlotStart(slot.startAt)}
+                                className={`rounded-xl border px-2 py-2.5 text-center transition ${
+                                  active
+                                    ? "border-sky bg-sky text-ink shadow-[0_10px_20px_-12px_rgba(14,165,233,0.9)]"
+                                    : "border-line bg-white text-ink hover:border-sky hover:bg-sky-soft/40"
+                                }`}
+                              >
+                                <span className="block text-sm font-bold">{slot.label}</span>
+                                <span className={`block text-[0.65rem] font-medium ${active ? "text-ink/70" : "text-muted"}`}>
+                                  s.d. {toTimeKey(slot.endAt)}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                      <p className="mt-3 text-xs leading-relaxed text-muted">
+                        Jadwal dimulai setiap {SLOT_STEP_MINUTES} menit. Setiap layanan punya jeda bersih {selectedService.bufferMinutes} menit
+                        setelah sesi selesai
+                        {duration > 0 ? ` · durasi sesi ${duration} menit` : ""}.
+                      </p>
+                    </div>
+
+                    <div className="mt-6 flex items-center justify-between gap-3">
+                      <Button variant="ghost" onClick={() => goStep(1)}>
+                        <ArrowLeft className="h-4 w-4" />
+                        Kembali
+                      </Button>
+                      <Button size="lg" disabled={!selectedSlot} onClick={() => goStep(3)}>
+                        Isi data diri
+                        <ArrowRight className="h-4 w-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+
+                {/* ------------------------------ Step 3 ------------------------------ */}
+                {step === 3 && selectedService && selectedSlot ? (
+                  <div>
+                    <div className="flex items-start justify-between gap-4">
+                      <div>
+                        <h2 className="font-display text-2xl font-semibold text-ink">Data diri & pembayaran</h2>
+                        <p className="mt-1.5 text-sm text-muted">
+                          Tidak perlu daftar akun. Nomor WhatsApp dipakai untuk konfirmasi dan link status booking.
+                        </p>
+                      </div>
+                      <Badge tone="sky">Langkah 3 dari 3</Badge>
+                    </div>
+
+                    <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                      <Field label="Nama lengkap">
+                        <Input
+                          value={customerName}
+                          onChange={(e) => setCustomerName(e.target.value)}
+                          placeholder="Contoh: Salsabila Zahra"
+                          autoComplete="name"
+                          maxLength={80}
+                        />
+                      </Field>
+                      <Field label="Nomor WhatsApp" hint="Aktif untuk konfirmasi. Contoh: 081234567890">
+                        <Input
+                          value={customerPhone}
+                          onChange={(e) => setCustomerPhone(e.target.value)}
+                          placeholder="0812xxxxxxxx"
+                          inputMode="tel"
+                          autoComplete="tel"
+                          maxLength={20}
+                        />
+                      </Field>
+                    </div>
+                    <Field label="Catatan untuk owner (opsional)" className="mt-4" hint="Misalnya: warna outfit, request look, atau info tambahan.">
+                      <Textarea
+                        value={notes}
+                        onChange={(e) => setNotes(e.target.value)}
+                        placeholder="Ceritakan singkat acara dan look yang kamu inginkan…"
+                        maxLength={500}
+                        rows={3}
+                      />
+                    </Field>
+
+                    <div className="mt-6">
+                      <p className="label">Pilihan pembayaran</p>
+                      <div className={`grid gap-3 ${dpEnabled ? "sm:grid-cols-2" : ""}`}>
+                        {dpEnabled ? (
+                          <button
+                            type="button"
+                            onClick={() => setPaymentOption("dp")}
+                            className={`rounded-2xl border p-4 text-left transition ${
+                              effectiveOption === "dp"
+                                ? "border-sky bg-sky-soft/40 ring-1 ring-sky"
+                                : "border-line bg-white hover:border-sky/70"
+                            }`}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="text-sm font-bold text-ink">Bayar DP {Math.min(99, Math.max(1, Math.round(dpPercent)))}%</span>
+                              <WalletCards className="h-4 w-4 text-sky-deep" />
+                            </div>
+                            <p className="mt-2 font-display text-2xl font-semibold text-ink">
+                              {formatIDR(calculateDue(total, "dp", true, dpPercent).due)}
+                            </p>
+                            <p className="mt-1 text-xs text-muted">
+                              Sisa {formatIDR(total - calculateDue(total, "dp", true, dpPercent).due)} dibayar kemudian.
+                            </p>
+                          </button>
+                        ) : null}
+                        <button
+                          type="button"
+                          onClick={() => setPaymentOption("full")}
+                          className={`rounded-2xl border p-4 text-left transition ${
+                            effectiveOption === "full"
+                              ? "border-sky bg-sky-soft/40 ring-1 ring-sky"
+                              : "border-line bg-white hover:border-sky/70"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm font-bold text-ink">Bayar lunas</span>
+                            <ShieldCheck className="h-4 w-4 text-sky-deep" />
+                          </div>
+                          <p className="mt-2 font-display text-2xl font-semibold text-ink">{formatIDR(total)}</p>
+                          <p className="mt-1 text-xs text-muted">Sekali bayar, selesai. Slot langsung menunggu verifikasi.</p>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="mt-5 flex items-start gap-2.5 rounded-2xl border border-line bg-ice px-4 py-3 text-xs leading-relaxed text-muted sm:text-[0.8rem]">
+                      <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-deep" />
+                      <span>
+                        Setelah menekan tombol booking, slot ditahan <strong className="font-bold text-ink">{holdMinutes} menit</strong>.
+                        Kamu langsung diarahkan ke halaman pembayaran untuk melihat QRIS / rekening dan mengunggah bukti
+                        bayar sebesar <strong className="font-bold text-ink">{formatIDR(dueInfo?.due ?? total)}</strong>.
+                      </span>
+                    </div>
+
+                    <div className="mt-5">
+                      <TurnstileWidget onToken={setTurnstileToken} />
+                    </div>
+
+                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+                      <Button variant="ghost" onClick={() => goStep(2)} disabled={submitting}>
+                        <ArrowLeft className="h-4 w-4" />
+                        Ganti jadwal
+                      </Button>
+                      <Button
+                        size="lg"
+                        loading={submitting}
+                        disabled={turnstileEnabled && !turnstileToken}
+                        onClick={submitBooking}
+                        className="min-w-[15rem] flex-1 sm:flex-none"
+                      >
+                        {submitting ? "Memproses…" : "Buat Booking & Lanjut Bayar"}
+                        {!submitting ? <ArrowRight className="h-4 w-4" /> : null}
+                      </Button>
+                    </div>
+                  </div>
+                ) : null}
+              </Card>
+
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 px-1 text-xs text-muted">
+                <Link href="/layanan" className="font-semibold text-ink-2 hover:text-sky-deep">
+                  ← Lihat katalog layanan lengkap
+                </Link>
+                <a href={waLink(waNumber, waMessage)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 hover:underline">
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  Bingung? Tanya via WhatsApp
+                </a>
+              </div>
+            </div>
+
+            {/* --------------------------- Summary sidebar --------------------------- */}
+            <aside className="lg:col-span-4">
+              <Card className="overflow-hidden lg:sticky lg:top-24">
+                {selectedService ? (
+                  <>
+                    <div className="relative h-36 overflow-hidden bg-sky-soft">
+                      <SmartImage src={selectedService.coverUrl} alt={selectedService.name} sizes="(max-width: 1024px) 100vw, 360px" className="h-full w-full object-cover" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-ink/60 to-transparent" aria-hidden />
+                      <div className="absolute bottom-3 left-4 right-4">
+                        <Badge tone="ink" className="bg-white/90 text-ink">{selectedService.category}</Badge>
+                        <p className="mt-1.5 font-display text-xl leading-tight font-semibold text-white">{selectedService.name}</p>
+                      </div>
+                    </div>
+                    <div className="space-y-3 p-5 text-sm">
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="text-muted">Tanggal</span>
+                        <span className="text-right font-semibold text-ink">
+                          {dateKey && selectedSlot ? formatDateID(dateKey, { weekday: "short", day: "numeric", month: "short", year: "numeric" }) : "Belum dipilih"}
+                        </span>
+                      </div>
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="text-muted">Jam</span>
+                        <span className="text-right font-semibold text-ink">
+                          {selectedSlot ? formatTimeRange(selectedSlot.startAt, selectedSlot.endAt) : "Belum dipilih"}
+                        </span>
+                      </div>
+                      <div className="flex items-start justify-between gap-3">
+                        <span className="text-muted">Durasi</span>
+                        <span className="text-right font-semibold text-ink">
+                          {selectedService.mode === "hourly" ? `${hours ?? selectedService.minHours} jam` : `${selectedService.durationMinutes} menit`}
+                        </span>
+                      </div>
+                      <div className="border-t border-dashed border-line pt-3">
+                        <div className="flex items-center justify-between">
+                          <span className="text-muted">Total</span>
+                          <span className="font-semibold text-ink">{formatIDR(total)}</span>
+                        </div>
+                        <div className="mt-2 flex items-center justify-between rounded-xl bg-sky-soft/70 px-3 py-2.5">
+                          <span className="text-xs font-bold text-ink">
+                            {effectiveOption === "dp" ? `Bayar DP ${dueInfo?.appliedDpPercent ?? dpPercent}%` : "Bayar lunas"}
+                          </span>
+                          <span className="font-display text-lg font-semibold text-ink">{formatIDR(dueInfo?.due ?? total)}</span>
+                        </div>
+                        {effectiveOption === "dp" && dueInfo ? (
+                          <p className="mt-2 text-right text-xs text-muted">Sisa pelunasan {formatIDR(dueInfo.remaining)}</p>
+                        ) : null}
+                      </div>
+                      <div className="rounded-xl border border-line bg-white px-3 py-3 text-xs leading-relaxed text-muted">
+                        <span className="flex items-center gap-1.5 font-bold text-ink">
+                          <UserRound className="h-3.5 w-3.5 text-sky-deep" />
+                          Tanpa akun, aman
+                        </span>
+                        <span className="mt-1.5 block">
+                          Setelah booking kamu mendapat link status unik untuk pembayaran dan pantau verifikasi. Simpan
+                          link tersebut.
+                        </span>
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <div className="p-5">
+                    <div className="flex items-center gap-2 text-sm font-bold text-ink">
+                      <WalletCards className="h-4 w-4 text-sky-deep" />
+                      Ringkasan booking
+                    </div>
+                    <p className="mt-2 text-sm leading-relaxed text-muted">
+                      Pilih layanan dulu, nanti ringkasan harga dan jadwal muncul di sini.
+                    </p>
+                    <ul className="mt-4 space-y-2.5 text-xs text-muted">
+                      {[
+                        "Harga jelas, tanpa biaya tersembunyi",
+                        `DP ${dpPercent}% atau lunas via QRIS / transfer bank`,
+                        "Slot ditahan sementara sambil menunggu pembayaran",
+                        "Diverifikasi langsung oleh owner",
+                      ].map((item) => (
+                        <li key={item} className="flex items-start gap-2">
+                          <Check className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-deep" strokeWidth={3} />
+                          {item}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </Card>
+            </aside>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
