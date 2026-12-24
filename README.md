@@ -1,41 +1,61 @@
 # Aliyya MakeUp
 
-Platform company profile dan booking jasa Make Up Artist untuk **Aliyya MakeUp**.
+Platform company profile dan booking jasa Make Up Artist untuk **Aliyya MakeUp**. Situs statis PWA berbahasa Indonesia dengan backend Supabase, pembayaran manual QRIS/transfer bank, sinkronisasi Google Calendar, panel admin, dan pembukuan double-entry.
 
 ## Fitur
 
-- Company profile + PWA installable.
-- Katalog layanan dan harga.
-- Booking per jam dan per sesi tanpa login klien.
-- Konsultasi dan layanan custom melalui WhatsApp, dengan link penawaran khusus.
-- Pembayaran manual melalui QRIS atau transfer bank, opsi lunas atau DP.
-- Galeri dokumentasi hasil makeup per kategori.
-- Kalender booking dan sinkronisasi Google Calendar.
-- Dashboard admin responsif: sidebar di desktop, bottom bar di ponsel.
-- Pencatatan akuntansi double-entry: bagan akun, jurnal, buku besar, neraca saldo, laba rugi, perubahan modal, neraca, arus kas, dan tutup buku.
+- Company profile + PWA installable (bisa dipasang di HP/desktop, ada mode offline dasar).
+- Katalog layanan dan harga (per sesi atau per jam).
+- Booking per jam dan per sesi tanpa login klien; slot bentrok dicegah di server.
+- Konsultasi dan layanan custom via WhatsApp, dengan link penawaran khusus `/booking/?quote=TOKEN`.
+- Pembayaran manual via QRIS atau transfer bank, opsi lunas atau DP. Persentase DP dan batas waktu tahan slot bisa diatur owner.
+- Galeri dokumentasi per kategori (Wisuda, Pernikahan, Engagement, Pesta, Photoshoot, Produk).
+- Kalender admin (booking terisi + kosong) dan sinkronisasi satu arah ke Google Calendar owner, termasuk pengingat di HP.
+- Panel admin responsif: sidebar di desktop, bottom bar bergaya aplikasi di ponsel.
+- Akuntansi double-entry: bagan akun, jurnal umum, buku besar, neraca saldo, laba rugi, perubahan modal, neraca, arus kas, tutup buku, dan beban operasional.
 
 ## Stack
 
-- Next.js (static export), TypeScript, Tailwind CSS
-- Supabase (Postgres, Auth, Storage, Edge Functions)
-- Cloudflare Pages (hosting gratis)
+- Next.js App Router (static export) + TypeScript + Tailwind CSS v4
+- Supabase Free (Postgres + RLS, Auth, Storage, Edge Functions Deno)
+- Cloudflare Pages (hosting) dan Cloudflare Turnstile (opsional)
 - Google Calendar API (service account)
 - WhatsApp click-to-chat
 
-## Menjalankan secara lokal
+Semua layanan di atas bisa dipakai dengan paket gratis.
 
-```bash
+## Mode demo lokal
+
+```powershell
 pnpm install
-cp .env.example .env.local
+Copy-Item .env.example .env.local
 pnpm dev
 ```
 
-Tanpa konfigurasi Supabase, aplikasi berjalan dalam **mode demo** memakai data lokal browser. Mode demo ditujukan untuk pratinjau UI dan alur. Data produksi memerlukan project Supabase.
+Tanpa `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`, aplikasi berjalan dalam **mode demo**: data disimpan di `localStorage` browser dan login admin memakai akun contoh (`admin@aliyya.local` / `demo1234`, sudah terisi otomatis di formulir). Mode ini hanya untuk pratinjau UI dan latihan alur, bukan untuk pelanggan asli.
+
+## Produksi
+
+Ikuti [docs/SETUP.md](docs/SETUP.md): buat project Supabase (Singapore), jalankan migrasi SQL, buat akun admin, deploy Edge Functions, hubungkan Google Calendar, lalu deploy ke Cloudflare Pages.
+
+## Perintah
+
+| Perintah | Kegunaan |
+| --- | --- |
+| `pnpm dev` | Jalankan situs lokal. |
+| `pnpm build` | Build static export ke `out/`. |
+| `pnpm test` | Unit test logika booking dan akuntansi. |
+| `pnpm test:sql` | Uji migrasi SQL, RLS, dan RPC dengan PGlite (tanpa Docker). |
+| `pnpm typecheck` | Pemeriksaan TypeScript. |
+| `pnpm lint` | ESLint. |
+| `pnpm optimize:images` | Regenerasi varian WebP foto stok. |
 
 ## Dokumentasi
 
-Lihat [docs/SETUP.md](docs/SETUP.md) untuk konfigurasi Supabase, Google Calendar, Cloudflare Pages, dan operasional.
+- [docs/SETUP.md](docs/SETUP.md) — setup Supabase, Edge Functions, Google Calendar, Turnstile, Cloudflare Pages, operasional.
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — arsitektur, alur data, aturan akuntansi, batasan.
+- [docs/ASSETS.md](docs/ASSETS.md) — sumber dan lisensi foto stok Pexels, font, dan aset demo.
 
 ## Lisensi
 
-Kode milik proyek Aliyya MakeUp. Foto stok memakai lisensi bebas komersial; lihat [docs/ASSETS.md](docs/ASSETS.md).
+Kode milik proyek Aliyya MakeUp. Foto stok memakai lisensi bebas komersial Pexels; lihat [docs/ASSETS.md](docs/ASSETS.md).
