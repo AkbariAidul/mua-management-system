@@ -1,0 +1,257 @@
+import {
+  addMinutes,
+  addDays,
+  isOverlap,
+  localDateTimeToIso,
+  minutesFromTime,
+  timeFromMinutes,
+  toDateKey,
+  todayDateKey,
+  weekdayOfDate,
+} from "./time";
+import type {
+  Booking,
+  BookingStatus,
+  DayAvailability,
+  GoogleBusyEvent,
+  PaymentMethod,
+  PaymentOption,
+  PaymentStatus,
+  Service,
+  TimeBlock,
+  WeeklyHour,
+} from "./types";
+
+export const SLOT_STEP_MINUTES = 30;
+export const MAX_HOURLY_HOURS = 8;
+export const DEFAULT_DP_PERCENT = 30;
+export const DEFAULT_HOLD_MINUTES = 60;
+
+export const BOOKING_STATUS_LABEL: Record<BookingStatus, string> = {
+  pending_payment: "Menunggu pembayaran",
+  awaiting_verification: "Menunggu verifikasi",
+  confirmed: "Terkonfirmasi",
+  completed: "Selesai",
+  cancelled: "Dibatalkan",
+  expired: "Kedaluwarsa",
+  rejected: "Ditolak",
+};
+
+export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
+  unpaid: "Belum bayar",
+  awaiting_verification: "Cek bukti bayar",
+  dp_paid: "DP terbayar",
+  paid: "Lunas",
+};
+
+export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
+  transfer: "Transfer bank",
+  qris: "QRIS",
+  cash: "Tunai",
+};
+
+export function bookingCode(now: Date = new Date()): string {
+  const datePart = toDateKey(now).replace(/-/g, "").slice(2);
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let suffix = "";
+  for (let i = 0; i < 4; i++) {
+    suffix += alphabet[Math.floor(Math.random() * alphabet.length)];
+  }
+  return `ALY-${datePart}-${suffix}`;
+}
+
+export function validateServicePricing(service: Pick<Service, "mode" | "price" | "minHours" | "durationMinutes" | "bufferMinutes">): string | null {
+  if (!Number.isInteger(service.price) || service.price <= 0) return "Harga harus bilangan bulat rupiah lebih dari 0.";
+  if (!Number.isInteger(service.bufferMinutes) || service.bufferMinutes < 0) return "Buffer harus 0 atau kelipatan 30 menit.";
+  if (service.bufferMinutes % SLOT_STEP_MINUTES !== 0) return "Buffer harus kelipatan 30 menit.";
+  if (service.mode === "session") {
+    if (!Number.isInteger(service.durationMinutes) || service.durationMinutes < 30 || service.durationMinutes % 30 !== 0) {
+      return "Durasi sesi harus kelipatan 30 menit, minimal 30 menit.";
+    }
+  } else {
+    if (!Number.isInteger(service.minHours) || service.minHours < 1 || service.minHours > MAX_HOURLY_HOURS) {
+      return `Minimal jam harus 1 sampai ${MAX_HOURLY_HOURS}.`;
+    }
+  }
+  return null;
+}
+
+export function resolveHours(service: Pick<Service, "mode" | "minHours">, hours?: number | null): number | null {
+  if (service.mode === "session") return null;
+  const value = hours ?? service.minHours;
+  if (!Number.isInteger(value) || value < service.minHours || value > MAX_HOURLY_HOURS) {
+    throw new Error(`Durasi per jam harus ${service.minHours} sampai ${MAX_HOURLY_HOURS} jam.`);
+  }
+  return value;
+}
+
+export function calculateTotal(service: Pick<Service, "mode" | "price" | "minHours">, hours?: number | null): number {
+  const resolved = resolveHours(service, hours);
+  if (service.mode === "hourly") return service.price * (resolved as number);
+  return service.price;
+}
+
+export function calculateDue(
+  total: number,
+  option: PaymentOption,
+  dpEnabled: boolean,
+  dpPercent: number,
+): { due: number; remaining: number; appliedDpPercent: number } {
+  if (option === "full" || !dpEnabled) {
+    return { due: total, remaining: 0, appliedDpPercent: 0 };
+  }
+  const pct = Math.min(99, Math.max(1, Math.round(dpPercent)));
+  const due = Math.round((total * pct) / 100);
+  return { due, remaining: total - due, appliedDpPercent: pct };
+}
+
+export function serviceDurationMinutes(service: Pick<Service, "mode" | "durationMinutes" | "minHours">, hours?: number | null): number {
+  if (service.mode === "hourly") {
+    const resolved = resolveHours(service, hours);
+    return (resolved as number) * 60;
+  }
+  return service.durationMinutes;
+}
+
+export function holdsSlot(booking: Pick<Booking, "status" | "holdExpiresAt">, nowIso: string): boolean {
+  // A proof waiting for owner verification keeps the slot held until the owner decides.
+  if (booking.status === "confirmed" || booking.status === "completed" || booking.status === "awaiting_verification") {
+    return true;
+  }
+  if (booking.status === "pending_payment") {
+    return !!booking.holdExpiresAt && new Date(booking.holdExpiresAt).getTime() > new Date(nowIso).getTime();
+  }
+  return false;
+}
+
+/** Generates WITA start times on a fixed grid that finish within business hours. */
+export function generateStartTimes(params: {
+  openTime: string;
+  closeTime: string;
+  durationMinutes: number;
+  bufferMinutes: number;
+  stepMinutes?: number;
+}): string[] {
+  const step = params.stepMinutes ?? SLOT_STEP_MINUTES;
+  const open = minutesFromTime(params.openTime);
+  const close = minutesFromTime(params.closeTime);
+  const need = params.durationMinutes + params.bufferMinutes;
+  const times: string[] = [];
+  for (let minute = Math.ceil(open / step) * step; minute + need <= close; minute += step) {
+    times.push(timeFromMinutes(minute));
+  }
+  return times;
+}
+
+export interface BusyInterval {
+  startAt: string;
+  endAt: string;
+  kind: "booking" | "block" | "google";
+  label?: string;
+}
+
+export function collectBusyIntervals(params: {
+  bookings: Array<Pick<Booking, "startAt" | "endAt" | "bufferMinutes" | "status" | "holdExpiresAt" | "serviceName">>;
+  timeBlocks?: TimeBlock[];
+  googleBusy?: GoogleBusyEvent[];
+  nowIso: string;
+}): BusyInterval[] {
+  const intervals: BusyInterval[] = [];
+  for (const b of params.bookings) {
+    if (!holdsSlot(b, params.nowIso)) continue;
+    intervals.push({
+      startAt: b.startAt,
+      endAt: addMinutes(b.endAt, b.bufferMinutes),
+      kind: "booking",
+      label: b.serviceName,
+    });
+  }
+  for (const block of params.timeBlocks ?? []) {
+    intervals.push({ startAt: block.startAt, endAt: block.endAt, kind: "block", label: block.reason });
+  }
+  for (const busy of params.googleBusy ?? []) {
+    intervals.push({ startAt: busy.startAt, endAt: busy.endAt, kind: "google", label: busy.title });
+  }
+  return intervals;
+}
+
+export function getDayAvailability(params: {
+  date: string;
+  service: Pick<Service, "mode" | "durationMinutes" | "minHours" | "bufferMinutes">;
+  hours?: number | null;
+  weeklyHours: WeeklyHour[];
+  busy: BusyInterval[];
+  now?: Date;
+}): DayAvailability {
+  const now = params.now ?? new Date();
+  const nowIso = now.toISOString();
+  const weekday = weekdayOfDate(params.date);
+  const schedule = params.weeklyHours.find((w) => w.weekday === weekday);
+  if (!schedule || !schedule.isOpen) {
+    return { date: params.date, isOpen: false, slots: [], reason: "Tutup" };
+  }
+  const duration = serviceDurationMinutes(params.service, params.hours);
+  const labels = generateStartTimes({
+    openTime: schedule.openTime,
+    closeTime: schedule.closeTime,
+    durationMinutes: duration,
+    bufferMinutes: params.service.bufferMinutes,
+  });
+  const slots = [];
+  for (const label of labels) {
+    const startAt = localDateTimeToIso(params.date, label);
+    const endAt = addMinutes(startAt, duration);
+    const occupiedEnd = addMinutes(endAt, params.service.bufferMinutes);
+    if (new Date(startAt).getTime() <= now.getTime()) continue;
+    const conflict = params.busy.some((b) => isOverlap(startAt, occupiedEnd, b.startAt, b.endAt));
+    if (conflict) continue;
+    slots.push({ startAt, endAt, label });
+  }
+  return { date: params.date, isOpen: true, slots };
+}
+
+export function getRangeAvailability(params: {
+  fromDate: string;
+  days: number;
+  service: Pick<Service, "mode" | "durationMinutes" | "minHours" | "bufferMinutes">;
+  hours?: number | null;
+  weeklyHours: WeeklyHour[];
+  busy: BusyInterval[];
+  now?: Date;
+}): DayAvailability[] {
+  return Array.from({ length: params.days }, (_, index) =>
+    getDayAvailability({
+      date: addDays(params.fromDate, index),
+      service: params.service,
+      hours: params.hours,
+      weeklyHours: params.weeklyHours,
+      busy: params.busy,
+      now: params.now,
+    }),
+  );
+}
+
+/** Returns the derived payment status after a verified payment total changes. */
+export function derivePaymentStatus(booking: Pick<Booking, "totalAmount">, amountPaid: number, hasPendingProof: boolean): PaymentStatus {
+  if (amountPaid >= booking.totalAmount) return "paid";
+  if (amountPaid > 0) return "dp_paid";
+  if (hasPendingProof) return "awaiting_verification";
+  return "unpaid";
+}
+
+export function bookingEndFromDuration(startAt: string, minutes: number): string {
+  return addMinutes(startAt, minutes);
+}
+
+export function defaultWeekdayHours(): WeeklyHour[] {
+  return Array.from({ length: 7 }, (_, weekday) => ({
+    weekday,
+    isOpen: true,
+    openTime: "08:00",
+    closeTime: "18:00",
+  }));
+}
+
+export function defaultDayKey(now: Date = new Date()): string {
+  return todayDateKey(now);
+}

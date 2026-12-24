@@ -1,0 +1,722 @@
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { AvailabilityRequest, Backend, SyncResult } from "@/lib/backend";
+import { SUPABASE_ANON_KEY, SUPABASE_URL, publicSettings } from "@/lib/backend";
+import { addDays } from "@/lib/time";
+import { slugify, uid } from "@/lib/utils";
+import type {
+  Account,
+  AccountInput,
+  AdminData,
+  AdminSession,
+  AdminSettings,
+  AdminSnapshot,
+  BankAccount,
+  Booking,
+  BookingWithPayments,
+  ClosedPeriod,
+  CreateBookingInput,
+  CreateBookingResult,
+  DayAvailability,
+  Expense,
+  ExpenseInput,
+  GalleryCategory,
+  GalleryCategoryInput,
+  GalleryItem,
+  GalleryItemInput,
+  GoogleBusyEvent,
+  Journal,
+  JournalLine,
+  ManualJournalInput,
+  Payment,
+  PaymentKind,
+  PaymentMethod,
+  PublicData,
+  RecordPaymentInput,
+  Service,
+  ServiceInput,
+  SiteSettings,
+  TimeBlock,
+  WeeklyHour,
+} from "@/lib/types";
+
+const GALLERY_BUCKET = "gallery";
+const PROOF_BUCKET = "proofs";
+const SIGNED_URL_TTL = 3600;
+
+let cached: SupabaseClient | null = null;
+function db(): SupabaseClient {
+  if (!cached) cached = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+  return cached;
+}
+
+type Row = Record<string, unknown>;
+
+const str = (v: unknown, fallback = ""): string => (typeof v === "string" ? v : fallback);
+const num = (v: unknown, fallback = 0): number => (typeof v === "number" ? v : Number(v ?? fallback) || fallback);
+const bool = (v: unknown): boolean => v === true;
+const strArray = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+
+function unwrap<T>(result: { data: T | null; error: { message: string } | null }, fallbackMessage = "Permintaan ke server gagal."): T {
+  if (result.error) throw new Error(result.error.message || fallbackMessage);
+  return result.data as T;
+}
+
+async function invokeError(error: unknown): Promise<string> {
+  const e = error as { message?: string; context?: Response };
+  const ctx = e?.context;
+  if (ctx && typeof ctx.json === "function") {
+    try {
+      const body = (await ctx.clone().json()) as { error?: string };
+      if (body?.error) return body.error;
+    } catch {
+      // ignore non-JSON error bodies
+    }
+  }
+  if (e?.message?.includes("Failed to send a request")) {
+    return "Tidak dapat menghubungi server. Periksa koneksi internet dan konfigurasi Supabase.";
+  }
+  return e?.message || "Permintaan ke server gagal.";
+}
+
+async function invokeFn<T>(name: string, body: unknown): Promise<T> {
+  const { data, error } = await db().functions.invoke(name, { body: body as never });
+  if (error) throw new Error(await invokeError(error));
+  return data as T;
+}
+
+async function rpc<T>(name: string, params?: Record<string, unknown>): Promise<T> {
+  const result = await db().rpc(name, params);
+  if (result.error) throw new Error(result.error.message || "Operasi gagal.");
+  return result.data as T;
+}
+
+/* -------------------------------- Row mappers ------------------------------- */
+
+function mapBankAccount(row: Row): BankAccount {
+  return {
+    id: str(row.id),
+    bankName: str(row.bank_name),
+    accountNumber: str(row.account_number),
+    accountHolder: str(row.account_holder),
+    accountingAccountId: str(row.accounting_account_id),
+    isActive: bool(row.is_active),
+    sortOrder: num(row.sort_order),
+  };
+}
+
+function mapSettings(row: Row, banks: BankAccount[]): AdminSettings {
+  return {
+    brandName: str(row.brand_name),
+    tagline: str(row.tagline),
+    whatsapp: str(row.whatsapp),
+    email: str(row.email),
+    address: str(row.address),
+    city: str(row.city),
+    instagram: str(row.instagram),
+    tiktok: str(row.tiktok),
+    heroImage: str(row.hero_image),
+    aboutImage: str(row.about_image),
+    aboutText: str(row.about_text),
+    qrisImageUrl: str(row.qris_image_url),
+    dpEnabled: bool(row.dp_enabled),
+    dpPercent: num(row.dp_percent, 30),
+    holdMinutes: num(row.hold_minutes, 60),
+    bankAccounts: banks,
+    reminderMinutes: Array.isArray(row.reminder_minutes) ? (row.reminder_minutes as number[]) : [1440, 120],
+    googleCalendarId: str(row.google_calendar_id),
+  };
+}
+
+function mapService(row: Row): Service {
+  return {
+    id: str(row.id),
+    name: str(row.name),
+    slug: str(row.slug),
+    category: str(row.category),
+    description: str(row.description),
+    features: strArray(row.features),
+    mode: row.mode === "hourly" ? "hourly" : "session",
+    price: num(row.price),
+    minHours: num(row.min_hours, 1),
+    durationMinutes: num(row.duration_minutes, 60),
+    bufferMinutes: num(row.buffer_minutes, 0),
+    coverUrl: str(row.cover_url),
+    isPublic: bool(row.is_public),
+    quoteToken: (row.quote_token as string | null) ?? null,
+    isActive: bool(row.is_active),
+    sortOrder: num(row.sort_order),
+  };
+}
+
+function mapCategory(row: Row): GalleryCategory {
+  return {
+    id: str(row.id),
+    name: str(row.name),
+    slug: str(row.slug),
+    description: str(row.description),
+    sortOrder: num(row.sort_order),
+  };
+}
+
+function mapItem(row: Row): GalleryItem {
+  return {
+    id: str(row.id),
+    categoryId: str(row.category_id),
+    imageUrl: str(row.image_url),
+    thumbUrl: str(row.thumb_url) || str(row.image_url),
+    altText: str(row.alt_text),
+    caption: str(row.caption),
+    sortOrder: num(row.sort_order),
+    isPublished: bool(row.is_published),
+  };
+}
+
+function mapWeeklyHour(row: Row): WeeklyHour {
+  return {
+    weekday: num(row.weekday),
+    isOpen: bool(row.is_open),
+    openTime: str(row.open_time).slice(0, 5),
+    closeTime: str(row.close_time).slice(0, 5),
+  };
+}
+
+function mapTimeBlock(row: Row): TimeBlock {
+  return { id: str(row.id), startAt: str(row.start_at), endAt: str(row.end_at), reason: str(row.reason) };
+}
+
+function mapBooking(row: Row): Booking {
+  return {
+    id: str(row.id),
+    code: str(row.code),
+    lookupToken: str(row.lookup_token),
+    serviceId: str(row.service_id),
+    serviceName: str(row.service_name),
+    serviceMode: row.service_mode === "hourly" ? "hourly" : "session",
+    startAt: str(row.start_at),
+    endAt: str(row.end_at),
+    bufferMinutes: num(row.buffer_minutes),
+    hours: row.hours === null || row.hours === undefined ? null : num(row.hours),
+    totalAmount: num(row.total_amount),
+    paymentOption: row.payment_option === "dp" ? "dp" : "full",
+    dpPercent: num(row.dp_percent),
+    amountDue: num(row.amount_due),
+    amountPaid: num(row.amount_paid),
+    status: str(row.status, "pending_payment") as Booking["status"],
+    paymentStatus: str(row.payment_status, "unpaid") as Booking["paymentStatus"],
+    customerName: str(row.customer_name),
+    customerPhone: str(row.customer_phone),
+    notes: str(row.notes),
+    holdExpiresAt: (row.hold_expires_at as string | null) ?? null,
+    googleEventId: (row.google_event_id as string | null) ?? null,
+    calendarSyncStatus: str(row.calendar_sync_status, "not_synced") as Booking["calendarSyncStatus"],
+    calendarSyncError: (row.calendar_sync_error as string | null) ?? null,
+    createdAt: str(row.created_at),
+    updatedAt: str(row.updated_at),
+    completedAt: (row.completed_at as string | null) ?? null,
+  };
+}
+
+function mapPayment(row: Row, proofUrl?: string | null): Payment {
+  return {
+    id: str(row.id),
+    bookingId: str(row.booking_id),
+    kind: str(row.kind, "full") as Payment["kind"],
+    amount: num(row.amount),
+    method: str(row.method, "transfer") as Payment["method"],
+    accountingAccountId: str(row.accounting_account_id),
+    proofUrl: proofUrl ?? (row.proof_url as string | null) ?? null,
+    proofPath: (row.proof_path as string | null) ?? null,
+    proofNote: str(row.proof_note),
+    status: str(row.status, "pending") as Payment["status"],
+    rejectionReason: (row.rejection_reason as string | null) ?? null,
+    verifiedAt: (row.verified_at as string | null) ?? null,
+    createdAt: str(row.created_at),
+  };
+}
+
+function mapAccount(row: Row): Account {
+  return {
+    id: str(row.id),
+    code: str(row.code),
+    name: str(row.name),
+    type: str(row.type, "asset") as Account["type"],
+    normalBalance: row.normal_balance === "debit" ? "debit" : "credit",
+    isCash: bool(row.is_cash),
+    systemKey: (row.system_key as string | null) ?? null,
+    isActive: bool(row.is_active),
+  };
+}
+
+function mapJournal(row: Row): Journal {
+  return {
+    id: str(row.id),
+    number: str(row.number),
+    date: str(row.date).slice(0, 10),
+    memo: str(row.memo),
+    source: str(row.source, "manual") as Journal["source"],
+    sourceId: (row.source_id as string | null) ?? null,
+    reversalOf: (row.reversal_of as string | null) ?? null,
+    createdAt: str(row.created_at),
+    createdBy: str(row.created_by),
+  };
+}
+
+function mapLine(row: Row): JournalLine {
+  return {
+    id: str(row.id),
+    journalId: str(row.journal_id),
+    accountId: str(row.account_id),
+    debit: num(row.debit),
+    credit: num(row.credit),
+    memo: str(row.memo),
+  };
+}
+
+function mapClosedPeriod(row: Row): ClosedPeriod {
+  return { period: str(row.period), closedAt: str(row.closed_at), closedBy: str(row.closed_by) };
+}
+
+function mapExpense(row: Row, receiptUrl?: string | null): Expense {
+  return {
+    id: str(row.id),
+    date: str(row.date).slice(0, 10),
+    description: str(row.description),
+    amount: num(row.amount),
+    expenseAccountId: str(row.expense_account_id),
+    paymentAccountId: str(row.payment_account_id),
+    receiptUrl: receiptUrl ?? (row.receipt_url as string | null) ?? null,
+    journalId: str(row.journal_id),
+    status: row.status === "void" ? "void" : "posted",
+    createdAt: str(row.created_at),
+  };
+}
+
+async function signedUrlMap(paths: Array<string | null | undefined>): Promise<Map<string, string>> {
+  const unique = Array.from(new Set(paths.filter((p): p is string => !!p)));
+  const map = new Map<string, string>();
+  if (unique.length === 0) return map;
+  const { data } = await db().storage.from(PROOF_BUCKET).createSignedUrls(unique, SIGNED_URL_TTL);
+  for (const entry of data ?? []) {
+    if (entry.path && entry.signedUrl) map.set(entry.path, entry.signedUrl);
+  }
+  return map;
+}
+
+async function uploadToBucket(bucket: string, path: string, blob: Blob): Promise<void> {
+  const { error } = await db().storage.from(bucket).upload(path, blob, { contentType: blob.type || "image/webp", upsert: false });
+  if (error) throw new Error(error.message || "Gagal mengunggah gambar.");
+}
+
+async function requireAdmin(): Promise<void> {
+  const { data } = await db().auth.getSession();
+  if (!data.session) throw new Error("Sesi admin berakhir. Silakan masuk kembali.");
+  const allowed = await rpc<boolean>("is_admin");
+  if (!allowed) throw new Error("Akun ini bukan admin. Tambahkan email Anda ke tabel admin_users.");
+}
+
+/* --------------------------------- Adapter --------------------------------- */
+
+export const supabaseBackend: Backend = {
+  mode: "supabase",
+  isDemo: false,
+
+  async getPublicData(): Promise<PublicData> {
+    const [settingsRes, banksRes, servicesRes, catsRes, itemsRes, hoursRes] = await Promise.all([
+      db().from("public_settings").select("*").maybeSingle(),
+      db().from("bank_accounts").select("*").eq("is_active", true).order("sort_order"),
+      db().from("services").select("*").eq("is_active", true).eq("is_public", true).order("sort_order"),
+      db().from("gallery_categories").select("*").order("sort_order"),
+      db().from("gallery_items").select("*").eq("is_published", true).order("sort_order"),
+      db().from("weekly_hours").select("*").order("weekday"),
+    ]);
+    const settingsRow = unwrap(settingsRes, "Pengaturan situs belum tersedia.");
+    const banks = (unwrap(banksRes) as Row[]).map(mapBankAccount);
+    const settings: AdminSettings = mapSettings(settingsRow as Row, banks);
+    const services = (unwrap(servicesRes) as Row[]).map(mapService);
+    const galleryCategories = (unwrap(catsRes) as Row[]).map(mapCategory);
+    const galleryItems = (unwrap(itemsRes) as Row[]).map(mapItem);
+    const weeklyHours = (unwrap(hoursRes) as Row[]).map(mapWeeklyHour);
+    return { settings: publicSettings(settings), services, galleryCategories, galleryItems, weeklyHours };
+  },
+
+  async getQuoteService(quoteToken) {
+    const { data, error } = await db().rpc("get_quote_service", { p_token: quoteToken });
+    if (error) throw new Error(error.message);
+    const row = Array.isArray(data) ? data[0] : data;
+    return row ? mapService(row as Row) : null;
+  },
+
+  async getAvailability(input: AvailabilityRequest): Promise<DayAvailability[]> {
+    const result = await invokeFn<{ days: DayAvailability[] }>("availability", input);
+    return result.days ?? [];
+  },
+
+  async createBooking(input: CreateBookingInput): Promise<CreateBookingResult> {
+    return invokeFn<CreateBookingResult>("create-booking", input);
+  },
+
+  async getBookingByToken(token): Promise<BookingWithPayments | null> {
+    if (!token) return null;
+    const result = await invokeFn<{ data: BookingWithPayments | null }>("booking-portal", { action: "status", token });
+    return result.data ?? null;
+  },
+
+  async submitProof(token, paymentId, input) {
+    const form = new FormData();
+    form.set("action", "submit-proof");
+    form.set("token", token);
+    if (paymentId) form.set("paymentId", paymentId);
+    form.set("method", input.method);
+    form.set("proofNote", input.proofNote ?? "");
+    if (input.proofFile) form.set("proof", input.proofFile, "bukti-bayar.webp");
+    await invokeFn("booking-portal", form);
+  },
+
+  async getSession(): Promise<AdminSession | null> {
+    const { data } = await db().auth.getSession();
+    const user = data.session?.user;
+    if (!user) return null;
+    return { email: user.email ?? "", isDemo: false };
+  },
+
+  async login(email, password): Promise<AdminSession> {
+    const { data, error } = await db().auth.signInWithPassword({ email: email.trim(), password });
+    if (error) {
+      if (error.message.toLowerCase().includes("invalid login")) throw new Error("Email atau password salah.");
+      throw new Error(error.message);
+    }
+    const allowed = await rpc<boolean>("is_admin");
+    if (!allowed) {
+      await db().auth.signOut();
+      throw new Error("Akun ini bukan admin. Tambahkan email Anda ke tabel admin_users di Supabase.");
+    }
+    return { email: data.user?.email ?? email, isDemo: false };
+  },
+
+  async logout() {
+    await db().auth.signOut();
+  },
+
+  async adminSnapshot(): Promise<AdminSnapshot> {
+    await requireAdmin();
+    const today = new Date().toISOString().slice(0, 10);
+    const [settingsRes, banksRes, servicesRes, catsRes, itemsRes, bookingsRes, paymentsRes, hoursRes, blocksRes, accountsRes, journalsRes, linesRes, closedRes, expensesRes] =
+      await Promise.all([
+        db().from("settings").select("*").eq("id", 1).single(),
+        db().from("bank_accounts").select("*").order("sort_order"),
+        db().from("services").select("*").order("sort_order"),
+        db().from("gallery_categories").select("*").order("sort_order"),
+        db().from("gallery_items").select("*").order("sort_order"),
+        db().from("bookings").select("*").order("created_at", { ascending: false }),
+        db().from("payments").select("*").order("created_at", { ascending: false }),
+        db().from("weekly_hours").select("*").order("weekday"),
+        db().from("time_blocks").select("*").order("start_at"),
+        db().from("accounts").select("*").order("code"),
+        db().from("journals").select("*").order("date", { ascending: false }).order("number", { ascending: false }),
+        db().from("journal_lines").select("*"),
+        db().from("closed_periods").select("*").order("period"),
+        db().from("expenses").select("*").order("date", { ascending: false }),
+      ]);
+
+    const settings = mapSettings(unwrap(settingsRes) as Row, (unwrap(banksRes) as Row[]).map(mapBankAccount));
+    const services = (unwrap(servicesRes) as Row[]).map(mapService);
+    const galleryCategories = (unwrap(catsRes) as Row[]).map(mapCategory);
+    const galleryItems = (unwrap(itemsRes) as Row[]).map(mapItem);
+    const bookings = (unwrap(bookingsRes) as Row[]).map(mapBooking);
+    const paymentRows = unwrap(paymentsRes) as Row[];
+    const weeklyHours = (unwrap(hoursRes) as Row[]).map(mapWeeklyHour);
+    const timeBlocks = (unwrap(blocksRes) as Row[]).map(mapTimeBlock);
+    const accounts = (unwrap(accountsRes) as Row[]).map(mapAccount);
+    const journals = (unwrap(journalsRes) as Row[]).map(mapJournal);
+    const journalLines = (unwrap(linesRes) as Row[]).map(mapLine);
+    const closedPeriods = (unwrap(closedRes) as Row[]).map(mapClosedPeriod);
+    const expenseRows = unwrap(expensesRes) as Row[];
+
+    const signed = await signedUrlMap([
+      ...paymentRows.map((r) => r.proof_path as string | null),
+      ...expenseRows.map((r) => r.receipt_path as string | null),
+    ]);
+    const payments = paymentRows.map((r) => mapPayment(r, r.proof_path ? signed.get(str(r.proof_path)) ?? null : null));
+    const expenses = expenseRows.map((r) => mapExpense(r, r.receipt_path ? signed.get(str(r.receipt_path)) ?? null : null));
+
+    let googleBusy: GoogleBusyEvent[] = [];
+    try {
+      googleBusy = await this.getGoogleBusy(addDays(today, -14), addDays(today, 60));
+    } catch {
+      googleBusy = [];
+    }
+
+    const data: AdminData = {
+      settings,
+      services,
+      galleryCategories,
+      galleryItems,
+      bookings,
+      payments,
+      weeklyHours,
+      timeBlocks,
+      accounts,
+      journals,
+      journalLines,
+      closedPeriods,
+      expenses,
+    };
+    return { ...data, googleBusy };
+  },
+
+  async saveService(input: ServiceInput): Promise<Service> {
+    await requireAdmin();
+    const slug = slugify(input.slug || input.name);
+    const quoteToken = input.isPublic ? null : input.quoteToken?.trim() || `q-${uid().slice(0, 8)}`;
+    const row = {
+      name: input.name.trim(),
+      slug,
+      category: input.category.trim(),
+      description: input.description.trim(),
+      features: input.features.map((f) => f.trim()).filter(Boolean),
+      mode: input.mode,
+      price: Math.round(input.price),
+      min_hours: input.minHours,
+      duration_minutes: input.durationMinutes,
+      buffer_minutes: input.bufferMinutes,
+      cover_url: input.coverUrl.trim(),
+      is_public: input.isPublic,
+      quote_token: quoteToken,
+      is_active: input.isActive,
+      sort_order: input.sortOrder,
+      updated_at: new Date().toISOString(),
+    };
+    if (input.id) {
+      const result = await db().from("services").update(row).eq("id", input.id).select("*").single();
+      return mapService(unwrap(result) as Row);
+    }
+    const result = await db().from("services").insert(row).select("*").single();
+    return mapService(unwrap(result) as Row);
+  },
+
+  async deleteService(id) {
+    await requireAdmin();
+    const { error } = await db().from("services").delete().eq("id", id);
+    if (error) {
+      if (error.code === "23503") throw new Error("Layanan sudah punya riwayat booking. Nonaktifkan saja agar riwayat tetap aman.");
+      throw new Error(error.message);
+    }
+  },
+
+  async saveGalleryCategory(input: GalleryCategoryInput): Promise<GalleryCategory> {
+    await requireAdmin();
+    const row = {
+      name: input.name.trim(),
+      slug: slugify(input.slug || input.name),
+      description: input.description.trim(),
+      sort_order: input.sortOrder,
+    };
+    const result = input.id
+      ? await db().from("gallery_categories").update(row).eq("id", input.id).select("*").single()
+      : await db().from("gallery_categories").insert(row).select("*").single();
+    return mapCategory(unwrap(result) as Row);
+  },
+
+  async deleteGalleryCategory(id) {
+    await requireAdmin();
+    const { error } = await db().from("gallery_categories").delete().eq("id", id);
+    if (error) {
+      if (error.code === "23503") throw new Error("Kategori masih berisi foto. Pindahkan atau hapus fotonya dulu.");
+      throw new Error(error.message);
+    }
+  },
+
+  async saveGalleryItem(input: GalleryItemInput): Promise<GalleryItem> {
+    await requireAdmin();
+    if (!input.altText.trim()) throw new Error("Teks alternatif wajib diisi untuk aksesibilitas.");
+    const row = {
+      category_id: input.categoryId,
+      image_url: input.imageUrl.trim(),
+      thumb_url: input.thumbUrl.trim() || input.imageUrl.trim(),
+      alt_text: input.altText.trim(),
+      caption: input.caption.trim(),
+      sort_order: input.sortOrder,
+      is_published: input.isPublished,
+    };
+    const result = input.id
+      ? await db().from("gallery_items").update(row).eq("id", input.id).select("*").single()
+      : await db().from("gallery_items").insert(row).select("*").single();
+    return mapItem(unwrap(result) as Row);
+  },
+
+  async deleteGalleryItem(id) {
+    await requireAdmin();
+    const { error } = await db().from("gallery_items").delete().eq("id", id);
+    if (error) throw new Error(error.message);
+  },
+
+  async saveSettings(settings: AdminSettings): Promise<AdminSettings> {
+    await requireAdmin();
+    await rpc("admin_save_settings", {
+      p_settings: {
+        brandName: settings.brandName,
+        tagline: settings.tagline,
+        whatsapp: settings.whatsapp,
+        email: settings.email,
+        address: settings.address,
+        city: settings.city,
+        instagram: settings.instagram,
+        tiktok: settings.tiktok,
+        heroImage: settings.heroImage,
+        aboutImage: settings.aboutImage,
+        aboutText: settings.aboutText,
+        qrisImageUrl: settings.qrisImageUrl,
+        dpEnabled: settings.dpEnabled,
+        dpPercent: settings.dpPercent,
+        holdMinutes: settings.holdMinutes,
+        googleCalendarId: settings.googleCalendarId,
+        reminderMinutes: settings.reminderMinutes,
+      },
+      p_banks: settings.bankAccounts,
+    });
+    return settings;
+  },
+
+  async saveWeeklyHours(hours: WeeklyHour[]) {
+    await requireAdmin();
+    const rows = hours.map((h) => ({
+      weekday: h.weekday,
+      is_open: h.isOpen,
+      open_time: h.openTime,
+      close_time: h.closeTime,
+    }));
+    const { error } = await db().from("weekly_hours").upsert(rows, { onConflict: "weekday" });
+    if (error) throw new Error(error.message);
+  },
+
+  async saveTimeBlock(input): Promise<TimeBlock> {
+    await requireAdmin();
+    const row = { start_at: input.startAt, end_at: input.endAt, reason: input.reason.trim() };
+    const result = input.id
+      ? await db().from("time_blocks").update(row).eq("id", input.id).select("*").single()
+      : await db().from("time_blocks").insert(row).select("*").single();
+    return mapTimeBlock(unwrap(result) as Row);
+  },
+
+  async deleteTimeBlock(id) {
+    await requireAdmin();
+    const { error } = await db().from("time_blocks").delete().eq("id", id);
+    if (error) throw new Error(error.message);
+  },
+
+  async verifyPayment(paymentId, input) {
+    await rpc("admin_verify_payment", {
+      p_payment_id: paymentId,
+      p_accounting_account_id: input.accountingAccountId,
+      p_method: input.method,
+    });
+  },
+
+  async rejectPayment(paymentId, reason) {
+    await rpc("admin_reject_payment", { p_payment_id: paymentId, p_reason: reason });
+  },
+
+  async recordPayment(bookingId, input: RecordPaymentInput & { kind?: PaymentKind }): Promise<Payment> {
+    let proofPath: string | null = null;
+    if (input.proofFile) {
+      proofPath = `manual/${bookingId}/${crypto.randomUUID()}.webp`;
+      await uploadToBucket(PROOF_BUCKET, proofPath, input.proofFile);
+    }
+    const data = await rpc<Row>("admin_record_payment", {
+      p_booking_id: bookingId,
+      p_amount: Math.round(input.amount),
+      p_method: input.method,
+      p_accounting_account_id: input.accountingAccountId,
+      p_proof_path: proofPath,
+      p_proof_note: input.proofNote ?? "",
+    });
+    const signed = proofPath ? await signedUrlMap([proofPath]) : new Map<string, string>();
+    return mapPayment(data, proofPath ? signed.get(proofPath) ?? null : null);
+  },
+
+  async completeBooking(bookingId) {
+    await rpc("admin_complete_booking", { p_booking_id: bookingId });
+  },
+
+  async cancelBooking(bookingId, opts) {
+    await rpc("admin_cancel_booking", {
+      p_booking_id: bookingId,
+      p_refund_account_id: opts.refundAccountId ?? null,
+    });
+  },
+
+  async syncBookingCalendar(bookingId): Promise<SyncResult> {
+    return invokeFn<SyncResult>("sync-calendar", { action: "sync", bookingId });
+  },
+
+  async getGoogleBusy(fromDate, toDate): Promise<GoogleBusyEvent[]> {
+    const result = await invokeFn<{ events: GoogleBusyEvent[] }>("sync-calendar", { action: "busy", fromDate, toDate });
+    return result.events ?? [];
+  },
+
+  async createExpense(input: ExpenseInput): Promise<Expense> {
+    await requireAdmin();
+    let receiptPath: string | null = null;
+    if (input.receiptFile) {
+      receiptPath = `receipts/${crypto.randomUUID()}.webp`;
+      await uploadToBucket(PROOF_BUCKET, receiptPath, input.receiptFile);
+    }
+    const data = await rpc<Row>("admin_create_expense", {
+      p_date: input.date,
+      p_description: input.description,
+      p_amount: Math.round(input.amount),
+      p_expense_account_id: input.expenseAccountId,
+      p_payment_account_id: input.paymentAccountId,
+      p_receipt_path: receiptPath,
+    });
+    return mapExpense(data);
+  },
+
+  async voidExpense(id) {
+    await rpc("admin_void_expense", { p_expense_id: id });
+  },
+
+  async saveAccount(input: AccountInput): Promise<Account> {
+    const data = await rpc<Row>("admin_save_account", {
+      p_id: input.id ?? null,
+      p_code: input.code,
+      p_name: input.name,
+      p_type: input.type,
+      p_normal_balance: input.normalBalance,
+      p_is_cash: input.isCash,
+      p_is_active: input.isActive ?? true,
+    });
+    return mapAccount(data);
+  },
+
+  async toggleAccount(id, isActive) {
+    await rpc("admin_toggle_account", { p_id: id, p_is_active: isActive });
+  },
+
+  async createManualJournal(input: ManualJournalInput): Promise<Journal> {
+    const data = await rpc<Row>("admin_create_journal", {
+      p_date: input.date,
+      p_memo: input.memo,
+      p_lines: input.lines.map((l) => ({ accountId: l.accountId, debit: l.debit, credit: l.credit, memo: l.memo ?? "" })),
+    });
+    return mapJournal(data);
+  },
+
+  async reverseJournal(journalId): Promise<Journal> {
+    const data = await rpc<Row>("admin_reverse_journal", { p_journal_id: journalId });
+    return mapJournal(data);
+  },
+
+  async closePeriod(period) {
+    await rpc("admin_close_period", { p_period: period });
+  },
+
+  async uploadAsset(kind, blob) {
+    await requireAdmin();
+    const path = `${kind}/${crypto.randomUUID()}.webp`;
+    await uploadToBucket(GALLERY_BUCKET, path, blob);
+    return db().storage.from(GALLERY_BUCKET).getPublicUrl(path).data.publicUrl;
+  },
+};
+
+

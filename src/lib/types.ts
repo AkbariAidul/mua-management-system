@@ -1,0 +1,378 @@
+export type UUID = string;
+
+export type ServiceMode = "hourly" | "session";
+
+export interface Service {
+  id: UUID;
+  name: string;
+  slug: string;
+  category: string;
+  description: string;
+  features: string[];
+  mode: ServiceMode;
+  /** Fixed price for session, rate per hour for hourly. Integer rupiah. */
+  price: number;
+  minHours: number;
+  /** Service duration for session mode. Hourly mode derives duration from hours. */
+  durationMinutes: number;
+  bufferMinutes: number;
+  coverUrl: string;
+  isPublic: boolean;
+  quoteToken: string | null;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface GalleryCategory {
+  id: UUID;
+  name: string;
+  slug: string;
+  description: string;
+  sortOrder: number;
+}
+
+export interface GalleryItem {
+  id: UUID;
+  categoryId: UUID;
+  imageUrl: string;
+  thumbUrl: string;
+  altText: string;
+  caption: string;
+  sortOrder: number;
+  isPublished: boolean;
+}
+
+export interface BankAccount {
+  id: UUID;
+  bankName: string;
+  accountNumber: string;
+  accountHolder: string;
+  accountingAccountId: UUID;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface SiteSettings {
+  brandName: string;
+  tagline: string;
+  whatsapp: string;
+  email: string;
+  address: string;
+  city: string;
+  instagram: string;
+  tiktok: string;
+  heroImage: string;
+  aboutImage: string;
+  aboutText: string;
+  qrisImageUrl: string;
+  dpEnabled: boolean;
+  dpPercent: number;
+  holdMinutes: number;
+  bankAccounts: BankAccount[];
+  reminderMinutes: number[];
+}
+
+export interface AdminSettings extends SiteSettings {
+  googleCalendarId: string;
+}
+
+export interface WeeklyHour {
+  weekday: number; // 0 = Sunday ... 6 = Saturday
+  isOpen: boolean;
+  openTime: string; // HH:mm WITA
+  closeTime: string;
+}
+
+export interface TimeBlock {
+  id: UUID;
+  startAt: string;
+  endAt: string;
+  reason: string;
+}
+
+export interface GoogleBusyEvent {
+  startAt: string;
+  endAt: string;
+  title: string;
+}
+
+export type BookingStatus =
+  | "pending_payment"
+  | "awaiting_verification"
+  | "confirmed"
+  | "completed"
+  | "cancelled"
+  | "expired"
+  | "rejected";
+
+export type PaymentOption = "full" | "dp";
+export type PaymentStatus = "unpaid" | "awaiting_verification" | "dp_paid" | "paid";
+export type PaymentMethod = "transfer" | "qris" | "cash";
+export type PaymentKind = "full" | "dp" | "settlement";
+export type PaymentRecordStatus = "pending" | "verified" | "rejected";
+export type CalendarSyncStatus = "not_synced" | "synced" | "failed";
+
+export interface Booking {
+  id: UUID;
+  code: string;
+  lookupToken: string;
+  serviceId: UUID;
+  serviceName: string;
+  serviceMode: ServiceMode;
+  startAt: string;
+  endAt: string;
+  bufferMinutes: number;
+  hours: number | null;
+  totalAmount: number;
+  paymentOption: PaymentOption;
+  dpPercent: number;
+  amountDue: number;
+  amountPaid: number;
+  status: BookingStatus;
+  paymentStatus: PaymentStatus;
+  customerName: string;
+  customerPhone: string;
+  notes: string;
+  holdExpiresAt: string | null;
+  googleEventId: string | null;
+  calendarSyncStatus: CalendarSyncStatus;
+  calendarSyncError: string | null;
+  createdAt: string;
+  updatedAt: string;
+  completedAt: string | null;
+}
+
+export interface Payment {
+  id: UUID;
+  bookingId: UUID;
+  kind: PaymentKind;
+  amount: number;
+  method: PaymentMethod;
+  accountingAccountId: UUID;
+  proofUrl: string | null;
+  proofPath: string | null;
+  proofNote: string;
+  status: PaymentRecordStatus;
+  rejectionReason: string | null;
+  verifiedAt: string | null;
+  createdAt: string;
+}
+
+export type AccountType = "asset" | "liability" | "equity" | "revenue" | "expense";
+export type NormalBalance = "debit" | "credit";
+
+export interface Account {
+  id: UUID;
+  code: string;
+  name: string;
+  type: AccountType;
+  normalBalance: NormalBalance;
+  isCash: boolean;
+  systemKey: string | null;
+  isActive: boolean;
+}
+
+export type JournalSource =
+  | "payment"
+  | "revenue"
+  | "expense"
+  | "manual"
+  | "reversal"
+  | "opening";
+
+export interface Journal {
+  id: UUID;
+  number: string;
+  date: string; // YYYY-MM-DD WITA
+  memo: string;
+  source: JournalSource;
+  sourceId: string | null;
+  reversalOf: UUID | null;
+  createdAt: string;
+  createdBy: string;
+}
+
+export interface JournalLine {
+  id: UUID;
+  journalId: UUID;
+  accountId: UUID;
+  debit: number;
+  credit: number;
+  memo: string;
+}
+
+export interface ClosedPeriod {
+  period: string; // YYYY-MM
+  closedAt: string;
+  closedBy: string;
+}
+
+export interface Expense {
+  id: UUID;
+  date: string;
+  description: string;
+  amount: number;
+  expenseAccountId: UUID;
+  paymentAccountId: UUID;
+  receiptUrl: string | null;
+  journalId: UUID;
+  status: "posted" | "void";
+  createdAt: string;
+}
+
+export interface AdminData {
+  settings: AdminSettings;
+  services: Service[];
+  galleryCategories: GalleryCategory[];
+  galleryItems: GalleryItem[];
+  bookings: Booking[];
+  payments: Payment[];
+  weeklyHours: WeeklyHour[];
+  timeBlocks: TimeBlock[];
+  accounts: Account[];
+  journals: Journal[];
+  journalLines: JournalLine[];
+  closedPeriods: ClosedPeriod[];
+  expenses: Expense[];
+}
+
+export interface DaySlot {
+  startAt: string; // ISO UTC
+  endAt: string;
+  label: string; // HH:mm WITA
+}
+
+export interface DayAvailability {
+  date: string; // YYYY-MM-DD WITA
+  isOpen: boolean;
+  slots: DaySlot[];
+  reason?: string;
+}
+
+export interface CreateBookingInput {
+  serviceId: UUID;
+  quoteToken?: string | null;
+  startAt: string;
+  hours?: number | null;
+  customerName: string;
+  customerPhone: string;
+  notes?: string;
+  paymentOption: PaymentOption;
+  turnstileToken?: string | null;
+}
+
+export interface CreateBookingResult {
+  booking: Booking;
+  payment: Payment;
+}
+
+export interface BookingWithPayments {
+  booking: Booking;
+  payments: Payment[];
+  service: Service | null;
+  settings: SiteSettings;
+}
+
+export interface PublicGallery {
+  categories: GalleryCategory[];
+  items: GalleryItem[];
+}
+
+export interface ManualJournalInput {
+  date: string;
+  memo: string;
+  lines: Array<{ accountId: UUID; debit: number; credit: number; memo?: string }>;
+}
+
+export interface RecordPaymentInput {
+  amount: number;
+  method: PaymentMethod;
+  accountingAccountId: UUID;
+  proofFile?: File | Blob | null;
+  proofNote?: string;
+}
+
+export interface ExpenseInput {
+  date: string;
+  description: string;
+  amount: number;
+  expenseAccountId: UUID;
+  paymentAccountId: UUID;
+  receiptFile?: File | Blob | null;
+}
+
+export interface ServiceInput {
+  id?: UUID;
+  name: string;
+  slug: string;
+  category: string;
+  description: string;
+  features: string[];
+  mode: ServiceMode;
+  price: number;
+  minHours: number;
+  durationMinutes: number;
+  bufferMinutes: number;
+  coverUrl: string;
+  isPublic: boolean;
+  quoteToken: string | null;
+  isActive: boolean;
+  sortOrder: number;
+}
+
+export interface GalleryItemInput {
+  id?: UUID;
+  categoryId: UUID;
+  imageUrl: string;
+  thumbUrl: string;
+  altText: string;
+  caption: string;
+  sortOrder: number;
+  isPublished: boolean;
+}
+
+export interface GalleryCategoryInput {
+  id?: UUID;
+  name: string;
+  slug: string;
+  description: string;
+  sortOrder: number;
+}
+
+export interface AdminSession {
+  email: string;
+  isDemo: boolean;
+}
+
+export interface PublicData {
+  settings: SiteSettings;
+  services: Service[];
+  galleryCategories: GalleryCategory[];
+  galleryItems: GalleryItem[];
+  weeklyHours: WeeklyHour[];
+}
+
+export interface AdminSnapshot extends AdminData {
+  googleBusy: GoogleBusyEvent[];
+}
+
+export interface AccountInput {
+  id?: UUID;
+  code: string;
+  name: string;
+  type: AccountType;
+  normalBalance: NormalBalance;
+  isCash: boolean;
+  isActive?: boolean;
+}
+
+export interface SubmitProofInput {
+  method: PaymentMethod;
+  proofFile?: Blob | null;
+  proofNote?: string;
+}
+
+export interface CreateBookingResultFull {
+  booking: Booking;
+  payments: Payment[];
+}
