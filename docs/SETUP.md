@@ -159,6 +159,10 @@ Penting:
 
 Melindungi formulir booking dari bot.
 
+Widget `Aliyya MakeUp Booking` (mode *Managed*) sudah dibuat di akun Cloudflare untuk hostname `aliyya-makeup.pages.dev`, `localhost`, dan `127.0.0.1`. Site key sudah dipasang di environment variable Cloudflare Pages (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`). Secret key tetap harus dipasang di Supabase Edge Functions (`TURNSTILE_SECRET_KEY`) sebelum produksi; ambil dari Cloudflare Dashboard → Turnstile → widget tersebut.
+
+Jika membuat widget baru dari nol:
+
 1. Cloudflare Dashboard → **Turnstile → Add widget**. Pilih mode *Managed*.
 2. Tambahkan hostname situs (mis. `aliyya-makeup.pages.dev` dan domain kustom bila ada).
 3. Salin **Site Key** → variabel `NEXT_PUBLIC_TURNSTILE_SITE_KEY` di Cloudflare Pages.
@@ -167,6 +171,10 @@ Melindungi formulir booking dari bot.
 Aturan: isi **keduanya** atau **kosongkan keduanya**. Jika hanya site key terisi, widget muncul tetapi server tidak memeriksa. Jika hanya secret yang terisi, server menolak semua booking baru karena token tidak ada.
 
 ## 7. Deploy situs ke Cloudflare Pages
+
+Proyek Cloudflare Pages `aliyya-makeup` sudah terhubung ke repo GitHub `AkbariAidul/mua-management-system` (branch produksi `main`) dengan domain `https://aliyya-makeup.pages.dev`. Setiap push ke `main` memicu deploy produksi otomatis.
+
+Jika membuat proyek baru dari nol:
 
 1. Push repo ke GitHub (`main`).
 2. Cloudflare Dashboard → **Workers & Pages → Create → Pages → Connect to Git**, pilih repo.
