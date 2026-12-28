@@ -56,13 +56,13 @@ export default function ClosingPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Tutup Buku"
+        title="Tutup buku"
         description="Kunci periode akuntansi yang sudah selesai agar laporannya final. Hanya bulan sebelum bulan berjalan yang bisa ditutup."
       />
       <AccountingTabs />
 
       <HintBanner tone="sky">
-        <span className="inline-flex items-center gap-1.5 font-bold">
+        <span className="inline-flex items-center gap-1.5 font-medium">
           <Info className="h-4 w-4" /> Singkatnya
         </span>
         <span className="mt-1 block">
@@ -79,7 +79,7 @@ export default function ClosingPage() {
               <LockKeyhole className="h-3.5 w-3.5" />
               Kunci periode
             </p>
-            <h2 className="mt-1.5 font-display text-xl font-semibold text-ink">Tutup satu bulan</h2>
+            <h2 className="mt-1.5 font-display text-xl font-medium text-ink">Tutup satu bulan</h2>
           </div>
           <div className="space-y-4 p-5 sm:p-6">
             <div>
@@ -102,17 +102,17 @@ export default function ClosingPage() {
             </div>
 
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-2xl border border-line bg-ice/60 p-3.5">
-                <p className="text-[0.66rem] font-bold tracking-wider text-muted uppercase">Pendapatan</p>
-                <p className="mt-1 font-mono text-sm font-bold text-ink">{formatIDR(preview.income.totalRevenue)}</p>
+              <div className="rounded-xl border border-line bg-paper p-3.5">
+                <p className="text-xs font-medium text-muted">Pendapatan</p>
+                <p className="mt-1 tabular-nums text-sm font-medium text-ink">{formatIDR(preview.income.totalRevenue)}</p>
               </div>
-              <div className="rounded-2xl border border-line bg-ice/60 p-3.5">
-                <p className="text-[0.66rem] font-bold tracking-wider text-muted uppercase">Beban</p>
-                <p className="mt-1 font-mono text-sm font-bold text-ink">{formatIDR(preview.income.totalExpense)}</p>
+              <div className="rounded-xl border border-line bg-paper p-3.5">
+                <p className="text-xs font-medium text-muted">Beban</p>
+                <p className="mt-1 tabular-nums text-sm font-medium text-ink">{formatIDR(preview.income.totalExpense)}</p>
               </div>
-              <div className="rounded-2xl border border-line bg-ice/60 p-3.5">
-                <p className="text-[0.66rem] font-bold tracking-wider text-muted uppercase">Laba bersih</p>
-                <p className={`mt-1 font-mono text-sm font-bold ${preview.income.netIncome < 0 ? "text-rose-600" : "text-ink"}`}>
+              <div className="rounded-xl border border-line bg-paper p-3.5">
+                <p className="text-xs font-medium text-muted">Laba bersih</p>
+                <p className={`mt-1 tabular-nums text-sm font-medium ${preview.income.netIncome < 0 ? "text-danger" : "text-ink"}`}>
                   {formatIDR(preview.income.netIncome)}
                 </p>
               </div>
@@ -120,22 +120,22 @@ export default function ClosingPage() {
 
             <ul className="space-y-2 text-xs leading-relaxed text-ink-2">
               <li className="flex items-start gap-2">
-                <ClipboardCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-deep" />
+                <ClipboardCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-berry" />
                 <span>{preview.journalCount} jurnal tercatat pada periode {monthLabel(candidate)}. Total aset per akhir periode {formatIDR(preview.bs.totalAssets)}.</span>
               </li>
               <li className="flex items-start gap-2">
-                <ClipboardCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-sky-deep" />
+                <ClipboardCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-berry" />
                 <span>Sebelum menutup, pastikan semua pembayaran, pelunasan, beban, dan penyesuaian bulan itu sudah tercatat.</span>
               </li>
             </ul>
 
             {alreadyClosed ? (
-              <div className="flex items-center gap-2 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800">
+              <div className="flex items-center gap-2 rounded-xl border border-moss/25 bg-moss-soft px-4 py-3 text-sm font-medium text-moss">
                 <Lock className="h-4 w-4" />
                 Periode {monthLabel(candidate)} sudah ditutup
               </div>
             ) : isFutureOrCurrent ? (
-              <div className="flex items-center gap-2 rounded-2xl border border-line bg-ice px-4 py-3 text-sm font-semibold text-muted">
+              <div className="flex items-center gap-2 rounded-xl border border-line bg-paper px-4 py-3 text-sm font-medium text-muted">
                 <CalendarX2 className="h-4 w-4" />
                 Bulan berjalan belum bisa ditutup
               </div>
@@ -150,7 +150,7 @@ export default function ClosingPage() {
 
         <div className="space-y-4 lg:col-span-5">
           <Card className="p-5">
-            <p className="text-sm font-bold text-ink">Aturan penting</p>
+            <p className="text-sm font-medium text-ink">Aturan penting</p>
             <ul className="mt-3 space-y-2.5 text-xs leading-relaxed text-muted">
               <li>• <strong className="text-ink-2">Tidak bisa dibuka kembali.</strong> Pastikan periode benar-benar siap sebelum ditutup.</li>
               <li>• <strong className="text-ink-2">Salah catat di periode tertutup?</strong> Buat jurnal balik atau jurnal koreksi di periode berjalan. Jurnal balik selalu bertanggal hari ini (WITA).</li>
@@ -160,8 +160,8 @@ export default function ClosingPage() {
           </Card>
 
           <Card className="p-5">
-            <p className="inline-flex items-center gap-1.5 text-sm font-bold text-ink">
-              <RotateCcw className="h-4 w-4 text-sky-deep" />
+            <p className="inline-flex items-center gap-1.5 text-sm font-medium text-ink">
+              <RotateCcw className="h-4 w-4 text-berry" />
               Sudah ditutup
             </p>
             {closed.length === 0 ? (
@@ -178,8 +178,8 @@ export default function ClosingPage() {
                   .sort((a, b) => b.period.localeCompare(a.period))
                   .map((item) => (
                     <li key={item.period} className="flex items-center justify-between gap-3 py-2.5 text-xs">
-                      <span className="font-bold text-ink">{monthLabel(item.period)}</span>
-                      <span className="text-right text-[0.7rem] text-muted">
+                      <span className="font-medium text-ink">{monthLabel(item.period)}</span>
+                      <span className="text-right text-xs text-muted">
                         {formatDateTimeID(item.closedAt)}
                         {item.closedBy ? (
                           <>
@@ -222,7 +222,7 @@ export default function ClosingPage() {
             <strong className="text-ink">{monthLabel(candidate)}</strong>. Kesalahan pada periode ini hanya bisa dikoreksi
             lewat jurnal balik atau jurnal koreksi di periode berjalan.
           </p>
-          <p className="rounded-2xl border border-sun/70 bg-sun-soft/50 px-4 py-3 text-xs text-[#7c4a03]">
+          <p className="rounded-xl border border-ochre/25 bg-ochre-soft px-4 py-3 text-xs text-ochre">
             Pastikan semua transaksi {monthLabel(candidate)} sudah tercatat: pembayaran terverifikasi, pelunasan, beban,
             dan penyesuaian.
           </p>

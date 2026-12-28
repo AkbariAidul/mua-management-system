@@ -4,11 +4,9 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "rea
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
-  ArrowRight,
   BadgeCheck,
   Banknote,
-  Check,
-  CheckCircle2,
+  Check as CheckIcon,
   Clock,
   Copy,
   Info,
@@ -116,10 +114,10 @@ function StatusView() {
 
   const tokenForm = (
     <Card className="mx-auto mt-8 max-w-xl p-6 sm:p-8">
-      <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-sky-soft text-sky-deep">
+      <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-paper text-berry">
         <Search className="h-5 w-5" />
       </div>
-      <h1 className="mt-4 text-center font-display text-2xl font-semibold text-ink">
+      <h1 className="mt-4 text-center font-display text-2xl font-medium text-ink">
         {token ? "Booking tidak ditemukan" : "Cek status booking"}
       </h1>
       <p className="mx-auto mt-2 max-w-md text-center text-sm leading-relaxed text-muted">
@@ -143,23 +141,23 @@ function StatusView() {
         />
         <Button type="submit" variant="dark">
           Buka Status
-          <ArrowRight className="h-4 w-4" />
+          
         </Button>
       </form>
       {lastToken && lastToken !== token ? (
         <button
           type="button"
           onClick={() => router.replace(`/booking/status/?token=${encodeURIComponent(lastToken)}`)}
-          className="mt-3 inline-flex items-center gap-1.5 text-xs font-bold text-sky-deep hover:underline"
+          className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-berry hover:underline"
         >
           Buka booking terakhir di perangkat ini
-          <ArrowRight className="h-3.5 w-3.5" />
+          
         </button>
       ) : null}
       {!token ? (
         <p className="mt-5 border-t border-line/70 pt-4 text-center text-xs text-muted">
           Belum pernah booking?{" "}
-          <Link href="/booking" className="font-bold text-ink underline decoration-sky decoration-2 underline-offset-2">
+          <Link href="/booking" className="font-medium text-berry-deep hover:underline">
             Buat booking baru
           </Link>
         </p>
@@ -177,8 +175,8 @@ function StatusView() {
     return (
       <div className="mx-auto max-w-6xl px-4 pt-8 pb-4 sm:px-6 sm:pt-12">
         <Card className="mx-auto max-w-xl p-6 text-center">
-          <XCircle className="mx-auto h-8 w-8 text-rose-500" />
-          <p className="mt-3 font-bold text-ink">Gagal memuat booking</p>
+          <XCircle className="mx-auto h-8 w-8 text-danger" />
+          <p className="mt-3 font-medium text-ink">Gagal memuat booking</p>
           <p className="mt-1 text-sm text-muted">{error}</p>
           <Button className="mt-4" variant="dark" onClick={() => setReloadKey((k) => k + 1)}>
             Coba lagi
@@ -318,10 +316,10 @@ function StatusContent({
   return (
     <div className="mx-auto max-w-4xl px-4 pt-8 pb-4 sm:px-6 sm:pt-12">
       {isNew ? (
-        <div className="mb-5 flex items-start gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3.5 text-sm text-emerald-800">
-          <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />
+        <div className="mb-5 flex items-start gap-3 rounded-xl border border-moss/25 bg-moss-soft px-4 py-3.5 text-sm text-moss">
+          <CheckIcon className="mt-0.5 h-5 w-5 shrink-0" />
           <div>
-            <p className="font-bold">Booking berhasil dibuat!</p>
+            <p className="font-medium">Booking berhasil dibuat!</p>
             <p className="mt-0.5 text-[0.82rem] leading-relaxed">
               Slot kamu ditahan sementara. Simpan link halaman ini dan selesaikan pembayaran sebelum batas waktu.
             </p>
@@ -331,46 +329,43 @@ function StatusContent({
 
       {/* Header card */}
       <Card className="overflow-hidden">
-        <div className="relative bg-ink px-5 py-6 text-white sm:px-7 sm:py-7">
-          <div className="pointer-events-none absolute -top-16 -right-10 h-48 w-48 rounded-full bg-sky/25 blur-3xl" aria-hidden />
-          <div className="relative flex flex-wrap items-start justify-between gap-4">
+        <div className="bg-ink px-5 py-6 text-white sm:px-7 sm:py-7">
+          <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
-              <p className="text-[0.68rem] font-bold tracking-[0.2em] text-sky-200/80 uppercase">Status Booking</p>
-              <h1 className="mt-2 font-display text-[1.8rem] leading-tight font-semibold sm:text-[2.1rem]">
+              <p className="text-xs text-white/55">Status booking</p>
+              <h1 className="mt-2 font-display text-[1.9rem] leading-tight font-medium sm:text-[2.2rem]">
                 {booking.serviceName}
               </h1>
-              <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-sky-100/80">
-                <span className="rounded-lg bg-white/10 px-2 py-0.5 font-mono text-xs font-semibold tracking-wider text-white">
-                  {booking.code}
-                </span>
+              <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/70">
+                <span className="text-xs tabular-nums text-white/80">{booking.code}</span>
                 <span>{booking.customerName}</span>
               </p>
             </div>
-            <Badge tone={statusTone(booking.status)} className="px-3 py-1.5 text-xs">
+            <Badge tone={statusTone(booking.status)} className="px-3 py-1 text-xs">
               {BOOKING_STATUS_LABEL[booking.status]}
             </Badge>
           </div>
-          <div className="relative mt-6 grid gap-3 rounded-2xl border border-white/10 bg-white/[0.06] p-4 text-sm sm:grid-cols-2">
+          <dl className="mt-6 grid gap-4 border-t border-white/15 pt-4 text-sm sm:grid-cols-2">
             <div>
-              <p className="text-[0.68rem] font-bold tracking-wider text-sky-200/70 uppercase">Tanggal & jam</p>
-              <p className="mt-1 font-semibold">{formatDateRangeLong(booking.startAt, booking.endAt)}</p>
+              <dt className="text-xs text-white/50">Tanggal dan jam</dt>
+              <dd className="mt-1 font-medium">{formatDateRangeLong(booking.startAt, booking.endAt)}</dd>
             </div>
             <div>
-              <p className="text-[0.68rem] font-bold tracking-wider text-sky-200/70 uppercase">Durasi</p>
-              <p className="mt-1 font-semibold">
-                {booking.serviceMode === "hourly" ? `${booking.hours ?? 1} jam · tarif per jam` : "Paket sesi"}
-              </p>
+              <dt className="text-xs text-white/50">Durasi</dt>
+              <dd className="mt-1 font-medium">
+                {booking.serviceMode === "hourly" ? `${booking.hours ?? 1} jam, tarif per jam` : "Paket sesi"}
+              </dd>
             </div>
-          </div>
+          </dl>
         </div>
 
         {/* Timeline or inactive notice */}
         <div className="border-b border-line/70 p-5 sm:p-7">
           {isInactive ? (
-            <div className="flex items-start gap-3 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3.5 text-sm text-rose-800">
+            <div className="flex items-start gap-3 rounded-xl border border-danger/25 bg-danger-soft px-4 py-3.5 text-sm text-danger">
               <XCircle className="mt-0.5 h-5 w-5 shrink-0" />
               <div>
-                <p className="font-bold">
+                <p className="font-medium">
                   {booking.status === "expired"
                     ? "Booking kedaluwarsa"
                     : booking.status === "cancelled"
@@ -383,7 +378,7 @@ function StatusContent({
                     : "Silakan hubungi owner via WhatsApp bila ada pertanyaan atau ingin menjadwalkan ulang."}
                 </p>
                 {rejected?.rejectionReason ? (
-                  <p className="mt-2 rounded-xl bg-white/70 px-3 py-2 text-xs">Catatan owner: {rejected.rejectionReason}</p>
+                  <p className="mt-2 rounded-lg bg-white px-3 py-2 text-xs">Catatan owner: {rejected.rejectionReason}</p>
                 ) : null}
               </div>
             </div>
@@ -396,22 +391,22 @@ function StatusContent({
                   <li key={item.key} className="flex gap-3 sm:flex-col sm:gap-2">
                     <div className="flex flex-col items-center sm:flex-row">
                       <span
-                        className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-bold ${
+                        className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-medium ${
                           isDone
-                            ? "bg-sky text-ink"
+                            ? "bg-berry text-white"
                             : isCurrent
-                              ? "bg-ink text-white ring-4 ring-sky-soft"
+                              ? "border-2 border-ink bg-white text-ink"
                               : "border border-line bg-white text-muted"
                         }`}
                       >
-                        {isDone ? <Check className="h-4 w-4" strokeWidth={3} /> : index + 1}
+                        {isDone ? <CheckIcon className="h-4 w-4" strokeWidth={3} /> : index + 1}
                       </span>
                       {index < timeline.length - 1 ? (
-                        <span className={`hidden h-0.5 flex-1 sm:ml-2 sm:block ${isDone ? "bg-sky" : "bg-line"}`} aria-hidden />
+                        <span className={`hidden h-0.5 flex-1 sm:ml-2 sm:block ${isDone ? "bg-berry" : "bg-line"}`} aria-hidden />
                       ) : null}
                     </div>
                     <div className="pb-1">
-                      <p className={`text-sm font-bold ${isDone || isCurrent ? "text-ink" : "text-muted"}`}>{item.label}</p>
+                      <p className={`text-sm font-medium ${isDone || isCurrent ? "text-ink" : "text-muted"}`}>{item.label}</p>
                       <p className="mt-0.5 text-xs leading-relaxed text-muted">{item.desc}</p>
                     </div>
                   </li>
@@ -423,18 +418,18 @@ function StatusContent({
 
         {/* Hold countdown */}
         {booking.status === "pending_payment" && holdActive ? (
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/70 bg-sun-soft/60 px-5 py-3.5 sm:px-7">
-            <p className="flex items-center gap-2 text-sm font-semibold text-[#7c4a03]">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line/70 bg-ochre-soft px-5 py-3.5 sm:px-7">
+            <p className="flex items-center gap-2 text-sm font-medium text-ochre">
               <Clock className="h-4 w-4" />
               Slot ditahan sementara. Sisa waktu:
             </p>
-            <span className="rounded-xl bg-white px-3 py-1.5 font-mono text-base font-bold text-ink tabular-nums">
+            <span className="rounded-lg bg-white px-3 py-1.5 tabular-nums text-base font-medium text-ink">
               {formatCountdown(remainingMs)}
             </span>
           </div>
         ) : null}
         {booking.status === "awaiting_verification" ? (
-          <div className="flex flex-wrap items-center gap-2.5 border-b border-line/70 bg-sky-soft/60 px-5 py-3.5 text-sm font-semibold text-[#075985] sm:px-7">
+          <div className="flex flex-wrap items-center gap-2.5 border-b border-line/70 bg-blush/40 px-5 py-3.5 text-sm font-medium text-berry-deep sm:px-7">
             <ShieldCheck className="h-4 w-4 shrink-0" />
             Bukti pembayaran sudah kami terima. Slot tetap ditahan sambil menunggu verifikasi owner.
           </div>
@@ -445,12 +440,12 @@ function StatusContent({
           <div className="lg:col-span-7">
             {needsPayment && holdActive ? (
               <>
-                <div className="flex items-end justify-between gap-4 rounded-2xl border border-sky/50 bg-sky-soft/40 px-4 py-4">
+                <div className="flex items-end justify-between gap-4 rounded-xl border border-berry/50 bg-blush/40 px-4 py-4">
                   <div>
-                    <p className="text-[0.68rem] font-bold tracking-wider text-[#075985] uppercase">
+                    <p className="text-xs font-medium text-berry-deep">
                       {pendingHasProof ? "Nominal yang dikirim" : "Yang perlu dibayar sekarang"}
                     </p>
-                    <p className="mt-1 font-display text-[2rem] leading-none font-semibold text-ink">{formatIDR(payAmount)}</p>
+                    <p className="mt-1 font-display text-[2rem] leading-none font-medium text-ink">{formatIDR(payAmount)}</p>
                     <p className="mt-2 text-xs text-muted">
                       {booking.paymentOption === "dp"
                         ? `DP ${booking.dpPercent}% dari total ${formatIDR(booking.totalAmount)} · sisa ${formatIDR(Math.max(0, booking.totalAmount - payAmount))}`
@@ -461,43 +456,43 @@ function StatusContent({
                 </div>
 
                 {rejected && !pendingHasProof && !pendingPayment && booking.paymentStatus === "unpaid" ? (
-                  <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                  <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-danger/25 bg-danger-soft px-4 py-3 text-sm text-danger">
                     <Info className="mt-0.5 h-4 w-4 shrink-0" />
                     <span>
-                      <strong className="font-bold">Bukti sebelumnya ditolak.</strong>{" "}
+                      <strong className="font-medium">Bukti sebelumnya ditolak.</strong>{" "}
                       {rejected.rejectionReason || "Silakan unggah bukti pembayaran yang benar."}
                     </span>
                   </div>
                 ) : null}
 
                 {pendingHasProof && pendingPayment ? (
-                  <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4">
+                  <div className="mt-4 rounded-xl border border-moss/25 bg-moss-soft p-4">
                     <div className="flex items-start gap-3">
                       {pendingPayment.proofUrl ? (
-                        <a href={pendingPayment.proofUrl} target="_blank" rel="noopener noreferrer" className="block h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-emerald-200 bg-white">
+                        <a href={pendingPayment.proofUrl} target="_blank" rel="noopener noreferrer" className="block h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-moss/25 bg-white">
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={pendingPayment.proofUrl} alt="Pratinjau bukti pembayaran" className="h-full w-full object-cover" />
                         </a>
                       ) : (
-                        <span className="grid h-16 w-16 shrink-0 place-items-center rounded-xl bg-white text-emerald-700">
+                        <span className="grid h-16 w-16 shrink-0 place-items-center rounded-xl bg-white text-moss">
                           <ReceiptText className="h-6 w-6" />
                         </span>
                       )}
                       <div className="min-w-0 text-sm">
-                        <p className="flex items-center gap-1.5 font-bold text-emerald-900">
-                          <CheckCircle2 className="h-4 w-4" />
+                        <p className="flex items-center gap-1.5 font-medium text-moss">
+                          <CheckIcon className="h-4 w-4" />
                           Bukti pembayaran terkirim
                         </p>
-                        <p className="mt-1 text-xs leading-relaxed text-emerald-800/80">
+                        <p className="mt-1 text-xs leading-relaxed text-moss">
                           {PAYMENT_METHOD_LABEL[pendingPayment.method]} · {formatIDR(pendingPayment.amount)} · dikirim{" "}
                           {formatDateTimeID(pendingPayment.createdAt)}
                         </p>
                         {pendingPayment.proofNote ? (
-                          <p className="mt-1 text-xs text-emerald-800/80">Catatan: {pendingPayment.proofNote}</p>
+                          <p className="mt-1 text-xs text-moss">Catatan: {pendingPayment.proofNote}</p>
                         ) : null}
                       </div>
                     </div>
-                    <p className="mt-3 border-t border-emerald-200/80 pt-3 text-xs leading-relaxed text-emerald-800/80">
+                    <p className="mt-3 border-t border-moss/25 pt-3 text-xs leading-relaxed text-moss">
                       Owner akan memverifikasi pembayaranmu. Halaman ini otomatis menampilkan status terbaru saat kamu
                       memuat ulang. Kamu juga bisa mengirim pesan konfirmasi via WhatsApp.
                     </p>
@@ -529,40 +524,40 @@ function StatusContent({
                 ) : null}
               </>
             ) : (
-              <div className="rounded-2xl border border-line bg-ice/70 p-4">
-                <p className="text-sm font-bold text-ink">Ringkasan pembayaran</p>
+              <div className="rounded-xl border border-line bg-paper p-4">
+                <p className="text-sm font-medium text-ink">Ringkasan pembayaran</p>
                 <dl className="mt-3 space-y-2 text-sm">
                   <div className="flex justify-between gap-3">
                     <dt className="text-muted">Total layanan</dt>
-                    <dd className="font-semibold text-ink">{formatIDR(booking.totalAmount)}</dd>
+                    <dd className="font-medium text-ink">{formatIDR(booking.totalAmount)}</dd>
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt className="text-muted">Sudah dibayar (terverifikasi)</dt>
-                    <dd className="font-semibold text-emerald-700">{formatIDR(booking.amountPaid)}</dd>
+                    <dd className="font-medium text-moss">{formatIDR(booking.amountPaid)}</dd>
                   </div>
                   <div className="flex justify-between gap-3 border-t border-dashed border-line pt-2">
                     <dt className="text-muted">Sisa tagihan</dt>
-                    <dd className="font-bold text-ink">{formatIDR(remainingBill)}</dd>
+                    <dd className="font-medium text-ink">{formatIDR(remainingBill)}</dd>
                   </div>
                 </dl>
                 {remainingBill === 0 ? (
-                  <p className="mt-3 flex items-center gap-2 rounded-xl bg-emerald-100/70 px-3 py-2 text-xs font-bold text-emerald-800">
+                  <p className="mt-3 flex items-center gap-2 rounded-xl bg-moss-soft px-3 py-2 text-xs font-medium text-moss">
                     <BadgeCheck className="h-4 w-4" />
                     Lunas — terima kasih! Tidak ada tagihan tersisa.
                   </p>
                 ) : booking.status === "completed" ? (
-                  <p className="mt-3 rounded-xl bg-sun-soft/70 px-3 py-2 text-xs leading-relaxed text-[#7c4a03]">
+                  <p className="mt-3 rounded-xl bg-ochre-soft px-3 py-2 text-xs leading-relaxed text-ochre">
                     Masih ada sisa pembayaran {formatIDR(remainingBill)}. Owner akan menghubungimu via WhatsApp untuk
                     menyelesaikan pelunasan.
                   </p>
                 ) : booking.status === "confirmed" ? (
-                  <p className="mt-3 rounded-xl bg-sky-soft/70 px-3 py-2 text-xs leading-relaxed text-[#075985]">
+                  <p className="mt-3 rounded-xl bg-blush/40 px-3 py-2 text-xs leading-relaxed text-berry-deep">
                     Slotmu sudah terkonfirmasi. Sisa {formatIDR(remainingBill)} dibayarkan saat pelunasan sesuai
                     kesepakatan dengan owner.
                   </p>
                 ) : null}
                 {booking.status === "pending_payment" && !holdActive ? (
-                  <p className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-xs leading-relaxed text-rose-700">
+                  <p className="mt-3 rounded-xl bg-danger-soft px-3 py-2 text-xs leading-relaxed text-danger">
                     Batas waktu pembayaran sudah habis. Slot akan dilepas otomatis.
                   </p>
                 ) : null}
@@ -575,20 +570,20 @@ function StatusContent({
                 <p className="label">Riwayat pembayaran</p>
                 <div className="space-y-2">
                   {payments.map((payment) => (
-                    <div key={payment.id} className="flex items-center justify-between gap-3 rounded-2xl border border-line/80 bg-white px-3.5 py-3">
+                    <div key={payment.id} className="flex items-center justify-between gap-3 rounded-xl border border-line/80 bg-white px-3.5 py-3">
                       <div className="flex min-w-0 items-center gap-3">
                         {payment.proofUrl ? (
-                          <a href={payment.proofUrl} target="_blank" rel="noopener noreferrer" className="block h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-line bg-ice">
+                          <a href={payment.proofUrl} target="_blank" rel="noopener noreferrer" className="block h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-line bg-paper">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={payment.proofUrl} alt="Bukti pembayaran" className="h-full w-full object-cover" />
                           </a>
                         ) : (
-                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-ice text-muted">
+                          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-paper text-muted">
                             <Banknote className="h-4 w-4" />
                           </span>
                         )}
                         <div className="min-w-0">
-                          <p className="text-sm font-bold text-ink">
+                          <p className="text-sm font-medium text-ink">
                             {formatIDR(payment.amount)}{" "}
                             <span className="text-xs font-medium text-muted">
                               · {payment.kind === "dp" ? "DP" : payment.kind === "settlement" ? "Pelunasan" : "Lunas"}
@@ -598,7 +593,7 @@ function StatusContent({
                             {PAYMENT_METHOD_LABEL[payment.method]} · {formatDateTimeID(payment.createdAt)}
                           </p>
                           {payment.status === "rejected" && payment.rejectionReason ? (
-                            <p className="mt-0.5 text-xs text-rose-600">Ditolak: {payment.rejectionReason}</p>
+                            <p className="mt-0.5 text-xs text-danger">Ditolak: {payment.rejectionReason}</p>
                           ) : null}
                         </div>
                       </div>
@@ -613,20 +608,20 @@ function StatusContent({
           </div>
 
           <aside className="space-y-4 lg:col-span-5">
-            <div className="rounded-2xl border border-line/80 bg-white p-4">
-              <p className="text-sm font-bold text-ink">Detail booking</p>
+            <div className="rounded-xl border border-line/80 bg-white p-4">
+              <p className="text-sm font-medium text-ink">Detail booking</p>
               <dl className="mt-3 space-y-2.5 text-sm">
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted">Nama</dt>
-                  <dd className="text-right font-semibold text-ink">{booking.customerName}</dd>
+                  <dd className="text-right font-medium text-ink">{booking.customerName}</dd>
                 </div>
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted">WhatsApp</dt>
-                  <dd className="text-right font-semibold text-ink">{booking.customerPhone}</dd>
+                  <dd className="text-right font-medium text-ink">{booking.customerPhone}</dd>
                 </div>
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted">Status bayar</dt>
-                  <dd className="text-right font-semibold text-ink">{PAYMENT_STATUS_LABEL[booking.paymentStatus]}</dd>
+                  <dd className="text-right font-medium text-ink">{PAYMENT_STATUS_LABEL[booking.paymentStatus]}</dd>
                 </div>
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted">Dibuat</dt>
@@ -634,16 +629,16 @@ function StatusContent({
                 </div>
                 {booking.notes ? (
                   <div className="border-t border-dashed border-line pt-2.5">
-                    <dt className="text-xs font-bold text-muted">Catatan</dt>
+                    <dt className="text-xs font-medium text-muted">Catatan</dt>
                     <dd className="mt-1 text-xs leading-relaxed text-ink-2">{booking.notes}</dd>
                   </div>
                 ) : null}
               </dl>
             </div>
 
-            <div className="rounded-2xl border border-sky-200 bg-sky-soft/50 p-4">
-              <p className="flex items-center gap-1.5 text-sm font-bold text-ink">
-                <ShieldCheck className="h-4 w-4 text-sky-deep" />
+            <div className="rounded-xl border border-line bg-blush/40 p-4">
+              <p className="flex items-center gap-1.5 text-sm font-medium text-ink">
+                <ShieldCheck className="h-4 w-4 text-berry" />
                 Simpan link status ini
               </p>
               <p className="mt-1.5 text-xs leading-relaxed text-muted">
@@ -651,13 +646,13 @@ function StatusContent({
                 bagikan ke orang lain.
               </p>
               <div className="mt-3 flex items-center gap-2 rounded-xl border border-line bg-white px-3 py-2">
-                <span className="min-w-0 flex-1 truncate font-mono text-[0.7rem] text-muted">{statusUrl || `…/booking/status/?token=${token}`}</span>
+                <span className="min-w-0 flex-1 truncate tabular-nums text-xs text-muted">{statusUrl || `…/booking/status/?token=${token}`}</span>
                 <CopyButton text={statusUrl} label="Salin link" />
               </div>
               {waNumber ? (
                 <a href={waLink(waNumber, notifMessage)} target="_blank" rel="noopener noreferrer" className="mt-3 block">
                   <Button variant="outline" className="w-full justify-center">
-                    <MessageCircle className="h-4 w-4 text-emerald-600" />
+                    <MessageCircle className="h-4 w-4 text-moss" />
                     Hubungi owner via WhatsApp
                   </Button>
                 </a>
@@ -668,15 +663,15 @@ function StatusContent({
               <button
                 type="button"
                 onClick={() => onTokenSelect(lastToken)}
-                className="text-xs font-bold text-sky-deep hover:underline"
+                className="text-xs font-medium text-berry hover:underline"
               >
-                Buka booking terakhir di perangkat ini →
+                Buka booking terakhir di perangkat ini
               </button>
             ) : null}
             <button
               type="button"
               onClick={() => setShowTokenForm((v) => !v)}
-              className="block text-xs font-semibold text-muted underline decoration-dotted underline-offset-2 hover:text-ink"
+              className="block text-xs font-medium text-muted underline decoration-dotted underline-offset-2 hover:text-ink"
             >
               Punya link booking lain?
             </button>
@@ -707,7 +702,7 @@ function StatusContent({
 
       <p className="mt-5 text-center text-xs text-muted">
         Butuh bantuan atau ingin menjadwalkan ulang?{" "}
-        <a href={waLink(waNumber, `Halo Aliyya MakeUp! Saya mau tanya soal booking ${booking.code}.`)} target="_blank" rel="noopener noreferrer" className="font-bold text-ink underline decoration-sky decoration-2 underline-offset-2">
+        <a href={waLink(waNumber, `Halo Aliyya MakeUp! Saya mau tanya soal booking ${booking.code}.`)} target="_blank" rel="noopener noreferrer" className="font-medium text-berry-deep hover:underline">
           Chat owner via WhatsApp
         </a>
       </p>
@@ -739,37 +734,37 @@ function PaymentInstructions({
     <div className="mt-5">
       <p className="label">Pilih cara pembayaran</p>
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-ice px-3 py-1.5 font-bold text-ink">
-          <Info className="h-3.5 w-3.5 text-sky-deep" />
+        <span className="inline-flex items-center gap-1.5 rounded-md border border-line bg-paper px-3 py-1.5 font-medium text-ink">
+          <Info className="h-3.5 w-3.5 text-berry" />
           Nominal: {formatIDR(amount)}
         </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-ice px-3 py-1.5 font-bold text-ink">
+        <span className="inline-flex items-center gap-1.5 rounded-md border border-line bg-paper px-3 py-1.5 font-medium text-ink">
           Berita transfer: {code}
         </span>
       </div>
 
       {!hasAny ? (
-        <div className="mt-4 rounded-2xl border border-dashed border-line bg-ice p-4 text-sm text-muted">
+        <div className="mt-4 rounded-xl border border-dashed border-line bg-paper p-4 text-sm text-muted">
           Info rekening dan QRIS belum diatur owner. Silakan hubungi owner via WhatsApp untuk instruksi pembayaran.
         </div>
       ) : (
         <div className="mt-4 grid gap-4">
           {settings.qrisImageUrl ? (
-            <div className="flex flex-col gap-4 rounded-2xl border border-line/80 bg-white p-4 sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-4 rounded-xl border border-line/80 bg-white p-4 sm:flex-row sm:items-center">
               <div className="mx-auto w-40 shrink-0 overflow-hidden rounded-xl border border-line bg-white p-2 sm:mx-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={settings.qrisImageUrl} alt="Kode QRIS pembayaran Aliyya MakeUp" className="w-full rounded-lg" />
               </div>
               <div className="text-center sm:text-left">
-                <p className="flex items-center justify-center gap-1.5 text-sm font-bold text-ink sm:justify-start">
-                  <QrCode className="h-4 w-4 text-sky-deep" />
+                <p className="flex items-center justify-center gap-1.5 text-sm font-medium text-ink sm:justify-start">
+                  <QrCode className="h-4 w-4 text-berry" />
                   Scan QRIS
                 </p>
                 <p className="mt-1.5 text-xs leading-relaxed text-muted">
                   Buka aplikasi e-wallet atau mobile banking yang mendukung QRIS, scan kode di samping, lalu masukkan
-                  nominal <strong className="font-bold text-ink">{formatIDR(amount)}</strong>.
+                  nominal <strong className="font-medium text-ink">{formatIDR(amount)}</strong>.
                 </p>
-                <p className="mt-2 text-[0.7rem] text-muted">
+                <p className="mt-2 text-xs text-muted">
                   Setelah bayar, simpan bukti transaksi lalu unggah di formulir bawah.
                 </p>
               </div>
@@ -779,14 +774,14 @@ function PaymentInstructions({
           {banks.length > 0 ? (
             <div className="space-y-2.5">
               {banks.map((bank) => (
-                <div key={bank.id} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line/80 bg-white px-4 py-3.5">
+                <div key={bank.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line/80 bg-white px-4 py-3.5">
                   <div className="flex items-center gap-3">
-                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-sky-soft text-sky-deep">
+                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-paper text-berry">
                       <Landmark className="h-5 w-5" />
                     </span>
                     <div>
-                      <p className="text-sm font-bold text-ink">
-                        {bank.bankName} · <span className="font-mono tracking-wide">{bank.accountNumber}</span>
+                      <p className="text-sm font-medium text-ink">
+                        {bank.bankName} · <span className="tabular-nums">{bank.accountNumber}</span>
                       </p>
                       <p className="text-xs text-muted">a.n. {bank.accountHolder}</p>
                     </div>
@@ -799,7 +794,7 @@ function PaymentInstructions({
         </div>
       )}
 
-      <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-sun/70 bg-sun-soft/50 px-4 py-3 text-xs leading-relaxed text-[#7c4a03]">
+      <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-ochre/25 bg-ochre-soft px-4 py-3 text-xs leading-relaxed text-ochre">
         <Info className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
           Sudah transfer atau scan QRIS? Unggah foto bukti transaksi di formulir di bawah, lalu konfirmasi via WhatsApp
@@ -811,7 +806,7 @@ function PaymentInstructions({
                 href={waLink(waNumber, `Halo Aliyya MakeUp! Saya sudah transfer untuk booking ${code} sebesar ${formatIDR(amount)}. Bukti bayar saya unggah di halaman status.`)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-bold underline"
+                className="font-medium underline"
               >
                 Kirim pesan
               </a>
@@ -858,7 +853,7 @@ function ProofUploadForm({
     setCompressedInfo(null);
     if (selected) {
       compressProof(selected)
-        .then((blob) => setCompressedInfo(`Siap diunggah · ${formatBytes(blob.size)} (WebP)`))
+        .then((blob) => setCompressedInfo(`Siap diunggah, ${formatBytes(blob.size)} (WebP)`))
         .catch((err: unknown) => {
           setFile(null);
           setPreview(null);
@@ -888,13 +883,13 @@ function ProofUploadForm({
   };
 
   return (
-    <div className="mt-6 rounded-2xl border border-line bg-ice/60 p-4 sm:p-5">
-      <p className="flex items-center gap-2 text-sm font-bold text-ink">
-        <Upload className="h-4 w-4 text-sky-deep" />
+    <div className="mt-6 rounded-xl border border-line bg-paper p-4 sm:p-5">
+      <p className="flex items-center gap-2 text-sm font-medium text-ink">
+        <Upload className="h-4 w-4 text-berry" />
         Unggah bukti pembayaran
       </p>
       <p className="mt-1 text-xs leading-relaxed text-muted">
-        Nominal yang dibayar: <strong className="font-bold text-ink">{formatIDR(defaultAmount)}</strong>. Pastikan nominal
+        Nominal yang dibayar: <strong className="font-medium text-ink">{formatIDR(defaultAmount)}</strong>. Pastikan nominal
         sesuai agar verifikasi cepat.
       </p>
 
@@ -904,8 +899,8 @@ function ProofUploadForm({
             key={m}
             type="button"
             onClick={() => setMethod(m)}
-            className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-bold transition ${
-              method === m ? "border-sky bg-white text-ink ring-1 ring-sky" : "border-line bg-white/60 text-muted hover:border-sky/60"
+            className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition ${
+              method === m ? "border-berry bg-blush/40 text-ink" : "border-line bg-white text-muted hover:border-line-strong"
             }`}
           >
             {m === "transfer" ? <Landmark className="h-4 w-4" /> : <QrCode className="h-4 w-4" />}
@@ -927,22 +922,22 @@ function ProofUploadForm({
           />
           <label
             htmlFor="proof-file"
-            className="flex min-h-[7.5rem] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-line bg-white px-4 py-4 text-center transition hover:border-sky hover:bg-sky-soft/30"
+            className="flex min-h-[7.5rem] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-line-strong bg-white px-4 py-4 text-center transition-colors hover:border-berry hover:bg-blush/40"
           >
             {preview ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={preview} alt="Pratinjau bukti pembayaran" className="max-h-32 rounded-lg object-contain" />
             ) : (
               <>
-                <Upload className="h-5 w-5 text-sky-deep" />
-                <span className="text-sm font-bold text-ink">Ketuk untuk pilih gambar</span>
-                <span className="text-xs text-muted">JPG / PNG / WebP · otomatis dikompres ke WebP</span>
+                <Upload className="h-5 w-5 text-berry" />
+                <span className="text-sm font-medium text-ink">Ketuk untuk pilih gambar</span>
+                <span className="text-xs text-muted">JPG, PNG, atau WebP. Otomatis dikompres ke WebP.</span>
               </>
             )}
           </label>
           {file ? (
             <p className="mt-1.5 text-xs text-muted">
-              {file.name} · {compressedInfo ?? "Mengompres…"}
+              {file.name} — {compressedInfo ?? "Mengompres…"}
             </p>
           ) : null}
         </div>
@@ -965,8 +960,7 @@ function ProofUploadForm({
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <Button loading={busy} onClick={submit} disabled={!file && note.trim().length < 3}>
-          Kirim Bukti Pembayaran
-          <ArrowRight className="h-4 w-4" />
+          Kirim bukti pembayaran
         </Button>
         {waNumber ? (
           <a
@@ -975,7 +969,7 @@ function ProofUploadForm({
             rel="noopener noreferrer"
           >
             <Button variant="outline" type="button">
-              <MessageCircle className="h-4 w-4 text-emerald-600" />
+              <MessageCircle className="h-4 w-4 text-moss" />
               Kirim via WhatsApp
             </Button>
           </a>

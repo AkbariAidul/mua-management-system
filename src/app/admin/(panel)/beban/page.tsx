@@ -34,7 +34,7 @@ export default function AdminExpensesPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Beban Operasional"
+        title="Beban operasional"
         description="Catat pengeluaran usaha. Setiap beban otomatis membuat jurnal: Dr akun beban / Cr kas atau bank."
         actions={
           <Button size="sm" variant="dark" onClick={() => setFormOpen(true)}>
@@ -47,7 +47,7 @@ export default function AdminExpensesPage() {
       <div className="grid gap-3 sm:grid-cols-3">
         <StatCard label="Total beban tercatat" value={formatIDR(totalPosted)} hint={`${posted.length} transaksi aktif`} icon={ReceiptText} tone="sun" />
         <StatCard label="Beban dibatalkan" value={voidedCount} hint="Dibatalkan dengan jurnal balik" icon={RotateCcw} tone="ink" />
-        <StatCard label="Akun beban aktif" value={snapshot.accounts.filter((a) => a.type === "expense" && a.isActive).length} hint="Kelola di Bagan Akun" icon={ReceiptText} tone="sky" />
+        <StatCard label="Akun beban aktif" value={snapshot.accounts.filter((a) => a.type === "expense" && a.isActive).length} hint="Kelola di Bagan akun" icon={ReceiptText} tone="sky" />
       </div>
 
       {snapshot.accounts.filter((a) => a.type === "expense" && a.isActive).length === 0 ? (
@@ -79,28 +79,28 @@ export default function AdminExpensesPage() {
               <Card key={expense.id} className={`p-4 ${expense.status === "void" ? "opacity-70" : ""}`}>
                 <div className="flex flex-wrap items-start gap-4">
                   {expense.receiptUrl ? (
-                    <a href={expense.receiptUrl} target="_blank" rel="noopener noreferrer" className="block h-14 w-14 shrink-0 overflow-hidden rounded-2xl border border-line bg-ice">
+                    <a href={expense.receiptUrl} target="_blank" rel="noopener noreferrer" className="block h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-line bg-paper">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={expense.receiptUrl} alt="Struk beban" className="h-full w-full object-cover" />
                     </a>
                   ) : (
-                    <span className="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-ice text-muted">
+                    <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-paper text-muted">
                       <ReceiptText className="h-5 w-5" />
                     </span>
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className={`text-sm font-bold ${expense.status === "void" ? "text-muted line-through" : "text-ink"}`}>
+                      <p className={`text-sm font-medium ${expense.status === "void" ? "text-muted line-through" : "text-ink"}`}>
                         {expense.description}
                       </p>
                       {expense.status === "void" ? <Badge tone="rose">Dibatalkan</Badge> : <Badge tone="mint">Tercatat</Badge>}
                     </div>
-                    <p className="mt-1 text-sm font-bold text-ink">{formatIDR(expense.amount)}</p>
+                    <p className="mt-1 text-sm font-medium text-ink">{formatIDR(expense.amount)}</p>
                     <p className="mt-1 text-xs text-muted">
                       {formatDateID(expense.date)} · Beban: {expenseAccount ? `${expenseAccount.code} ${expenseAccount.name}` : "—"} · Dibayar dari:{" "}
                       {paymentAccount ? `${paymentAccount.code} ${paymentAccount.name}` : "—"}
                     </p>
-                    <p className="mt-0.5 text-[0.7rem] text-muted">
+                    <p className="mt-0.5 text-xs text-muted">
                       Jurnal {journal?.number ?? "—"} · dibuat {formatDateTimeID(expense.createdAt)}
                     </p>
                   </div>
@@ -108,7 +108,7 @@ export default function AdminExpensesPage() {
                     <Button
                       size="sm"
                       variant="ghost"
-                      className="text-rose-600 hover:bg-rose-50"
+                      className="text-danger hover:bg-danger-soft"
                       onClick={() => setVoiding(expense)}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -329,8 +329,8 @@ function ExpenseFormModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
         </div>
 
         {expenseAccount && paymentAccount && amount > 0 ? (
-          <div className="rounded-2xl border border-sky-200 bg-sky-soft/50 p-3.5 font-mono text-xs leading-relaxed text-ink-2">
-            <p className="mb-1.5 font-sans text-[0.68rem] font-bold tracking-wider text-[#075985] uppercase">Pratinjau jurnal</p>
+          <div className="rounded-xl border border-line bg-blush/40 p-3.5 tabular-nums text-xs leading-relaxed text-ink-2">
+            <p className="mb-1.5 font-sans text-xs font-medium text-berry-deep">Pratinjau jurnal</p>
             <p>Dr {expenseAccount.name} — {formatIDR(amount)}</p>
             <p>Cr {paymentAccount.name} — {formatIDR(amount)}</p>
           </div>
@@ -348,7 +348,7 @@ function ExpenseFormModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
           />
           <label
             htmlFor="expense-receipt"
-            className="flex cursor-pointer items-center gap-2.5 rounded-2xl border border-dashed border-line bg-white px-4 py-3 text-xs font-semibold text-ink-2 transition hover:border-sky"
+            className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-dashed border-line bg-white px-4 py-3 text-xs font-medium text-ink-2 transition hover:border-berry"
           >
             {expenseFileIcon(file)}
             <span className="min-w-0 flex-1 truncate">
@@ -363,5 +363,5 @@ function ExpenseFormModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
 }
 
 function expenseFileIcon(file: Blob | null) {
-  return file ? <Camera className="h-4 w-4 shrink-0 text-sky-deep" /> : <Upload className="h-4 w-4 shrink-0 text-sky-deep" />;
+  return file ? <Camera className="h-4 w-4 shrink-0 text-berry" /> : <Upload className="h-4 w-4 shrink-0 text-berry" />;
 }

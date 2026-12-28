@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CheckCircle2, Landmark, ReceiptText, RotateCcw, Upload, XCircle } from "lucide-react";
+import { AlertTriangle, Check as CheckIcon, Landmark, ReceiptText, RotateCcw, Upload, XCircle } from "lucide-react";
 import { Badge, Button, Field, Input, Modal, Select, Textarea, useAction, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
 import { formatDateRangeLong, formatDateTimeID } from "@/lib/time";
@@ -119,11 +119,11 @@ export function PaymentReviewModal({ paymentId, onClose }: { paymentId: string |
           </>
         ) : (
           <>
-            <Button variant="ghost" className="text-rose-600 hover:bg-rose-50" onClick={() => setRejectMode(true)} disabled={busy !== null || !payment}>
+            <Button variant="ghost" className="text-danger hover:bg-danger-soft" onClick={() => setRejectMode(true)} disabled={busy !== null || !payment}>
               Tolak…
             </Button>
             <Button variant="primary" loading={busy === "verify"} onClick={verify} disabled={!payment}>
-              <CheckCircle2 className="h-4 w-4" />
+              <CheckIcon className="h-4 w-4" />
               Verifikasi Pembayaran
             </Button>
           </>
@@ -134,20 +134,20 @@ export function PaymentReviewModal({ paymentId, onClose }: { paymentId: string |
         <p className="text-sm text-muted">Pembayaran tidak ditemukan.</p>
       ) : (
         <div className="space-y-4">
-          <div className="grid gap-3 rounded-2xl border border-line bg-ice/70 p-4 sm:grid-cols-3">
+          <div className="grid gap-3 rounded-xl border border-line bg-paper p-4 sm:grid-cols-3">
             <div>
-              <p className="text-[0.65rem] font-bold tracking-wider text-muted uppercase">Nominal</p>
-              <p className="mt-1 font-display text-2xl leading-none font-semibold text-ink">{formatIDR(payment.amount)}</p>
+              <p className="text-xs font-medium text-muted">Nominal</p>
+              <p className="mt-1 font-display text-2xl leading-none font-medium text-ink">{formatIDR(payment.amount)}</p>
               <p className="mt-1.5 text-xs text-muted">
                 {payment.kind === "dp" ? "DP" : payment.kind === "settlement" ? "Pelunasan" : "Pembayaran lunas"} ·{" "}
                 {METHOD_OPTIONS.find((m) => m.value === payment.method)?.label}
               </p>
             </div>
             <div className="sm:col-span-2">
-              <p className="text-[0.65rem] font-bold tracking-wider text-muted uppercase">Booking</p>
+              <p className="text-xs font-medium text-muted">Booking</p>
               {booking ? (
                 <>
-                  <p className="mt-1 text-sm font-bold text-ink">
+                  <p className="mt-1 text-sm font-medium text-ink">
                     {booking.serviceName} · {booking.customerName}
                   </p>
                   <p className="mt-0.5 text-xs text-muted">{formatDateRangeLong(booking.startAt, booking.endAt)}</p>
@@ -166,27 +166,27 @@ export function PaymentReviewModal({ paymentId, onClose }: { paymentId: string |
             <div className="sm:col-span-2">
               <p className="label">Bukti pembayaran</p>
               {payment.proofUrl ? (
-                <a href={payment.proofUrl} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-2xl border border-line bg-ice">
+                <a href={payment.proofUrl} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-xl border border-line bg-paper">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={payment.proofUrl} alt={`Bukti pembayaran ${booking?.code ?? ""}`} className="max-h-72 w-full object-contain" />
                 </a>
               ) : (
-                <div className="flex h-40 flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-line bg-ice text-center text-xs text-muted">
+                <div className="flex h-40 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-paper text-center text-xs text-muted">
                   <ReceiptText className="h-5 w-5" />
                   Tidak ada foto bukti
                 </div>
               )}
               {payment.proofUrl ? (
-                <a href={payment.proofUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs font-bold text-sky-deep hover:underline">
+                <a href={payment.proofUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs font-medium text-berry hover:underline">
                   Buka ukuran penuh
                 </a>
               ) : null}
             </div>
             <div className="space-y-3 sm:col-span-3">
-              <div className="rounded-2xl border border-line bg-white p-3.5 text-xs leading-relaxed">
-                <p className="font-bold text-ink">Keterangan dari klien</p>
+              <div className="rounded-xl border border-line bg-white p-3.5 text-xs leading-relaxed">
+                <p className="font-medium text-ink">Keterangan dari klien</p>
                 <p className="mt-1 text-muted">{payment.proofNote || "—"}</p>
-                <p className="mt-2 text-[0.68rem] text-muted">
+                <p className="mt-2 text-xs text-muted">
                   Dibuat {formatDateTimeID(payment.createdAt)} · status saat ini:{" "}
                   <PaymentRecordBadge status={payment.status} />
                 </p>
@@ -214,12 +214,12 @@ export function PaymentReviewModal({ paymentId, onClose }: { paymentId: string |
                     </Select>
                   </Field>
                   {selectedAccount && creditAccount ? (
-                    <div className="rounded-2xl border border-sky-200 bg-sky-soft/50 p-3.5 text-xs leading-relaxed text-ink-2">
-                      <p className="font-bold text-ink">Jurnal otomatis saat diverifikasi</p>
-                      <p className="mt-1 font-mono text-[0.72rem]">
+                    <div className="rounded-xl border border-line bg-blush/40 p-3.5 text-xs leading-relaxed text-ink-2">
+                      <p className="font-medium text-ink">Jurnal otomatis saat diverifikasi</p>
+                      <p className="mt-1 font-sans tabular-nums text-xs">
                         Dr {selectedAccount.name} {formatIDR(payment.amount)}
                       </p>
-                      <p className="font-mono text-[0.72rem]">
+                      <p className="font-sans tabular-nums text-xs">
                         Cr {creditAccount.name} {formatIDR(payment.amount)}
                       </p>
                       <p className="mt-2 text-muted">
@@ -231,12 +231,12 @@ export function PaymentReviewModal({ paymentId, onClose }: { paymentId: string |
                   ) : null}
                 </>
               ) : (
-                <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4">
-                  <p className="flex items-center gap-1.5 text-sm font-bold text-rose-800">
+                <div className="rounded-xl border border-danger/25 bg-danger-soft p-4">
+                  <p className="flex items-center gap-1.5 text-sm font-medium text-danger">
                     <AlertTriangle className="h-4 w-4" />
                     Tolak bukti pembayaran ini?
                   </p>
-                  <p className="mt-1 text-xs leading-relaxed text-rose-700">
+                  <p className="mt-1 text-xs leading-relaxed text-danger">
                     Klien akan melihat alasan penolakan dan bisa mengunggah ulang bukti. Slot ditahan kembali selama{" "}
                     {snapshot.settings.holdMinutes} menit bila belum ada pembayaran terverifikasi.
                   </p>
@@ -249,7 +249,7 @@ export function PaymentReviewModal({ paymentId, onClose }: { paymentId: string |
                       maxLength={300}
                     />
                   </Field>
-                  <p className="mt-2 text-[0.68rem] text-rose-700">
+                  <p className="mt-2 text-xs text-danger">
                     Jangan verifikasi jika nominal atau bukti tidak sesuai. Tidak ada jurnal yang dibuat untuk penolakan.
                   </p>
                 </div>
@@ -361,23 +361,23 @@ export function RecordPaymentModal({ bookingId, onClose }: { bookingId: string |
       {!booking ? (
         <p className="text-sm text-muted">Booking tidak ditemukan.</p>
       ) : outstanding === 0 ? (
-        <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">
+        <div className="rounded-xl border border-moss/25 bg-moss-soft p-4 text-sm font-medium text-moss">
           Booking ini sudah lunas. Tidak ada sisa tagihan yang perlu dicatat.
         </div>
       ) : (
         <div className="space-y-4">
-          <div className="grid gap-3 rounded-2xl border border-line bg-ice/70 p-4 text-sm sm:grid-cols-3">
+          <div className="grid gap-3 rounded-xl border border-line bg-paper p-4 text-sm sm:grid-cols-3">
             <div>
-              <p className="text-[0.65rem] font-bold tracking-wider text-muted uppercase">Total tagihan</p>
-              <p className="mt-1 font-bold text-ink">{formatIDR(booking.totalAmount)}</p>
+              <p className="text-xs font-medium text-muted">Total tagihan</p>
+              <p className="mt-1 font-medium text-ink">{formatIDR(booking.totalAmount)}</p>
             </div>
             <div>
-              <p className="text-[0.65rem] font-bold tracking-wider text-muted uppercase">Sudah dibayar</p>
-              <p className="mt-1 font-bold text-emerald-700">{formatIDR(booking.amountPaid)}</p>
+              <p className="text-xs font-medium text-muted">Sudah dibayar</p>
+              <p className="mt-1 font-medium text-moss">{formatIDR(booking.amountPaid)}</p>
             </div>
             <div>
-              <p className="text-[0.65rem] font-bold tracking-wider text-muted uppercase">Sisa tagihan</p>
-              <p className="mt-1 font-bold text-rose-600">{formatIDR(outstanding)}</p>
+              <p className="text-xs font-medium text-muted">Sisa tagihan</p>
+              <p className="mt-1 font-medium text-danger">{formatIDR(outstanding)}</p>
             </div>
           </div>
 
@@ -419,14 +419,14 @@ export function RecordPaymentModal({ bookingId, onClose }: { bookingId: string |
           <div>
             <p className="label">Lampiran bukti (opsional)</p>
             <input id="record-proof" type="file" accept="image/*" className="sr-only" onChange={(e) => pickFile(e.target.files?.[0] ?? null)} />
-            <label htmlFor="record-proof" className="flex cursor-pointer items-center gap-2.5 rounded-2xl border border-dashed border-line bg-white px-4 py-3 text-xs font-semibold text-ink-2 transition hover:border-sky">
-              <Upload className="h-4 w-4 text-sky-deep" />
+            <label htmlFor="record-proof" className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-dashed border-line bg-white px-4 py-3 text-xs font-medium text-ink-2 transition hover:border-berry">
+              <Upload className="h-4 w-4 text-berry" />
               {file ? `${file.name}${fileInfo ? ` · ${fileInfo}` : ""}` : "Pilih foto bukti (dikompres ke WebP)"}
             </label>
           </div>
 
-          <div className="flex items-start gap-2.5 rounded-2xl border border-sky-200 bg-sky-soft/50 px-4 py-3 text-xs leading-relaxed text-ink-2">
-            <ReceiptText className="mt-0.5 h-4 w-4 shrink-0 text-sky-deep" />
+          <div className="flex items-start gap-2.5 rounded-xl border border-line bg-blush/40 px-4 py-3 text-xs leading-relaxed text-ink-2">
+            <ReceiptText className="mt-0.5 h-4 w-4 shrink-0 text-berry" />
             <span>
               {accounted
                 ? "Booking sudah selesai: pembayaran ini melunasi piutang usaha. Jurnal dibuat Dr kas/bank, Cr Piutang Usaha."
@@ -477,7 +477,7 @@ export function CompleteBookingModal({ bookingId, onClose }: { bookingId: string
             Batal
           </Button>
           <Button variant="dark" loading={busy === "complete"} onClick={submit} disabled={!booking || booking.status !== "confirmed"}>
-            <CheckCircle2 className="h-4 w-4" />
+            <CheckIcon className="h-4 w-4" />
             Tandai Selesai
           </Button>
         </>
@@ -491,8 +491,8 @@ export function CompleteBookingModal({ bookingId, onClose }: { bookingId: string
             Layanan sudah selesai dilakukan? Pendapatan sebesar total layanan akan diakui pada tanggal hari ini (WITA),
             bukan saat pembayaran diterima. Setelah selesai, booking tidak bisa dibatalkan; koreksi memakai jurnal balik.
           </p>
-          <div className="rounded-2xl border border-line bg-ink p-4 font-mono text-xs leading-relaxed text-sky-100">
-            <p className="mb-2 font-sans text-[0.68rem] font-bold tracking-wider text-sky-300 uppercase">Jurnal pengakuan pendapatan</p>
+          <div className="rounded-xl border border-line bg-ink p-4 font-sans tabular-nums text-xs leading-relaxed text-white/65">
+            <p className="mb-2 font-sans text-xs font-medium text-white/60">Jurnal pengakuan pendapatan</p>
             {paidPart > 0 ? (
               <p>
                 Dr {deposit.name} <span className="text-white">{formatIDR(paidPart)}</span>
@@ -508,17 +508,17 @@ export function CompleteBookingModal({ bookingId, onClose }: { bookingId: string
             </p>
           </div>
           {unpaidPart > 0 ? (
-            <div className="rounded-2xl border border-sun/70 bg-sun-soft/60 px-4 py-3 text-xs leading-relaxed text-[#7c4a03]">
-              Masih ada sisa pembayaran <strong className="font-bold">{formatIDR(unpaidPart)}</strong>. Sisa ini tercatat
+            <div className="rounded-xl border border-ochre/25 bg-ochre-soft px-4 py-3 text-xs leading-relaxed text-ochre">
+              Masih ada sisa pembayaran <strong className="font-medium">{formatIDR(unpaidPart)}</strong>. Sisa ini tercatat
               sebagai piutang usaha. Setelah klien melunasi, catat lewat tombol <strong>Catat Pelunasan</strong>.
             </div>
           ) : (
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-xs leading-relaxed text-emerald-800">
+            <div className="rounded-xl border border-moss/25 bg-moss-soft px-4 py-3 text-xs leading-relaxed text-moss">
               Booking sudah lunas. Seluruh uang muka pelanggan ({formatIDR(paidPart)}) akan dipindahkan menjadi pendapatan.
             </div>
           )}
           {booking.status !== "confirmed" ? (
-            <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-700">
+            <div className="rounded-xl border border-danger/25 bg-danger-soft px-4 py-3 text-xs text-danger">
               Hanya booking berstatus Terkonfirmasi yang bisa diselesaikan.
             </div>
           ) : null}
@@ -585,7 +585,7 @@ export function CancelBookingModal({ bookingId, onClose }: { bookingId: string |
       {!booking ? (
         <p className="text-sm text-muted">Booking tidak ditemukan.</p>
       ) : booking.status === "completed" ? (
-        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
+        <div className="rounded-xl border border-danger/25 bg-danger-soft p-4 text-sm text-danger">
           Booking yang sudah selesai tidak bisa dibatalkan karena pendapatan sudah diakui. Gunakan jurnal balik di menu
           Akuntansi bila perlu koreksi.
         </div>
@@ -596,26 +596,26 @@ export function CancelBookingModal({ bookingId, onClose }: { bookingId: string |
             Tindakan ini tidak bisa diurungkan.
           </p>
           {paid > 0 ? (
-            <div className="rounded-2xl border border-line bg-ice/70 p-4">
-              <p className="font-bold text-ink">Sudah ada pembayaran terverifikasi {formatIDR(paid)}</p>
+            <div className="rounded-xl border border-line bg-paper p-4">
+              <p className="font-medium text-ink">Sudah ada pembayaran terverifikasi {formatIDR(paid)}</p>
               <p className="mt-1 text-xs leading-relaxed text-muted">
                 Pembayaran sebelum layanan selesai tercatat sebagai Uang Muka Pelanggan (liabilitas). Pilih apakah dana
                 dikembalikan sekarang atau belum.
               </p>
               <div className="mt-3 space-y-2">
                 <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-line bg-white p-3">
-                  <input type="radio" checked={refund} onChange={() => setRefund(true)} className="mt-0.5 accent-sky-deep" />
+                  <input type="radio" checked={refund} onChange={() => setRefund(true)} className="mt-0.5 accent-berry" />
                   <span>
-                    <span className="block text-sm font-bold text-ink">Kembalikan dana ke klien</span>
+                    <span className="block text-sm font-medium text-ink">Kembalikan dana ke klien</span>
                     <span className="mt-0.5 block text-xs text-muted">
                       Jurnal: Dr Uang Muka Pelanggan / Cr akun kas/bank sebesar {formatIDR(paid)}.
                     </span>
                   </span>
                 </label>
                 <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-line bg-white p-3">
-                  <input type="radio" checked={!refund} onChange={() => setRefund(false)} className="mt-0.5 accent-sky-deep" />
+                  <input type="radio" checked={!refund} onChange={() => setRefund(false)} className="mt-0.5 accent-berry" />
                   <span>
-                    <span className="block text-sm font-bold text-ink">Belum dikembalikan</span>
+                    <span className="block text-sm font-medium text-ink">Belum dikembalikan</span>
                     <span className="mt-0.5 block text-xs text-muted">
                       Dana tetap tercatat sebagai liabilitas Uang Muka Pelanggan sampai kamu refund atau membuat jurnal
                       manual.
@@ -655,9 +655,9 @@ export function PaymentSummaryRow({ paymentId, onOpen }: { paymentId: string; on
   const payment = snapshot?.payments.find((p) => p.id === paymentId);
   if (!payment) return null;
   return (
-    <button type="button" onClick={onOpen} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3 text-left transition hover:border-sky">
-      <span className="flex items-center gap-2 text-sm font-bold text-ink">
-        <RotateCcw className="h-4 w-4 text-sky-deep" />
+    <button type="button" onClick={onOpen} className="flex w-full items-center justify-between gap-3 rounded-xl border border-line bg-white px-4 py-3 text-left transition hover:border-berry">
+      <span className="flex items-center gap-2 text-sm font-medium text-ink">
+        <RotateCcw className="h-4 w-4 text-berry" />
         {formatIDR(payment.amount)}
       </span>
       <Badge tone="sun">Perlu dicek</Badge>

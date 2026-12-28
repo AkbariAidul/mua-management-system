@@ -144,7 +144,7 @@ Fungsi internal: `_assert_period_open`, `_post_journal`, `_account_by_key`, `_ca
 ## PWA
 
 - `public/manifest.webmanifest` + ikon di `public/icons/` (192, 512, maskable, apple-touch).
-- `public/sw.js` (versi `aliyya-v1`) melakukan precache kerangka halaman (beranda, layanan, galeri, booking, status, offline, manifest, ikon), network-first untuk navigasi (fallback `/offline/`), cache-first untuk `/_next/static/`, stale-while-revalidate untuk gambar. Permintaan ke Supabase, Edge Functions (`/functions/v1/`), dan semua rute `/admin` tidak pernah di-cache agar data admin dan bukti bayar tidak tersimpan di cache publik perangkat bersama.
+- `public/sw.js` (versi `aliyya-v2`) melakukan precache kerangka halaman (beranda, layanan, galeri, booking, status, offline, manifest, ikon), network-first untuk navigasi (fallback `/offline/`), cache-first untuk `/_next/static/`, stale-while-revalidate untuk gambar. Permintaan ke Supabase, Edge Functions (`/functions/v1/`), dan semua rute `/admin` tidak pernah di-cache agar data admin dan bukti bayar tidak tersimpan di cache publik perangkat bersama.
 - Ikon dan manifest memungkinkan "Install app" di Chrome/Edge/Android; `InstallButton` memakai event `beforeinstallprompt`.
 
 ## Keamanan

@@ -33,7 +33,7 @@ export default function ChartOfAccountsPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Bagan Akun"
+        title="Bagan akun"
         description="Daftar akun buku besar beserta tipe dan saldo normalnya. Akun sistem dipakai otomatis oleh transaksi booking dan pembayaran."
         actions={
           <Button size="sm" variant="dark" onClick={() => setEditing("new")}>
@@ -47,20 +47,20 @@ export default function ChartOfAccountsPage() {
       <HintBanner tone="sky">
         Akun bertanda <strong>Sistem</strong> (Kas, Bank, QRIS, Piutang Usaha, Uang Muka Pelanggan, Pendapatan Jasa,
         Modal) tidak bisa dinonaktifkan karena dipakai otomatis. Kamu tetap bisa mengganti nama atau kodenya. Akun kas
-        ditandai centang biru dan dipakai sebagai sumber pilihan akun pembayaran.
+        ditandai ikon Kas dan dipakai sebagai sumber pilihan akun pembayaran.
       </HintBanner>
 
       <div className="space-y-4">
         {grouped.map((group) => (
           <Card key={group.type} className="overflow-hidden">
-            <div className="flex items-center justify-between gap-3 border-b border-line/70 bg-ice/60 px-4 py-3 sm:px-5">
-              <h2 className="text-sm font-bold text-ink">
+            <div className="flex items-center justify-between gap-3 border-b border-line/70 bg-paper px-4 py-3 sm:px-5">
+              <h2 className="text-sm font-medium text-ink">
                 {ACCOUNT_TYPE_LABEL[group.type]}
                 <span className="ml-2 text-xs font-medium text-muted">
                   saldo normal {normalBalanceLabel(NORMAL_DEFAULT[group.type]).toLowerCase()}
                 </span>
               </h2>
-              <span className="text-xs font-semibold text-muted">{group.accounts.length} akun</span>
+              <span className="text-xs font-medium text-muted">{group.accounts.length} akun</span>
             </div>
             {group.accounts.length === 0 ? (
               <p className="px-4 py-5 text-center text-xs text-muted">Belum ada akun pada kelompok ini.</p>
@@ -68,7 +68,7 @@ export default function ChartOfAccountsPage() {
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[42rem] text-left text-sm">
                   <thead>
-                    <tr className="border-b border-line/70 text-[0.68rem] font-bold tracking-wider text-muted uppercase">
+                    <tr className="border-b border-line/70 text-xs font-medium text-muted">
                       <th className="px-4 py-2.5 sm:px-5">Kode</th>
                       <th className="px-4 py-2.5">Nama akun</th>
                       <th className="px-4 py-2.5">Saldo normal</th>
@@ -107,9 +107,9 @@ function AccountRow({ account, onEdit }: { account: Account; onEdit: () => void 
 
   return (
     <tr className={account.isActive ? "" : "text-muted"}>
-      <td className="px-4 py-3 font-mono text-xs font-bold text-ink-2 sm:px-5">{account.code}</td>
+      <td className="px-4 py-3 tabular-nums text-xs font-medium text-ink-2 sm:px-5">{account.code}</td>
       <td className="px-4 py-3">
-        <span className="font-semibold text-ink">{account.name}</span>
+        <span className="font-medium text-ink">{account.name}</span>
         {isSystem ? (
           <Badge tone="neutral" className="ml-2">
             <Lock className="h-3 w-3" />
@@ -120,7 +120,7 @@ function AccountRow({ account, onEdit }: { account: Account; onEdit: () => void 
       <td className="px-4 py-3 text-xs">{normalBalanceLabel(account.normalBalance)}</td>
       <td className="px-4 py-3 text-xs">
         {account.isCash ? (
-          <span className="inline-flex items-center gap-1 font-bold text-sky-deep">
+          <span className="inline-flex items-center gap-1 font-medium text-berry">
             <Landmark className="h-3.5 w-3.5" />
             Kas
           </span>
@@ -145,8 +145,8 @@ function AccountRow({ account, onEdit }: { account: Account; onEdit: () => void 
                 account.isActive ? "Akun dinonaktifkan." : "Akun diaktifkan kembali.",
               )
             }
-            className={`rounded-full px-2.5 py-1 text-[0.7rem] font-bold transition disabled:opacity-60 ${
-              account.isActive ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
+            className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-60 ${
+              account.isActive ? "bg-moss-soft text-moss hover:bg-moss-soft" : "bg-paper text-muted hover:bg-line"
             }`}
             title="Klik untuk mengubah status"
           >
@@ -268,16 +268,16 @@ function AccountModal({ account, onClose }: { account: Account | null; onClose: 
             </Select>
           </Field>
         </div>
-        <label className={`flex items-start gap-2.5 rounded-2xl border border-line bg-white p-3.5 ${isSystem ? "opacity-70" : "cursor-pointer"}`}>
+        <label className={`flex items-start gap-2.5 rounded-xl border border-line bg-white p-3.5 ${isSystem ? "opacity-70" : "cursor-pointer"}`}>
           <input
             type="checkbox"
             checked={isCash}
             disabled={isSystem}
             onChange={(e) => setIsCash(e.target.checked)}
-            className="mt-0.5 h-4 w-4 accent-sky-deep"
+            className="mt-0.5 h-4 w-4 accent-berry"
           />
           <span>
-            <span className="block text-sm font-bold text-ink">Akun kas / bank</span>
+            <span className="block text-sm font-medium text-ink">Akun kas / bank</span>
             <span className="mt-0.5 block text-xs leading-relaxed text-muted">
               Centang jika akun ini menampung uang tunai, bank, atau QRIS. Akun kas muncul sebagai pilihan “dibayar
               dari” dan “uang masuk ke akun” saat mencatat pembayaran atau beban.

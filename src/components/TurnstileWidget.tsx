@@ -69,7 +69,7 @@ export function TurnstileWidget({ onToken }: { onToken: (token: string | null) =
     <div>
       <div ref={containerRef} />
       {failed ? (
-        <p className="text-xs font-medium text-rose-600">Verifikasi anti-spam gagal dimuat. Muat ulang halaman.</p>
+        <p className="text-xs font-medium text-danger">Verifikasi anti-spam gagal dimuat. Muat ulang halaman.</p>
       ) : null}
     </div>
   );

@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { CheckCircle2, TriangleAlert } from "lucide-react";
+import { Check as CheckIcon, TriangleAlert } from "lucide-react";
 import { AccountingTabs } from "@/components/admin/AccountingTabs";
 import { useAdmin } from "@/components/admin/AdminShell";
 import { CsvButton, PeriodBar, monthRange, type DateRange } from "@/components/admin/AdminKit";
@@ -41,7 +41,7 @@ export default function EquityStatementPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Laporan Perubahan Modal"
+        title="Laporan perubahan modal"
         description="Modal awal ditambah setoran, dikurangi prive, ditambah laba bersih periode berjalan."
         actions={<CsvButton filename={`perubahan-modal-${range.from}-${range.to}.csv`} rows={exportRows} />}
       />
@@ -51,8 +51,8 @@ export default function EquityStatementPage() {
       <div className="grid gap-5 lg:grid-cols-12">
         <Card className="overflow-hidden lg:col-span-8">
           <div className="border-b border-line/70 px-5 py-4 sm:px-6">
-            <p className="eyebrow">Perubahan Modal</p>
-            <h2 className="mt-1.5 font-display text-xl font-semibold text-ink">
+            <p className="eyebrow">Perubahan modal</p>
+            <h2 className="mt-1.5 font-display text-xl font-medium text-ink">
               Periode {formatDateID(range.from)} – {formatDateID(range.to)}
             </h2>
           </div>
@@ -61,10 +61,10 @@ export default function EquityStatementPage() {
               {rows.map((row) => (
                 <div key={row.label} className="flex items-start justify-between gap-4 py-3">
                   <div>
-                    <dt className="font-semibold text-ink">{row.label}</dt>
+                    <dt className="font-medium text-ink">{row.label}</dt>
                     {row.note ? <dd className="mt-0.5 text-xs text-muted">{row.note}</dd> : null}
                   </div>
-                  <dd className={`shrink-0 font-mono text-xs font-semibold tabular-nums ${row.negative ? "text-rose-600" : "text-ink"}`}>
+                  <dd className={`shrink-0 tabular-nums text-xs font-medium ${row.negative ? "text-danger" : "text-ink"}`}>
                     {row.negative && row.amount !== 0 ? "(" : ""}
                     {formatIDR(Math.abs(row.amount))}
                     {row.negative && row.amount !== 0 ? ")" : ""}
@@ -72,14 +72,14 @@ export default function EquityStatementPage() {
                 </div>
               ))}
             </dl>
-            <div className="mt-4 flex items-center justify-between gap-4 rounded-2xl bg-ink px-4 py-4 text-white sm:px-5">
+            <div className="mt-4 flex items-center justify-between gap-4 rounded-xl bg-ink px-4 py-4 text-white sm:px-5">
               <div>
-                <p className="text-[0.68rem] font-bold tracking-wider text-sky-200 uppercase">Modal akhir</p>
-                <p className="mt-1 font-display text-2xl leading-none font-semibold sm:text-[1.7rem]">
+                <p className="text-xs font-medium text-white/60">Modal akhir</p>
+                <p className="mt-1 font-display text-2xl leading-none font-medium sm:text-[1.7rem]">
                   {formatIDR(report.computedEndingEquity)}
                 </p>
               </div>
-              <span className="text-xs font-semibold text-sky-100">
+              <span className="text-xs font-medium text-white/65">
                 Per {formatDateID(range.to)}
               </span>
             </div>
@@ -88,10 +88,10 @@ export default function EquityStatementPage() {
 
         <div className="space-y-4 lg:col-span-4">
           <Card className="p-5">
-            <p className="text-sm font-bold text-ink">Cek keseimbangan</p>
-            <div className={`mt-3 flex items-start gap-2.5 rounded-2xl px-3.5 py-3 text-xs leading-relaxed ${report.balanced ? "bg-emerald-50 text-emerald-800" : "bg-rose-50 text-rose-700"}`}>
+            <p className="text-sm font-medium text-ink">Cek keseimbangan</p>
+            <div className={`mt-3 flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-xs leading-relaxed ${report.balanced ? "bg-moss-soft text-moss" : "bg-danger-soft text-danger"}`}>
               {report.balanced ? (
-                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                <CheckIcon className="mt-0.5 h-4 w-4 shrink-0" />
               ) : (
                 <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
               )}
@@ -109,10 +109,10 @@ export default function EquityStatementPage() {
             </div>
           </Card>
           <Card className="p-5">
-            <p className="text-sm font-bold text-ink">Catatan</p>
+            <p className="text-sm font-medium text-ink">Catatan</p>
             <ul className="mt-3 space-y-2.5 text-xs leading-relaxed text-muted">
               <li>• Prive adalah penarikan aset usaha oleh pemilik. Catat lewat jurnal manual: Dr Prive / Cr Kas atau Bank.</li>
-              <li>• Tambahkan akun ekuitas bernama Prive di Bagan Akun (tipe Ekuitas, saldo normal Debit) agar tidak tercampur modal.</li>
+              <li>• Tambahkan akun ekuitas bernama Prive di Bagan akun (tipe Ekuitas, saldo normal Debit) agar tidak tercampur modal.</li>
               <li>• Laba bersih di sini memakai angka akrual, sama dengan laporan laba rugi periode yang dipilih.</li>
             </ul>
           </Card>

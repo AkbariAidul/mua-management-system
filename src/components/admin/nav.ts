@@ -14,7 +14,7 @@ import {
   ReceiptText,
   Scale,
   Settings,
-  Sparkles,
+  Scissors,
   TrendingUp,
   WalletCards,
   Waves,
@@ -35,25 +35,25 @@ export const PRIMARY_NAV: NavItem[] = [
 ];
 
 export const CONTENT_NAV: NavItem[] = [
-  { href: "/admin/layanan", label: "Layanan", icon: Sparkles },
+  { href: "/admin/layanan", label: "Layanan", icon: Scissors },
   { href: "/admin/galeri", label: "Galeri", icon: Images },
 ];
 
 export const ACCOUNTING_NAV: NavItem[] = [
   { href: "/admin/akuntansi", label: "Ringkasan", icon: LayoutGrid },
-  { href: "/admin/akuntansi/bagan-akun", label: "Bagan Akun", icon: ListTree },
-  { href: "/admin/akuntansi/jurnal", label: "Jurnal Umum", icon: BookOpenText },
-  { href: "/admin/akuntansi/buku-besar", label: "Buku Besar", icon: NotebookTabs },
-  { href: "/admin/akuntansi/neraca-saldo", label: "Neraca Saldo", icon: Scale },
-  { href: "/admin/akuntansi/laba-rugi", label: "Laba Rugi", icon: TrendingUp },
-  { href: "/admin/akuntansi/perubahan-modal", label: "Perubahan Modal", icon: PieChart },
+  { href: "/admin/akuntansi/bagan-akun", label: "Bagan akun", icon: ListTree },
+  { href: "/admin/akuntansi/jurnal", label: "Jurnal umum", icon: BookOpenText },
+  { href: "/admin/akuntansi/buku-besar", label: "Buku besar", icon: NotebookTabs },
+  { href: "/admin/akuntansi/neraca-saldo", label: "Neraca saldo", icon: Scale },
+  { href: "/admin/akuntansi/laba-rugi", label: "Laba rugi", icon: TrendingUp },
+  { href: "/admin/akuntansi/perubahan-modal", label: "Perubahan modal", icon: PieChart },
   { href: "/admin/akuntansi/neraca", label: "Neraca", icon: FileBarChart2 },
-  { href: "/admin/akuntansi/arus-kas", label: "Arus Kas", icon: Waves },
-  { href: "/admin/akuntansi/tutup-buku", label: "Tutup Buku", icon: Lock },
+  { href: "/admin/akuntansi/arus-kas", label: "Arus kas", icon: Waves },
+  { href: "/admin/akuntansi/tutup-buku", label: "Tutup buku", icon: Lock },
 ];
 
 export const FINANCE_EXTRA_NAV: NavItem[] = [
-  { href: "/admin/beban", label: "Beban Operasional", icon: ReceiptText },
+  { href: "/admin/beban", label: "Beban operasional", icon: ReceiptText },
 ];
 
 export const SETTINGS_NAV: NavItem = { href: "/admin/pengaturan", label: "Pengaturan", icon: Settings };

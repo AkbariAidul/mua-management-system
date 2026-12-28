@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarRange, Download, type LucideIcon } from "lucide-react";
+import { CalendarRange, ChevronRight, Download, type LucideIcon } from "lucide-react";
 import { Button, Card, Input } from "@/components/ui";
 import { currentPeriod } from "@/lib/accounting";
 import { periodBounds, previousPeriod, todayDateKey } from "@/lib/time";
@@ -18,7 +18,7 @@ export function monthRange(period: string = currentPeriod()): DateRange {
 }
 
 export function lastMonthRange(): DateRange {
-  return periodBounds(previousPeriod(currentPeriod()));
+  return monthRange(previousPeriod(currentPeriod()));
 }
 
 export function yearRange(dateKey: string = todayDateKey()): DateRange {
@@ -43,23 +43,23 @@ export function StatCard({
   className?: string;
 }) {
   const tones: Record<string, string> = {
-    sky: "bg-sky-soft text-sky-deep",
-    sun: "bg-sun-soft text-[#b45309]",
-    mint: "bg-emerald-50 text-emerald-700",
-    rose: "bg-rose-50 text-rose-600",
-    ink: "bg-ink text-sky",
+    sky: "bg-blush text-berry-deep",
+    sun: "bg-ochre-soft text-ochre",
+    mint: "bg-moss-soft text-moss",
+    rose: "bg-danger-soft text-danger",
+    ink: "bg-paper text-ink",
   };
   const inner = (
-    <Card className={cn("h-full p-4 transition sm:p-5", href && "hover:-translate-y-0.5 hover:shadow-[var(--shadow-soft)]", className)}>
+    <Card className={cn("h-full p-4 transition-colors sm:p-5", href && "hover:border-line-strong", className)}>
       <div className="flex items-start justify-between gap-3">
-        <p className="text-[0.72rem] font-bold tracking-wider text-muted uppercase">{label}</p>
+        <p className="text-xs font-medium text-muted">{label}</p>
         {Icon ? (
-          <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl", tones[tone])}>
-            <Icon className="h-4.5 w-4.5" />
+          <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-md", tones[tone])}>
+            <Icon className="h-4 w-4" />
           </span>
         ) : null}
       </div>
-      <p className="mt-2 font-display text-[1.6rem] leading-none font-semibold tracking-tight text-ink sm:text-[1.8rem]">
+      <p className="mt-3 font-sans text-[1.55rem] leading-none font-medium tracking-tight text-ink tabular-nums sm:text-[1.7rem]">
         {value}
       </p>
       {hint ? <p className="mt-2 text-xs leading-relaxed text-muted">{hint}</p> : null}
@@ -95,8 +95,8 @@ export function PeriodBar({
   return (
     <Card className="p-3.5 sm:p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-bold text-ink-2">
-          <CalendarRange className="h-4 w-4 text-sky-deep" />
+        <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-medium text-ink-2">
+          <CalendarRange className="h-4 w-4 text-berry" />
           Periode
         </span>
         {presets.map((preset) => (
@@ -105,8 +105,8 @@ export function PeriodBar({
             type="button"
             onClick={() => onChange(preset.range)}
             className={cn(
-              "rounded-full px-3 py-1.5 text-xs font-bold transition",
-              isSame(preset.range) ? "bg-ink text-white" : "border border-line bg-white text-ink-2 hover:border-sky",
+              "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+              isSame(preset.range) ? "bg-ink text-white" : "border border-line bg-white text-ink-2 hover:border-ink",
             )}
           >
             {preset.label}
@@ -169,14 +169,14 @@ export function HintBanner({
   className?: string;
 }) {
   const tones: Record<string, string> = {
-    sky: "border-sky-200 bg-sky-soft/50 text-[#075985]",
-    sun: "border-sun/70 bg-sun-soft/50 text-[#7c4a03]",
-    mint: "border-emerald-200 bg-emerald-50 text-emerald-800",
-    rose: "border-rose-200 bg-rose-50 text-rose-700",
-    neutral: "border-line bg-ice text-ink-2",
+    sky: "border-line bg-paper text-ink-2",
+    sun: "border-ochre/25 bg-ochre-soft text-ochre",
+    mint: "border-moss/25 bg-moss-soft text-moss",
+    rose: "border-danger/25 bg-danger-soft text-danger",
+    neutral: "border-line bg-paper text-ink-2",
   };
   return (
-    <div className={cn("rounded-2xl border px-4 py-3 text-xs leading-relaxed sm:text-[0.8rem]", tones[tone], className)}>
+    <div className={cn("rounded-lg border px-4 py-3 text-xs leading-relaxed sm:text-[0.8rem]", tones[tone], className)}>
       {children}
     </div>
   );
@@ -184,9 +184,9 @@ export function HintBanner({
 
 export function SeeAllLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-1 text-xs font-bold text-sky-deep hover:underline">
+    <Link href={href} className="inline-flex items-center gap-1 text-xs font-medium text-berry-deep hover:underline">
       {children}
-      <ArrowRight className="h-3.5 w-3.5" />
+      <ChevronRight className="h-3.5 w-3.5" />
     </Link>
   );
 }
@@ -204,8 +204,8 @@ export function ReportCard({
 }) {
   return (
     <Card className={cn("overflow-hidden", className)}>
-      <div className="border-b border-line/70 px-5 py-4 sm:px-6">
-        <h2 className="text-base font-bold text-ink sm:text-lg">{title}</h2>
+      <div className="border-b border-line px-5 py-4 sm:px-6">
+        <h2 className="font-display text-xl font-medium text-ink">{title}</h2>
         {subtitle ? <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">{subtitle}</p> : null}
       </div>
       {children}

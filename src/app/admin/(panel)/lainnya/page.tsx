@@ -2,16 +2,16 @@
 
 import Link from "next/link";
 import {
-  ArrowUpRight,
   BookOpenText,
+  CalendarDays,
   ChevronRight,
   ExternalLink,
   Images,
   Landmark,
   LogOut,
   ReceiptText,
+  Scissors,
   Settings,
-  Sparkles,
   WalletCards,
 } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminShell";
@@ -41,16 +41,16 @@ export default function AdminMorePage() {
       />
 
       <Card className="flex items-center gap-3.5 bg-ink p-4 text-white sm:p-5">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white/10 font-display text-lg font-semibold text-sky">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-white/10 font-display text-lg font-medium text-white">
           {(snapshot.settings.brandName || "A").slice(0, 1).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-bold">{snapshot.settings.brandName || "Aliyya MakeUp"}</p>
-          <p className="truncate text-xs text-sky-100/80">Panel admin · mode {backend.isDemo ? "demo lokal" : "Supabase cloud"}</p>
+          <p className="truncate text-sm font-medium">{snapshot.settings.brandName || "Aliyya MakeUp"}</p>
+          <p className="truncate text-xs text-white/65">Panel admin · mode {backend.isDemo ? "demo lokal" : "Supabase cloud"}</p>
         </div>
         <Link
           href="/"
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white/10 px-3 py-1.5 text-xs font-bold text-white transition hover:bg-white/20"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-white/10 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-white/20"
         >
           <ExternalLink className="h-3.5 w-3.5" />
           Lihat situs
@@ -66,16 +66,16 @@ export default function AdminMorePage() {
           hint={pending > 0 ? `${pending} menunggu verifikasi` : "Tidak ada antrean"}
           badge={pending > 0 ? pending : undefined}
         />
-        <Row href="/admin/kalender" icon={Sparkles} label="Kalender" hint="Jadwal dan blokir waktu" />
+        <Row href="/admin/kalender" icon={CalendarDays} label="Kalender" hint="Jadwal dan blokir waktu" />
       </Section>
 
       <Section title="Konten">
-        <Row href="/admin/layanan" icon={Sparkles} label="Layanan" hint={`${snapshot.services.length} layanan`} />
+        <Row href="/admin/layanan" icon={Scissors} label="Layanan" hint={`${snapshot.services.length} layanan`} />
         <Row href="/admin/galeri" icon={Images} label="Galeri" hint={`${snapshot.galleryItems.length} foto`} />
       </Section>
 
       <Section title="Keuangan">
-        <Row href="/admin/beban" icon={ReceiptText} label="Beban Operasional" hint={`${snapshot.expenses.length} catatan`} />
+        <Row href="/admin/beban" icon={ReceiptText} label="Beban operasional" hint={`${snapshot.expenses.length} catatan`} />
         <Row href="/admin/akuntansi" icon={Landmark} label="Akuntansi" hint="Bagan akun, jurnal, dan laporan" />
       </Section>
 
@@ -87,17 +87,17 @@ export default function AdminMorePage() {
         <button
           type="button"
           onClick={logout}
-          className="flex w-full items-center gap-3 px-4 py-4 text-left transition hover:bg-rose-50"
+          className="flex w-full items-center gap-3 px-4 py-4 text-left transition hover:bg-danger-soft"
         >
-          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-600">
+          <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-danger-soft text-danger">
             <LogOut className="h-4.5 w-4.5" />
           </span>
-          <span className="min-w-0 flex-1 text-sm font-bold text-rose-600">Keluar</span>
-          <ArrowUpRight className="h-4 w-4 text-rose-400" />
+          <span className="min-w-0 flex-1 text-sm font-medium text-danger">Keluar</span>
+          <ChevronRight className="h-4 w-4 text-danger" />
         </button>
       </Card>
 
-      <p className="px-1 text-center text-[0.7rem] leading-relaxed text-muted">
+      <p className="px-1 text-center text-xs leading-relaxed text-muted">
         Zona waktu semua jadwal dan laporan mengikuti WITA (Asia/Makassar, UTC+8).
       </p>
     </div>
@@ -107,7 +107,7 @@ export default function AdminMorePage() {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="mb-2 px-1 text-[0.68rem] font-bold tracking-wider text-muted uppercase">{title}</p>
+      <p className="mb-2 px-1 text-xs font-medium text-muted">{title}</p>
       <Card className="overflow-hidden">
         <div className="divide-y divide-line/60">{children}</div>
       </Card>
@@ -129,16 +129,16 @@ function Row({
   badge?: number;
 }) {
   return (
-    <Link href={href} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-ice">
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-sky-soft text-sky-deep">
+    <Link href={href} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-paper">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-paper text-berry">
         <Icon className="h-4.5 w-4.5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-bold text-ink">{label}</span>
+        <span className="block text-sm font-medium text-ink">{label}</span>
         {hint ? <span className="mt-0.5 block truncate text-xs text-muted">{hint}</span> : null}
       </span>
       {badge ? (
-        <span className="rounded-full bg-sun px-2 py-0.5 text-[0.68rem] font-bold text-ink">{badge}</span>
+        <span className="rounded-full bg-ochre-soft px-2 py-0.5 text-xs font-medium text-ink">{badge}</span>
       ) : null}
       <ChevronRight className="h-4 w-4 shrink-0 text-muted" />
     </Link>

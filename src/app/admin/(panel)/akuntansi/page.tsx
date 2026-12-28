@@ -3,9 +3,9 @@
 import { useMemo } from "react";
 import Link from "next/link";
 import {
-  ArrowRight,
+  ChevronRight,
   BookOpenText,
-  CheckCircle2,
+  Check as CheckIcon,
   FileBarChart2,
   Landmark,
   Lock,
@@ -66,8 +66,8 @@ export default function AdminAccountingHubPage() {
 
       <div className="grid gap-3 sm:grid-cols-2">
         <HintBanner tone={bs.balanced ? "mint" : "rose"}>
-          <span className="inline-flex items-center gap-1.5 font-bold">
-            <CheckCircle2 className="h-4 w-4" />
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <CheckIcon className="h-4 w-4" />
             {bs.balanced ? "Persamaan akuntansi seimbang" : "Persamaan akuntansi belum seimbang"}
           </span>
           <span className="mt-1 block">
@@ -76,7 +76,7 @@ export default function AdminAccountingHubPage() {
           </span>
         </HintBanner>
         <HintBanner tone="sky">
-          <span className="font-bold">Alur singkat</span>
+          <span className="font-medium">Alur singkat</span>
           <span className="mt-1 block">
             Pembayaran klien → Dr Kas/Bank, Cr Uang Muka Pelanggan. Booking selesai → Dr Uang Muka + Dr Piutang, Cr
             Pendapatan Jasa. Pelunasan → Dr Kas/Bank, Cr Piutang Usaha. Beban → Dr Beban, Cr Kas/Bank.
@@ -92,15 +92,15 @@ export default function AdminAccountingHubPage() {
             <Link
               key={item.href}
               href={item.href}
-              className="group flex flex-col rounded-3xl border border-line/80 bg-white p-4.5 shadow-[var(--shadow-card)] transition hover:-translate-y-0.5 hover:border-sky hover:shadow-[var(--shadow-soft)] sm:p-5"
+              className="group flex flex-col rounded-xl border border-line bg-white p-4.5 transition-colors hover:border-berry sm:p-5"
             >
               <div className="flex items-start justify-between gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-2xl bg-sky-soft text-sky-deep transition group-hover:bg-ink group-hover:text-sky">
+                <span className="grid h-10 w-10 place-items-center rounded-lg bg-paper text-berry">
                   <Icon className="h-5 w-5" />
                 </span>
-                <ArrowRight className="h-4 w-4 text-muted transition group-hover:translate-x-0.5 group-hover:text-sky-deep" />
+                <ChevronRight className="h-4 w-4 text-muted transition-colors group-hover:text-berry" />
               </div>
-              <h2 className="mt-3.5 text-sm font-bold text-ink sm:text-[0.95rem]">{item.label}</h2>
+              <h2 className="mt-3.5 text-sm font-medium text-ink sm:text-[0.95rem]">{item.label}</h2>
               <p className="mt-1 flex-1 text-xs leading-relaxed text-muted">{DESCRIPTIONS[item.href]}</p>
               {meta ? <div className="mt-3">{meta}</div> : null}
             </Link>
@@ -149,19 +149,19 @@ function reportMeta(
     case "/admin/akuntansi/laba-rugi":
       return (
         <p className="text-xs text-muted">
-          Laba bersih bulan ini <span className="font-bold text-ink">{formatIDR(income.netIncome)}</span>
+          Laba bersih bulan ini <span className="font-medium text-ink">{formatIDR(income.netIncome)}</span>
         </p>
       );
     case "/admin/akuntansi/perubahan-modal":
       return (
         <p className="text-xs text-muted">
-          Ekuitas akhir <span className="font-bold text-ink">{formatIDR(bs.totalEquity)}</span>
+          Ekuitas akhir <span className="font-medium text-ink">{formatIDR(bs.totalEquity)}</span>
         </p>
       );
     case "/admin/akuntansi/neraca":
       return (
         <p className="text-xs text-muted">
-          Aset <span className="font-bold text-ink">{formatIDR(bs.totalAssets)}</span>
+          Aset <span className="font-medium text-ink">{formatIDR(bs.totalAssets)}</span>
         </p>
       );
     case "/admin/akuntansi/arus-kas":

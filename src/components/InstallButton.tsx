@@ -36,7 +36,7 @@ export function InstallButton({ className, label = "Pasang aplikasi" }: { classN
         setPromptEvent(null);
       }}
       className={cn(
-        "inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-ink-2 transition hover:bg-sky-soft",
+        "inline-flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-ink-2 transition hover:bg-paper",
         className,
       )}
     >

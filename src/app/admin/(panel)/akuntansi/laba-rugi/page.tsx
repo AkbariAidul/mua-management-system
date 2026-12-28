@@ -40,7 +40,7 @@ export default function IncomeStatementPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Laporan Laba Rugi"
+        title="Laporan laba rugi"
         description="Pendapatan diakui saat layanan selesai (akrual), dikurangi beban pada periode yang sama."
         actions={<CsvButton filename={`laba-rugi-${range.from}-${range.to}.csv`} rows={exportRows} />}
       />
@@ -50,15 +50,15 @@ export default function IncomeStatementPage() {
       <div className="grid gap-5 lg:grid-cols-12">
         <Card className="overflow-hidden lg:col-span-8">
           <div className="border-b border-line/70 px-5 py-4 sm:px-6">
-            <p className="eyebrow">Laba Rugi</p>
-            <h2 className="mt-1.5 font-display text-xl font-semibold text-ink">
+            <p className="eyebrow">Laba rugi</p>
+            <h2 className="mt-1.5 font-display text-xl font-medium text-ink">
               Periode {formatDateID(range.from)} – {formatDateID(range.to)}
             </h2>
           </div>
 
           <div className="p-5 sm:p-6">
             <section>
-              <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-emerald-700 uppercase">
+              <div className="flex items-center gap-2 text-xs font-medium text-moss">
                 <TrendingUp className="h-4 w-4" />
                 Pendapatan
               </div>
@@ -69,22 +69,22 @@ export default function IncomeStatementPage() {
                   report.revenues.map((row) => (
                     <div key={row.account.id} className="flex justify-between gap-4">
                       <dt className="text-ink-2">
-                        <span className="mr-1.5 font-mono text-[0.7rem] text-muted">{row.account.code}</span>
+                        <span className="mr-1.5 tabular-nums text-xs text-muted">{row.account.code}</span>
                         {row.account.name}
                       </dt>
-                      <dd className="font-mono text-xs font-semibold text-ink tabular-nums">{formatIDR(row.amount)}</dd>
+                      <dd className="tabular-nums text-xs font-medium text-ink">{formatIDR(row.amount)}</dd>
                     </div>
                   ))
                 )}
               </dl>
-              <div className="mt-3 flex justify-between gap-4 border-t border-line pt-2.5 text-sm font-bold text-ink">
+              <div className="mt-3 flex justify-between gap-4 border-t border-line pt-2.5 text-sm font-medium text-ink">
                 <span>Total pendapatan</span>
-                <span className="font-mono text-xs tabular-nums">{formatIDR(report.totalRevenue)}</span>
+                <span className="tabular-nums text-xs">{formatIDR(report.totalRevenue)}</span>
               </div>
             </section>
 
             <section className="mt-7">
-              <div className="flex items-center gap-2 text-xs font-bold tracking-wider text-amber-700 uppercase">
+              <div className="flex items-center gap-2 text-xs font-medium text-ochre">
                 <TrendingDown className="h-4 w-4" />
                 Beban
               </div>
@@ -95,30 +95,30 @@ export default function IncomeStatementPage() {
                   report.expenses.map((row) => (
                     <div key={row.account.id} className="flex justify-between gap-4">
                       <dt className="text-ink-2">
-                        <span className="mr-1.5 font-mono text-[0.7rem] text-muted">{row.account.code}</span>
+                        <span className="mr-1.5 tabular-nums text-xs text-muted">{row.account.code}</span>
                         {row.account.name}
                       </dt>
-                      <dd className="font-mono text-xs font-semibold text-ink tabular-nums">{formatIDR(row.amount)}</dd>
+                      <dd className="tabular-nums text-xs font-medium text-ink">{formatIDR(row.amount)}</dd>
                     </div>
                   ))
                 )}
               </dl>
-              <div className="mt-3 flex justify-between gap-4 border-t border-line pt-2.5 text-sm font-bold text-ink">
+              <div className="mt-3 flex justify-between gap-4 border-t border-line pt-2.5 text-sm font-medium text-ink">
                 <span>Total beban</span>
-                <span className="font-mono text-xs tabular-nums">{formatIDR(report.totalExpense)}</span>
+                <span className="tabular-nums text-xs">{formatIDR(report.totalExpense)}</span>
               </div>
             </section>
 
-            <div className="mt-7 flex items-center justify-between gap-4 rounded-2xl bg-ink px-4 py-4 text-white sm:px-5">
+            <div className="mt-7 flex items-center justify-between gap-4 rounded-xl bg-ink px-4 py-4 text-white sm:px-5">
               <div>
-                <p className="text-[0.68rem] font-bold tracking-wider text-sky-200 uppercase">
+                <p className="text-xs font-medium text-white/60">
                   {report.netIncome >= 0 ? "Laba bersih" : "Rugi bersih"}
                 </p>
-                <p className="mt-1 font-display text-2xl leading-none font-semibold sm:text-[1.7rem]">
+                <p className="mt-1 font-display text-2xl leading-none font-medium sm:text-[1.7rem]">
                   {formatIDR(report.netIncome)}
                 </p>
               </div>
-              <span className={`rounded-full px-3 py-1 text-xs font-bold ${report.netIncome >= 0 ? "bg-emerald-400/20 text-emerald-200" : "bg-rose-400/20 text-rose-200"}`}>
+              <span className={`rounded-full px-3 py-1 text-xs font-medium ${report.netIncome >= 0 ? "bg-white/10 text-white" : "bg-danger text-white"}`}>
                 Margin {margin}%
               </span>
             </div>
@@ -127,16 +127,16 @@ export default function IncomeStatementPage() {
 
         <div className="space-y-4 lg:col-span-4">
           <Card className="p-5">
-            <p className="text-sm font-bold text-ink">Cara membaca</p>
+            <p className="text-sm font-medium text-ink">Cara membaca</p>
             <ul className="mt-3 space-y-2.5 text-xs leading-relaxed text-muted">
               <li>• Pendapatan diakui saat booking ditandai <strong className="text-ink-2">Selesai</strong>, bukan saat DP diterima.</li>
               <li>• DP dan pelunasan sebelum layanan selesai tercatat sebagai uang muka pelanggan (liabilitas), belum pendapatan.</li>
-              <li>• Beban dicatat dari menu Beban Operasional atau jurnal manual.</li>
+              <li>• Beban dicatat dari menu Beban operasional atau jurnal manual.</li>
               <li>• Jurnal balik mengurangi pendapatan/beban pada tanggal jurnal balik dibuat.</li>
             </ul>
           </Card>
           {isPeriodClosed(range.from.slice(0, 7), snapshot.closedPeriods) ? (
-            <Card className="border-sun/70 bg-sun-soft/40 p-4 text-xs leading-relaxed text-[#7c4a03]">
+            <Card className="border-ochre/25 bg-ochre-soft p-4 text-xs leading-relaxed text-ochre">
               Periode {range.from.slice(0, 7)} sudah ditutup. Angka pada laporan ini bersifat final untuk periode
               tersebut.
             </Card>

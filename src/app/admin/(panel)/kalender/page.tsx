@@ -8,7 +8,7 @@ import timeGridPlugin from "@fullcalendar/timegrid";
 import listPlugin from "@fullcalendar/list";
 import interactionPlugin from "@fullcalendar/interaction";
 import type { DateSelectArg, EventClickArg, EventInput } from "@fullcalendar/core";
-import { CalendarDays, Clock, RefreshCw, Sparkles } from "lucide-react";
+import { BellRing, CalendarDays, ChevronLeft, ChevronRight, Clock, RefreshCw } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminShell";
 import { BookingStatusBadge } from "@/components/admin/StatusBadges";
 import { HintBanner } from "@/components/admin/AdminKit";
@@ -19,13 +19,13 @@ import { addMinutes, formatDateID, formatTimeRange, minutesFromTime, timeFromMin
 import type { Booking, GoogleBusyEvent, TimeBlock, WeeklyHour } from "@/lib/types";
 
 const STATUS_COLOR: Record<string, string> = {
-  pending_payment: "#f59e0b",
-  awaiting_verification: "#0ea5e9",
-  confirmed: "#10b981",
-  completed: "#0b1b3f",
-  cancelled: "#94a3b8",
-  expired: "#94a3b8",
-  rejected: "#fb7185",
+  pending_payment: "#8a5a12",
+  awaiting_verification: "#a3213e",
+  confirmed: "#2f5c46",
+  completed: "#17141a",
+  cancelled: "#9a929f",
+  expired: "#9a929f",
+  rejected: "#a12a23",
 };
 
 /** Converts an instant to a floating WITA wall-clock string for FullCalendar. */
@@ -80,8 +80,8 @@ export default function AdminCalendarPage() {
         title: `${booking.customerName} · ${booking.serviceName}`,
         start: start.start,
         end: start.end,
-        backgroundColor: STATUS_COLOR[booking.status] ?? "#0ea5e9",
-        textColor: booking.status === "pending_payment" ? "#0b1b3f" : "#ffffff",
+        backgroundColor: STATUS_COLOR[booking.status] ?? "#a3213e",
+        textColor: "#ffffff",
         extendedProps: { kind: "booking", bookingId: booking.id, code: booking.code },
       });
     }
@@ -91,7 +91,7 @@ export default function AdminCalendarPage() {
         title: `Blokir: ${block.reason || "Jadwal pribadi"}`,
         start: fcWall(block.startAt),
         end: fcWall(block.endAt),
-        backgroundColor: "#64748b",
+        backgroundColor: "#3c3542",
         textColor: "#ffffff",
         extendedProps: { kind: "block" },
       });
@@ -102,9 +102,9 @@ export default function AdminCalendarPage() {
         title: `Google: ${event.title || "Sibuk"}`,
         start: fcWall(event.startAt),
         end: fcWall(event.endAt),
-        backgroundColor: "#f1f5f9",
-        textColor: "#475569",
-        borderColor: "#cbd5e1",
+        backgroundColor: "#faf8f5",
+        textColor: "#6f6876",
+        borderColor: "#e8e2dc",
         classNames: ["fc-google-busy"],
         extendedProps: { kind: "google" },
       });
@@ -217,14 +217,14 @@ export default function AdminCalendarPage() {
         </HintBanner>
       ) : null}
 
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-semibold text-ink-2">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-ink-2">
         <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: STATUS_COLOR.pending_payment }} /> Menunggu pembayaran</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: STATUS_COLOR.awaiting_verification }} /> Menunggu verifikasi</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: STATUS_COLOR.confirmed }} /> Terkonfirmasi</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: STATUS_COLOR.completed }} /> Selesai</span>
-        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-slate-500" /> Blokir manual</span>
-        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border border-slate-300 bg-slate-100" /> Sibuk Google Calendar</span>
-        <span className="inline-flex items-center gap-1.5 text-muted"><span className="h-2.5 w-2.5 rounded-sm bg-sky-50 ring-1 ring-sky-200" /> Di luar jam operasional</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-muted" /> Blokir manual</span>
+        <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border border-line-strong bg-paper" /> Sibuk Google Calendar</span>
+        <span className="inline-flex items-center gap-1.5 text-muted"><span className="h-2.5 w-2.5 rounded-sm border border-line-strong bg-blush/40" /> Di luar jam operasional</span>
       </div>
 
       <div className="grid gap-5 xl:grid-cols-12">
@@ -354,19 +354,19 @@ function DayPanel({
               <CalendarDays className="h-3.5 w-3.5" />
               Jadwal tanggal
             </p>
-            <p className="mt-1 font-display text-xl leading-tight font-semibold text-ink">
+            <p className="mt-1 font-display text-xl leading-tight font-medium text-ink">
               {formatDateID(date, { weekday: "long", day: "numeric", month: "long" })}
             </p>
           </div>
           <div className="flex gap-1.5">
             <Button size="sm" variant="outline" onClick={() => shiftDate(-1)} aria-label="Hari sebelumnya">
-              ‹
+              <ChevronLeft className="h-4 w-4" />
             </Button>
             <Button size="sm" variant="outline" onClick={() => onSelectDate(todayDateKey())}>
               Hari ini
             </Button>
             <Button size="sm" variant="outline" onClick={() => shiftDate(1)} aria-label="Hari berikutnya">
-              ›
+              <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
         </div>
@@ -384,7 +384,7 @@ function DayPanel({
         </div>
 
         <div className="mt-4">
-          <p className="text-[0.68rem] font-bold tracking-wider text-muted uppercase">Jam kosong</p>
+          <p className="text-xs font-medium text-muted">Jam kosong</p>
           {!schedule || !schedule.isOpen ? (
             <p className="mt-1.5 text-xs text-muted">Tutup pada hari ini.</p>
           ) : freeWindows.length === 0 ? (
@@ -392,13 +392,13 @@ function DayPanel({
           ) : (
             <div className="mt-2 flex flex-wrap gap-1.5">
               {freeWindows.map((w) => (
-                <span key={`${w.start}-${w.end}`} className="rounded-full bg-emerald-50 px-2.5 py-1 text-[0.72rem] font-bold text-emerald-700">
+                <span key={`${w.start}-${w.end}`} className="rounded-md bg-moss-soft px-2.5 py-1 text-xs font-medium text-moss">
                   {w.start}–{w.end}
                 </span>
               ))}
             </div>
           )}
-          <p className="mt-2 text-[0.68rem] leading-relaxed text-muted">
+          <p className="mt-2 text-xs leading-relaxed text-muted">
             Jam kosong dihitung dari jam operasional dikurangi booking aktif (termasuk jeda bersih), blokir manual, dan
             jadwal sibuk Google Calendar. Saat klien booking, ketersediaan dihitung per durasi layanan.
           </p>
@@ -407,7 +407,7 @@ function DayPanel({
 
       <Card className="overflow-hidden">
         <div className="border-b border-line/70 px-4 py-3">
-          <p className="text-sm font-bold text-ink">Terisi ({dayBookings.length + dayBlocks.length + dayGoogle.length})</p>
+          <p className="text-sm font-medium text-ink">Terisi ({dayBookings.length + dayBlocks.length + dayGoogle.length})</p>
         </div>
         {dayBookings.length + dayBlocks.length + dayGoogle.length === 0 ? (
           <p className="px-4 py-6 text-center text-xs text-muted">Belum ada jadwal terisi di tanggal ini.</p>
@@ -421,11 +421,11 @@ function DayPanel({
             ))}
             {dayGoogle.map((event, index) => (
               <li key={`g-${index}`} className="flex items-center gap-2.5 px-4 py-2.5 text-xs">
-                <span className="h-2 w-2 shrink-0 rounded-full bg-slate-400" />
-                <span className="w-[6.6rem] shrink-0 font-mono text-[0.7rem] font-semibold text-muted">
+                <span className="h-2 w-2 shrink-0 rounded-full bg-line-strong" />
+                <span className="w-[6.6rem] shrink-0 tabular-nums text-xs font-medium text-muted">
                   {toTimeKey(event.startAt)}–{toTimeKey(event.endAt)}
                 </span>
-                <span className="min-w-0 flex-1 truncate font-semibold text-ink-2">Google: {event.title || "Sibuk"}</span>
+                <span className="min-w-0 flex-1 truncate font-medium text-ink-2">Google: {event.title || "Sibuk"}</span>
               </li>
             ))}
           </ul>
@@ -434,8 +434,8 @@ function DayPanel({
 
       {dayBookings.some((b) => b.status === "confirmed") ? (
         <HintBanner tone="sky">
-          <span className="inline-flex items-center gap-1.5 font-bold">
-            <Sparkles className="h-3.5 w-3.5" />
+          <span className="inline-flex items-center gap-1.5 font-medium">
+            <BellRing className="h-3.5 w-3.5" />
             Pengingat
           </span>{" "}
           Booking terkonfirmasi yang sudah disinkronkan akan memunculkan pengingat popup di Google Calendar HP owner: 1
@@ -453,14 +453,14 @@ function BookingLine({ booking }: { booking: Booking }) {
       <button
         type="button"
         onClick={() => router.push(`/admin/booking?q=${encodeURIComponent(booking.id)}`)}
-        className="flex w-full items-start gap-2.5 px-4 py-3 text-left transition hover:bg-ice"
+        className="flex w-full items-start gap-2.5 px-4 py-3 text-left transition hover:bg-paper"
       >
-        <span className="mt-1 h-2 w-2 shrink-0 rounded-full" style={{ background: STATUS_COLOR[booking.status] ?? "#0ea5e9" }} />
+        <span className="mt-1 h-2 w-2 shrink-0 rounded-full" style={{ background: STATUS_COLOR[booking.status] ?? "#a3213e" }} />
         <span className="min-w-0 flex-1">
-          <span className="block text-xs font-bold text-ink">
+          <span className="block text-xs font-medium text-ink">
             {toTimeKey(booking.startAt)}–{toTimeKey(booking.endAt)} · {booking.customerName}
           </span>
-          <span className="mt-0.5 block truncate text-[0.72rem] text-muted">{booking.serviceName}</span>
+          <span className="mt-0.5 block truncate text-xs text-muted">{booking.serviceName}</span>
           <span className="mt-1 block">
             <BookingStatusBadge status={booking.status} />
           </span>
@@ -473,12 +473,12 @@ function BookingLine({ booking }: { booking: Booking }) {
 function BlockLine({ block }: { block: TimeBlock }) {
   return (
     <li className="flex items-start gap-2.5 px-4 py-2.5 text-xs">
-      <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-slate-500" />
+      <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-muted" />
       <span className="min-w-0 flex-1">
-        <span className="block font-bold text-ink">
+        <span className="block font-medium text-ink">
           {toTimeKey(block.startAt)}–{toTimeKey(block.endAt)} · Blokir
         </span>
-        <span className="mt-0.5 block truncate text-[0.72rem] text-muted">{block.reason || "Jadwal pribadi"}</span>
+        <span className="mt-0.5 block truncate text-xs text-muted">{block.reason || "Jadwal pribadi"}</span>
       </span>
     </li>
   );

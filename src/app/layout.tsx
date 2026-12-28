@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import "@fontsource-variable/plus-jakarta-sans";
-import "@fontsource-variable/fraunces";
-import "@fontsource-variable/fraunces/wght-italic.css";
+import "@fontsource-variable/bodoni-moda";
+import "@fontsource-variable/instrument-sans";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
@@ -51,7 +50,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#0B1B3F",
+  themeColor: "#17141a",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

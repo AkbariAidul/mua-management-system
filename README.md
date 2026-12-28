@@ -54,7 +54,8 @@ Ikuti [docs/SETUP.md](docs/SETUP.md): buat project Supabase (Singapore), jalanka
 
 - [docs/SETUP.md](docs/SETUP.md) — setup Supabase, Edge Functions, Google Calendar, Turnstile, Cloudflare Pages, operasional.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — arsitektur, alur data, aturan akuntansi, batasan.
-- [docs/ASSETS.md](docs/ASSETS.md) — sumber dan lisensi foto stok Pexels, font, dan aset demo.
+- [docs/ASSETS.md](docs/ASSETS.md) - sumber dan lisensi foto stok Pexels, font, dan aset demo.
+- [DESIGN.md](DESIGN.md) - sistem desain (warna, tipografi, aturan komponen).
 
 ## Lisensi
 

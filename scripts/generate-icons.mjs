@@ -10,18 +10,12 @@ const imagesDir = path.join(publicDir, "images");
 await fs.mkdir(iconsDir, { recursive: true });
 await fs.mkdir(imagesDir, { recursive: true });
 
+// Monogram in ink on berry, matching DESIGN.md tokens.
 const iconSvg = (size, rounded = true) => `
 <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#1D4ED8"/>
-      <stop offset="1" stop-color="#38BDF8"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="${rounded ? 120 : 0}" fill="url(#bg)"/>
-  <circle cx="392" cy="120" r="74" fill="#FDE68A" opacity="0.95"/>
-  <text x="256" y="330" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="700" font-size="260" fill="#ffffff">A</text>
-  <path d="M356 356l10 25 25 10-25 10-10 25-10-25-25-10 25-10z" fill="#ffffff"/>
+  <rect width="512" height="512" rx="${rounded ? 112 : 0}" fill="#a3213e"/>
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#faf8f5" stroke-opacity="0.3" stroke-width="2"/>
+  <text x="256" y="336" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="500" font-size="256" fill="#faf8f5">A</text>
 </svg>`;
 
 const svgBuf = Buffer.from(iconSvg(512));
@@ -37,7 +31,7 @@ for (const [file, size, rounded] of [
 await sharp(svgBuf).resize(64, 64).png().toFile(path.join(publicDir, "favicon.png"));
 await fs.writeFile(path.join(publicDir, "icon.svg"), iconSvg(512));
 
-// OG image: hero photo + dark gradient overlay + brand text.
+// OG image: hero photo + ink gradient overlay + brand text.
 const hero = path.join(publicDir, "images", "stock", "hero-1440.webp");
 try {
   await fs.access(hero);
@@ -46,16 +40,16 @@ try {
   <svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="g" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="#0B1B3F" stop-opacity="0.94"/>
-        <stop offset="0.62" stop-color="#0B1B3F" stop-opacity="0.68"/>
-        <stop offset="1" stop-color="#0B1B3F" stop-opacity="0.05"/>
+        <stop offset="0" stop-color="#17141a" stop-opacity="0.94"/>
+        <stop offset="0.62" stop-color="#17141a" stop-opacity="0.72"/>
+        <stop offset="1" stop-color="#17141a" stop-opacity="0.08"/>
       </linearGradient>
     </defs>
     <rect width="1200" height="630" fill="url(#g)"/>
-    <text x="72" y="270" font-family="Georgia, serif" font-size="82" font-weight="700" fill="#ffffff">Aliyya MakeUp</text>
-    <text x="76" y="332" font-family="Arial, sans-serif" font-size="30" fill="#BAE6FD">Riasan yang bikin kamu percaya diri</text>
-    <rect x="76" y="376" width="324" height="64" rx="32" fill="#38BDF8"/>
-    <text x="238" y="417" text-anchor="middle" font-family="Arial, sans-serif" font-size="25" font-weight="700" fill="#0B1B3F">Booking Online</text>
+    <text x="72" y="270" font-family="Georgia, serif" font-size="82" font-weight="500" fill="#faf8f5">Aliyya MakeUp</text>
+    <text x="76" y="332" font-family="Arial, sans-serif" font-size="28" fill="#e9cdd3">Riasan yang bikin kamu percaya diri</text>
+    <rect x="76" y="376" width="272" height="60" rx="8" fill="#a3213e"/>
+    <text x="212" y="414" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="600" fill="#faf8f5">Booking online</text>
   </svg>`);
   await sharp(base)
     .composite([{ input: overlay }])

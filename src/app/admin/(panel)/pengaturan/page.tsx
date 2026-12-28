@@ -193,8 +193,8 @@ export default function AdminSettingsPage() {
         }
       />
 
-      <div className="rounded-3xl border border-line/80 bg-white p-1.5 shadow-[var(--shadow-card)]">
-        <nav className="no-scrollbar flex gap-1 overflow-x-auto">
+      <div>
+        <nav className="no-scrollbar flex gap-5 overflow-x-auto border-b border-line">
           {[
             { href: "#profil", label: "Profil & kontak" },
             { href: "#jam", label: "Jam operasional" },
@@ -206,7 +206,7 @@ export default function AdminSettingsPage() {
             <a
               key={item.href}
               href={item.href}
-              className="shrink-0 rounded-full px-3.5 py-2 text-xs font-bold text-ink-2 transition hover:bg-sky-soft hover:text-ink"
+              className="-mb-px shrink-0 border-b-2 border-transparent pb-2 text-xs font-medium whitespace-nowrap text-muted transition-colors hover:border-ink hover:text-ink"
             >
               {item.label}
             </a>
@@ -217,11 +217,11 @@ export default function AdminSettingsPage() {
       {/* Profil & kontak */}
       <Card id="profil" className="scroll-mt-24 p-5 sm:p-6">
         <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-sky-soft text-sky-deep">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-paper text-berry">
             <UserRound className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="text-base font-bold text-ink">Profil & kontak</h2>
+            <h2 className="text-base font-medium text-ink">Profil & kontak</h2>
             <p className="mt-0.5 text-xs text-muted">Tampil di halaman publik, footer, WhatsApp, dan invoice.</p>
           </div>
         </div>
@@ -270,11 +270,11 @@ export default function AdminSettingsPage() {
       {/* Jam operasional */}
       <Card id="jam" className="scroll-mt-24 p-5 sm:p-6">
         <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-sun-soft text-[#b45309]">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ochre-soft text-ochre">
             <Clock className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="text-base font-bold text-ink">Jam operasional</h2>
+            <h2 className="text-base font-medium text-ink">Jam operasional</h2>
             <p className="mt-0.5 text-xs text-muted">Waktu Indonesia Tengah (WITA, UTC+8). Slot booking hanya dibuat di dalam jam buka.</p>
           </div>
         </div>
@@ -283,15 +283,15 @@ export default function AdminSettingsPage() {
           {[1, 2, 3, 4, 5, 6, 0].map((weekday) => {
             const day = hours.find((h) => h.weekday === weekday) ?? { weekday, isOpen: false, openTime: "09:00", closeTime: "18:00" };
             return (
-              <div key={weekday} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-ice/40 px-3.5 py-3">
+              <div key={weekday} className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-paper px-3.5 py-3">
                 <label className="flex w-28 cursor-pointer items-center gap-2.5">
                   <input
                     type="checkbox"
                     checked={day.isOpen}
                     onChange={(e) => updateHour(weekday, { isOpen: e.target.checked })}
-                    className="h-4 w-4 accent-sky-deep"
+                    className="h-4 w-4 accent-berry"
                   />
-                  <span className="text-sm font-bold text-ink">{DAY_NAMES[weekday]}</span>
+                  <span className="text-sm font-medium text-ink">{DAY_NAMES[weekday]}</span>
                 </label>
                 {day.isOpen ? (
                   <div className="flex items-center gap-2">
@@ -310,10 +310,10 @@ export default function AdminSettingsPage() {
                       className="h-9 w-[7.2rem] py-1.5 text-xs"
                       aria-label={`Jam tutup ${DAY_NAMES[weekday]}`}
                     />
-                    <span className="text-[0.7rem] text-muted">WITA</span>
+                    <span className="text-xs text-muted">WITA</span>
                   </div>
                 ) : (
-                  <span className="text-xs font-semibold text-muted">Tutup</span>
+                  <span className="text-xs font-medium text-muted">Tutup</span>
                 )}
               </div>
             );
@@ -324,11 +324,11 @@ export default function AdminSettingsPage() {
       {/* Pembayaran */}
       <Card id="pembayaran" className="scroll-mt-24 p-5 sm:p-6">
         <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-emerald-50 text-emerald-700">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-moss-soft text-moss">
             <CreditCard className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="text-base font-bold text-ink">Pembayaran manual</h2>
+            <h2 className="text-base font-medium text-ink">Pembayaran manual</h2>
             <p className="mt-0.5 text-xs text-muted">
               Tanpa payment gateway. Klien membayar penuh atau DP lalu mengunggah bukti bayar untuk diverifikasi.
             </p>
@@ -336,15 +336,15 @@ export default function AdminSettingsPage() {
         </div>
 
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-line bg-white p-3.5">
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-line bg-white p-3.5">
             <input
               type="checkbox"
               checked={form.dpEnabled}
               onChange={(e) => set("dpEnabled", e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-sky-deep"
+              className="mt-0.5 h-4 w-4 accent-berry"
             />
             <span>
-              <span className="block text-sm font-bold text-ink">Izinkan DP</span>
+              <span className="block text-sm font-medium text-ink">Izinkan DP</span>
               <span className="mt-0.5 block text-xs text-muted">Klien bisa memilih bayar sebagian di awal.</span>
             </span>
           </label>
@@ -372,16 +372,16 @@ export default function AdminSettingsPage() {
 
         <div className="mt-5">
           <p className="label">Gambar QRIS statis</p>
-          <div className="flex flex-col gap-4 rounded-2xl border border-line bg-ice/50 p-4 sm:flex-row">
+          <div className="flex flex-col gap-4 rounded-xl border border-line bg-paper p-4 sm:flex-row">
             {form.qrisImageUrl ? (
               /* eslint-disable-next-line @next/next/no-img-element */
               <img
                 src={form.qrisImageUrl}
                 alt="Pratinjau QRIS"
-                className="h-36 w-36 shrink-0 self-start rounded-2xl border border-line bg-white object-contain p-1.5"
+                className="h-36 w-36 shrink-0 self-start rounded-xl border border-line bg-white object-contain p-1.5"
               />
             ) : (
-              <div className="grid h-36 w-36 shrink-0 place-items-center self-start rounded-2xl border border-dashed border-line bg-white text-xs text-muted">
+              <div className="grid h-36 w-36 shrink-0 place-items-center self-start rounded-xl border border-dashed border-line bg-white text-xs text-muted">
                 Belum ada QRIS
               </div>
             )}
@@ -403,14 +403,14 @@ export default function AdminSettingsPage() {
                 />
                 <label
                   htmlFor="qris-file"
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-2 text-xs font-bold text-ink transition hover:border-sky"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-2 text-xs font-medium text-ink transition hover:border-berry"
                 >
-                  {qrisUploading ? <Upload className="h-3.5 w-3.5 animate-pulse" /> : <ImagePlus className="h-3.5 w-3.5 text-sky-deep" />}
+                  <ImagePlus className="h-3.5 w-3.5 text-berry" />
                   {qrisUploading ? "Mengunggah…" : "Unggah gambar QRIS (WebP)"}
                 </label>
-                <span className="text-[0.7rem] text-muted">Ganti gambar contoh dengan QRIS asli sebelum menerima pembayaran.</span>
+                <span className="text-xs text-muted">Ganti gambar contoh dengan QRIS asli sebelum menerima pembayaran.</span>
               </div>
-              <p className="text-[0.7rem] leading-relaxed text-muted">
+              <p className="text-xs leading-relaxed text-muted">
                 Gambar ini tampil di halaman status booking klien. Simpan pengaturan setelah mengunggah.
               </p>
             </div>
@@ -421,7 +421,7 @@ export default function AdminSettingsPage() {
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="label mb-0">Rekening bank tujuan transfer</p>
-              <p className="mt-0.5 text-[0.7rem] text-muted">
+              <p className="mt-0.5 text-xs text-muted">
                 Setiap rekening terhubung ke akun kas/bank di akuntansi agar jurnal pembayaran masuk ke akun yang benar.
               </p>
             </div>
@@ -431,13 +431,13 @@ export default function AdminSettingsPage() {
             </Button>
           </div>
           {form.bankAccounts.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-line bg-ice/40 px-4 py-6 text-center text-xs text-muted">
+            <div className="rounded-xl border border-dashed border-line bg-paper px-4 py-6 text-center text-xs text-muted">
               Belum ada rekening bank. Klien tetap bisa membayar lewat QRIS atau tunai.
             </div>
           ) : (
             <div className="space-y-2.5">
               {form.bankAccounts.map((bank, index) => (
-                <div key={bank.id} className="rounded-2xl border border-line bg-ice/40 p-3.5">
+                <div key={bank.id} className="rounded-xl border border-line bg-paper p-3.5">
                   <div className="grid gap-3 sm:grid-cols-12">
                     <div className="sm:col-span-3">
                       <Field label="Nama bank">
@@ -457,7 +457,7 @@ export default function AdminSettingsPage() {
                           onChange={(e) => updateBank(bank.id, { accountNumber: e.target.value.replace(/[^\d]/g, "") })}
                           placeholder="1234567890"
                           inputMode="numeric"
-                          className="h-10 font-mono text-sm"
+                          className="h-10 tabular-nums text-sm"
                         />
                       </Field>
                     </div>
@@ -491,12 +491,12 @@ export default function AdminSettingsPage() {
                   </div>
                   <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-4">
-                      <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold text-ink-2">
+                      <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-ink-2">
                         <input
                           type="checkbox"
                           checked={bank.isActive}
                           onChange={(e) => updateBank(bank.id, { isActive: e.target.checked })}
-                          className="h-3.5 w-3.5 accent-sky-deep"
+                          className="h-3.5 w-3.5 accent-berry"
                         />
                         Aktif ditampilkan ke klien
                       </label>
@@ -514,7 +514,7 @@ export default function AdminSettingsPage() {
                     <button
                       type="button"
                       onClick={() => removeBank(bank.id)}
-                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold text-rose-600 transition hover:bg-rose-50"
+                      className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-medium text-danger transition hover:bg-danger-soft"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       Hapus rekening
@@ -531,11 +531,11 @@ export default function AdminSettingsPage() {
       <Card id="blokir" className="scroll-mt-24 p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-slate-100 text-slate-600">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-paper text-muted">
               <CalendarCog className="h-5 w-5" />
             </span>
             <div>
-              <h2 className="text-base font-bold text-ink">Blokir jadwal</h2>
+              <h2 className="text-base font-medium text-ink">Blokir jadwal</h2>
               <p className="mt-0.5 text-xs text-muted">Tutup slot untuk jadwal pribadi, istirahat, atau acara lain di luar jam operasional.</p>
             </div>
           </div>
@@ -546,7 +546,7 @@ export default function AdminSettingsPage() {
         </div>
 
         {blocks.length === 0 ? (
-          <p className="mt-4 rounded-2xl border border-dashed border-line bg-ice/40 px-4 py-5 text-center text-xs text-muted">
+          <p className="mt-4 rounded-xl border border-dashed border-line bg-paper px-4 py-5 text-center text-xs text-muted">
             Belum ada blokir jadwal.
           </p>
         ) : (
@@ -554,7 +554,7 @@ export default function AdminSettingsPage() {
             {blocks.map((block) => (
               <li key={block.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-ink">{block.reason || "Jadwal pribadi"}</p>
+                  <p className="text-sm font-medium text-ink">{block.reason || "Jadwal pribadi"}</p>
                   <p className="mt-0.5 text-xs text-muted">
                     {formatDateID(toDateKey(block.startAt), { weekday: "long", day: "numeric", month: "long", year: "numeric" })} ·{" "}
                     {formatTimeRange(block.startAt, block.endAt)}
@@ -567,7 +567,7 @@ export default function AdminSettingsPage() {
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="h-8 px-2 text-rose-600 hover:bg-rose-50"
+                    className="h-8 px-2 text-danger hover:bg-danger-soft"
                     onClick={() => setDeletingBlock(block)}
                     aria-label="Hapus blokir"
                   >
@@ -583,11 +583,11 @@ export default function AdminSettingsPage() {
       {/* Google Calendar */}
       <Card id="google" className="scroll-mt-24 p-5 sm:p-6">
         <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-sky-soft text-sky-deep">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-paper text-berry">
             <Settings className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="text-base font-bold text-ink">Google Calendar</h2>
+            <h2 className="text-base font-medium text-ink">Google Calendar</h2>
             <p className="mt-0.5 text-xs text-muted">Satu arah: booking terkonfirmasi ditulis ke kalender owner, jadwal sibuk dibaca untuk cek bentrok.</p>
           </div>
         </div>
@@ -603,11 +603,11 @@ export default function AdminSettingsPage() {
               placeholder="owner@gmail.com"
             />
           </Field>
-          <div className="rounded-2xl border border-line bg-ice/50 p-3.5">
-            <p className="text-xs font-bold text-ink">Pengingat otomatis di HP owner</p>
-            <p className="mt-1 text-[0.72rem] leading-relaxed text-muted">
+          <div className="rounded-xl border border-line bg-paper p-3.5">
+            <p className="text-xs font-medium text-ink">Pengingat otomatis di HP owner</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted">
               Event yang dibuat berisi pengingat popup 1 hari dan 2 jam sebelum acara:{" "}
-              <span className="font-semibold text-ink-2">{form.reminderMinutes.map((m) => (m >= 60 ? `${Math.round(m / 60)} jam` : `${m} menit`)).join(", ") || "—"}</span>.
+              <span className="font-medium text-ink-2">{form.reminderMinutes.map((m) => (m >= 60 ? `${Math.round(m / 60)} jam` : `${m} menit`)).join(", ") || "—"}</span>.
               Aktifkan notifikasi Google Calendar di HP agar pengingat muncul.
             </p>
           </div>
@@ -615,7 +615,7 @@ export default function AdminSettingsPage() {
 
         <HintBanner tone="sky" className="mt-4">
           Koneksi Google Calendar membutuhkan service account yang dibuat owner di Google Cloud dan dibagikan akses ke
-          kalender. Langkah lengkap ada di <span className="font-mono">docs/SETUP.md</span>. Tanpa itu, sinkronisasi
+          kalender. Langkah lengkap ada di <span className="tabular-nums">docs/SETUP.md</span>. Tanpa itu, sinkronisasi
           kalender akan menampilkan pesan gagal di halaman booking/kalender.
         </HintBanner>
       </Card>
@@ -623,11 +623,11 @@ export default function AdminSettingsPage() {
       {/* Lain-lain */}
       <Card id="lain" className="scroll-mt-24 p-5 sm:p-6">
         <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-rose-50 text-rose-600">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-danger-soft text-danger">
             <RotateCcw className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="text-base font-bold text-ink">Data & status backend</h2>
+            <h2 className="text-base font-medium text-ink">Data & status backend</h2>
             <p className="mt-0.5 text-xs text-muted">
               {snapshot ? `${snapshot.bookings.length} booking · ${snapshot.journals.length} jurnal · ${snapshot.accounts.length} akun` : ""}
             </p>
@@ -635,23 +635,23 @@ export default function AdminSettingsPage() {
         </div>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-2xl border border-line bg-ice/50 p-4">
-            <p className="text-sm font-bold text-ink">Mode data: {backend.isDemo ? "Demo (browser)" : "Supabase (cloud)"}</p>
+          <div className="rounded-xl border border-line bg-paper p-4">
+            <p className="text-sm font-medium text-ink">Mode data: {backend.isDemo ? "Demo (browser)" : "Supabase (cloud)"}</p>
             <p className="mt-1 text-xs leading-relaxed text-muted">
               {backend.isDemo
                 ? "Semua data disimpan di localStorage browser ini saja. Cocok untuk mencoba alur tanpa akun Supabase. Data tidak pindah ke perangkat lain."
                 : "Data tersimpan di proyek Supabase dan tersinkron ke semua perangkat admin. Bukti bayar ada di bucket privat."}
             </p>
             {backend.isDemo ? (
-              <Button size="sm" variant="outline" className="mt-3 text-rose-600 hover:bg-rose-50" onClick={() => setResetOpen(true)}>
+              <Button size="sm" variant="outline" className="mt-3 text-danger hover:bg-danger-soft" onClick={() => setResetOpen(true)}>
                 <RotateCcw className="h-3.5 w-3.5" />
                 Reset data demo
               </Button>
             ) : null}
           </div>
-          <div className="rounded-2xl border border-line bg-ice/50 p-4">
-            <p className="inline-flex items-center gap-1.5 text-sm font-bold text-ink">
-              <Banknote className="h-4 w-4 text-sky-deep" />
+          <div className="rounded-xl border border-line bg-paper p-4">
+            <p className="inline-flex items-center gap-1.5 text-sm font-medium text-ink">
+              <Banknote className="h-4 w-4 text-berry" />
               Akuntansi
             </p>
             <p className="mt-1 text-xs leading-relaxed text-muted">
@@ -660,15 +660,15 @@ export default function AdminSettingsPage() {
             <p className="mt-2 text-xs text-ink-2">
               {cashAccounts.length} akun kas aktif · DP {form.dpEnabled ? `${form.dpPercent}%` : "tidak diaktifkan"} · hold {form.holdMinutes} menit
             </p>
-            <Link href="/admin/akuntansi" className="mt-2 inline-block text-xs font-bold text-sky-deep hover:underline">
-              Buka ringkasan akuntansi →
+            <Link href="/admin/akuntansi" className="mt-2 inline-block text-xs font-medium text-berry hover:underline">
+              Buka ringkasan akuntansi
             </Link>
           </div>
         </div>
       </Card>
 
       <div className="sticky bottom-20 z-10 flex justify-end md:bottom-4">
-        <Button variant="dark" onClick={saveAll} loading={busy === "saveAll"} className="shadow-lg">
+        <Button variant="dark" onClick={saveAll} loading={busy === "saveAll"}>
           <Save className="h-4 w-4" />
           Simpan semua pengaturan
         </Button>

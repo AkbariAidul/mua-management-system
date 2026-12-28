@@ -59,8 +59,8 @@ Setiap foto di atas dikonversi ke WebP dalam tiga lebar (`480`, `960`, `1440` px
 
 | Font | Penggunaan | Lisensi | Sumber |
 | --- | --- | --- | --- |
-| Plus Jakarta Sans (variable) | Teks isi dan antarmuka | SIL Open Font License 1.1 | `@fontsource-variable/plus-jakarta-sans` |
-| Fraunces (variable, termasuk italic) | Judul dan aksen miring | SIL Open Font License 1.1 | `@fontsource-variable/fraunces` |
+| Instrument Sans (variable) | Teks isi dan antarmuka | SIL Open Font License 1.1 | `@fontsource-variable/instrument-sans` |
+| Bodoni Moda (variable) | Judul dan angka tampilan | SIL Open Font License 1.1 | `@fontsource-variable/bodoni-moda` |
 
 Font di-host sendiri lewat paket Fontsource, tanpa permintaan ke server pihak ketiga.
 

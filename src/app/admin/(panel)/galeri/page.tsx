@@ -70,22 +70,22 @@ export default function AdminGalleryPage() {
               {categories.map((category) => {
                 const count = snapshot.galleryItems.filter((i) => i.categoryId === category.id).length;
                 return (
-                  <div key={category.id} className="flex items-center gap-1 rounded-2xl border border-line bg-white p-1.5 pl-3">
+                  <div key={category.id} className="flex items-center gap-1 rounded-xl border border-line bg-white p-1.5 pl-3">
                     <button
                       type="button"
                       onClick={() => setFilterCategory(filterCategory === category.id ? "all" : category.id)}
                       className="flex items-center gap-2 text-left"
                     >
-                      <span className={`text-sm font-bold ${filterCategory === category.id ? "text-sky-deep" : "text-ink"}`}>
+                      <span className={`text-sm font-medium ${filterCategory === category.id ? "text-berry" : "text-ink"}`}>
                         {category.name}
                       </span>
-                      <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[0.62rem] font-bold text-muted">{count}</span>
+                      <span className="rounded-full bg-paper px-1.5 py-0.5 text-xs font-medium text-muted">{count}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => setCategoryModal(category)}
                       aria-label={`Edit kategori ${category.name}`}
-                      className="grid h-7 w-7 place-items-center rounded-lg text-muted transition hover:bg-sky-soft hover:text-ink"
+                      className="grid h-7 w-7 place-items-center rounded-lg text-muted transition hover:bg-paper hover:text-ink"
                     >
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
@@ -93,7 +93,7 @@ export default function AdminGalleryPage() {
                       type="button"
                       onClick={() => setDeletingCategory(category)}
                       aria-label={`Hapus kategori ${category.name}`}
-                      className="grid h-7 w-7 place-items-center rounded-lg text-muted transition hover:bg-rose-50 hover:text-rose-600"
+                      className="grid h-7 w-7 place-items-center rounded-lg text-muted transition hover:bg-danger-soft hover:text-danger"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -105,7 +105,7 @@ export default function AdminGalleryPage() {
               <button
                 type="button"
                 onClick={() => setFilterCategory("all")}
-                className="mt-3 text-xs font-bold text-sky-deep hover:underline"
+                className="mt-3 text-xs font-medium text-berry hover:underline"
               >
                 Tampilkan semua kategori
               </button>
@@ -130,11 +130,11 @@ export default function AdminGalleryPage() {
                 const category = categories.find((c) => c.id === item.categoryId);
                 return (
                   <Card key={item.id} className="overflow-hidden">
-                    <div className="relative aspect-[4/5] bg-sky-soft">
+                    <div className="relative aspect-[4/5] bg-paper">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={item.thumbUrl || item.imageUrl} alt={item.altText} className="h-full w-full object-cover" />
                       <span className="absolute top-2 left-2">
-                        <Badge tone={item.isPublished ? "ink" : "neutral"} className="bg-white/90 text-ink backdrop-blur">
+                        <Badge tone={item.isPublished ? "ink" : "neutral"} className="bg-white text-ink">
                           {category?.name ?? "Tanpa kategori"}
                         </Badge>
                       </span>
@@ -145,8 +145,8 @@ export default function AdminGalleryPage() {
                       ) : null}
                     </div>
                     <div className="p-3">
-                      <p className="line-clamp-1 text-xs font-bold text-ink">{item.caption || item.altText}</p>
-                      <p className="mt-0.5 line-clamp-1 text-[0.68rem] text-muted">{item.altText}</p>
+                      <p className="line-clamp-1 text-xs font-medium text-ink">{item.caption || item.altText}</p>
+                      <p className="mt-0.5 line-clamp-1 text-xs text-muted">{item.altText}</p>
                       <div className="mt-2.5 flex gap-1.5">
                         <Button size="sm" variant="outline" className="h-8 flex-1 px-2 text-xs" onClick={() => setItemModal(item)}>
                           <Pencil className="h-3 w-3" />
@@ -155,7 +155,7 @@ export default function AdminGalleryPage() {
                         <Button
                           size="sm"
                           variant="ghost"
-                          className="h-8 w-8 px-0 text-rose-600 hover:bg-rose-50"
+                          className="h-8 w-8 px-0 text-danger hover:bg-danger-soft"
                           aria-label="Hapus foto"
                           onClick={() => setDeletingItem(item)}
                         >
@@ -484,7 +484,7 @@ function ItemModal({
 
         <div>
           <p className="label">Foto</p>
-          <div className="rounded-2xl border border-dashed border-line bg-ice/60 p-4">
+          <div className="rounded-xl border border-dashed border-line bg-paper p-4">
             <input
               ref={fileRef}
               id="gallery-item-file"
@@ -499,19 +499,19 @@ function ItemModal({
                 <img
                   src={thumbUrl || imageUrl}
                   alt="Pratinjau foto"
-                  className="h-40 w-32 shrink-0 rounded-2xl border border-line bg-white object-cover"
+                  className="h-40 w-32 shrink-0 rounded-xl border border-line bg-white object-cover"
                 />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-bold text-ink">Foto siap dipakai</p>
+                  <p className="text-sm font-medium text-ink">Foto siap dipakai</p>
                   <p className="mt-1 text-xs leading-relaxed text-muted">
                     {uploadInfo ?? "Kamu bisa mengganti foto dengan mengunggah file baru di bawah."}
                   </p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     <label
                       htmlFor="gallery-item-file"
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-2 text-xs font-bold text-ink transition hover:border-sky"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-2 text-xs font-medium text-ink transition hover:border-berry"
                     >
-                      {uploading ? <Upload className="h-3.5 w-3.5 animate-pulse" /> : <Upload className="h-3.5 w-3.5 text-sky-deep" />}
+                      <Upload className="h-3.5 w-3.5 text-berry" />
                       {uploading ? "Mengunggah…" : "Ganti foto"}
                     </label>
                   </div>
@@ -520,16 +520,16 @@ function ItemModal({
             ) : (
               <label
                 htmlFor="gallery-item-file"
-                className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl bg-white/70 px-4 py-10 text-center transition hover:bg-white"
+                className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg bg-white px-4 py-10 text-center transition-colors hover:bg-paper"
               >
-                {uploading ? <Upload className="h-6 w-6 animate-pulse text-sky-deep" /> : <ImagePlus className="h-6 w-6 text-sky-deep" />}
-                <span className="text-sm font-bold text-ink">{uploading ? "Mengompres & mengunggah…" : "Pilih foto dari perangkat"}</span>
-                <span className="text-xs text-muted">JPG / PNG / WebP · maks. 15 MB · otomatis jadi WebP</span>
+                <ImagePlus className="h-6 w-6 text-berry" />
+                <span className="text-sm font-medium text-ink">{uploading ? "Mengompres & mengunggah…" : "Pilih foto dari perangkat"}</span>
+                <span className="text-xs text-muted">JPG, PNG, atau WebP. Maksimal 15 MB, otomatis jadi WebP.</span>
               </label>
             )}
           </div>
           {!imageUrl ? (
-            <p className="mt-1.5 text-[0.7rem] text-muted">
+            <p className="mt-1.5 text-xs text-muted">
               Mode demo menyimpan gambar di localStorage browser (kuota terbatas). Di produksi, gambar masuk ke Supabase
               Storage.
             </p>
@@ -554,15 +554,15 @@ function ItemModal({
           />
         </Field>
 
-        <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-line bg-white p-3.5">
+        <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-line bg-white p-3.5">
           <input
             type="checkbox"
             checked={isPublished}
             onChange={(e) => setIsPublished(e.target.checked)}
-            className="mt-0.5 h-4 w-4 accent-sky-deep"
+            className="mt-0.5 h-4 w-4 accent-berry"
           />
           <span>
-            <span className="block text-sm font-bold text-ink">Tampilkan di galeri publik</span>
+            <span className="block text-sm font-medium text-ink">Tampilkan di galeri publik</span>
             <span className="mt-0.5 block text-xs text-muted">Hilangkan centang untuk menyimpan sebagai draf.</span>
           </span>
         </label>

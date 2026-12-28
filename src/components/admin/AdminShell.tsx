@@ -1,9 +1,9 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, ExternalLink, LogOut, Menu, Sparkles, X } from "lucide-react";
+import { ChevronDown, ExternalLink, LogOut, Menu, X } from "lucide-react";
 import { backend } from "@/lib/data";
 import { cn } from "@/lib/utils";
 import type { AdminSession, AdminSnapshot } from "@/lib/types";
@@ -41,17 +41,9 @@ function normalize(path: string): string {
 
 function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
-    <Link href="/admin" className="flex items-center gap-2.5">
-      <span className="relative grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-ink text-white">
-        <span className="font-display text-lg leading-none font-semibold">A</span>
-        <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-sun ring-2 ring-white" />
-      </span>
-      {!compact ? (
-        <span className="leading-none">
-          <span className="block font-display text-base font-semibold tracking-tight text-ink">Aliyya MakeUp</span>
-          <span className="mt-1 block text-[0.55rem] font-bold tracking-[0.2em] text-muted uppercase">Panel Admin</span>
-        </span>
-      ) : null}
+    <Link href="/admin" className="flex flex-col">
+      <span className="font-display text-lg leading-none font-medium tracking-tight text-ink">Aliyya MakeUp</span>
+      {!compact ? <span className="mt-1 text-xs text-muted">Panel admin</span> : null}
     </Link>
   );
 }
@@ -63,14 +55,19 @@ function SidebarLink({ item, pathname, badge }: { item: NavItem; pathname: strin
     <Link
       href={item.href}
       className={cn(
-        "group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[0.82rem] font-semibold transition",
-        active ? "bg-ink text-white shadow-[0_10px_20px_-14px_rgba(11,27,63,0.9)]" : "text-ink-2 hover:bg-sky-soft/70 hover:text-ink",
+        "group flex items-center gap-2.5 rounded-lg px-3 py-2 text-[0.82rem] font-medium transition-colors",
+        active ? "bg-ink text-white" : "text-ink-2 hover:bg-paper hover:text-ink",
       )}
     >
-      <Icon className={cn("h-4 w-4 shrink-0", active ? "text-sky" : "text-muted group-hover:text-sky-deep")} />
+      <Icon className={cn("h-4 w-4 shrink-0", active ? "text-white/70" : "text-muted group-hover:text-berry")} />
       <span className="truncate">{item.label}</span>
       {badge ? (
-        <span className={cn("ml-auto rounded-full px-1.5 py-0.5 text-[0.62rem] font-bold", active ? "bg-sun text-ink" : "bg-rose-100 text-rose-700")}>
+        <span
+          className={cn(
+            "ml-auto rounded-full px-1.5 py-0.5 text-xs font-medium tabular-nums",
+            active ? "bg-white/15 text-white" : "bg-danger-soft text-danger",
+          )}
+        >
           {badge}
         </span>
       ) : null}
@@ -81,7 +78,7 @@ function SidebarLink({ item, pathname, badge }: { item: NavItem; pathname: strin
 function SidebarSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <p className="mb-1.5 px-3 text-[0.6rem] font-bold tracking-[0.18em] text-muted/80 uppercase">{title}</p>
+      <p className="mb-1.5 px-3 text-xs font-medium text-muted">{title}</p>
       <div className="space-y-0.5">{children}</div>
     </div>
   );
@@ -187,13 +184,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <AdminContext.Provider value={ctxValue}>
-      <div className="min-h-dvh bg-[#f2f7fd]">
+      <div className="min-h-dvh bg-paper">
         {/* Desktop sidebar */}
-        <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-line/80 bg-white lg:flex">
-          <div className="flex h-16 items-center px-5">
+        <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-line bg-white lg:flex">
+          <div className="flex h-16 items-center border-b border-line px-5">
             <BrandMark />
           </div>
-          <nav className="no-scrollbar flex-1 space-y-5 overflow-y-auto px-3 pt-2 pb-4">
+          <nav className="no-scrollbar flex-1 space-y-5 overflow-y-auto px-3 py-4">
             <SidebarSection title="Utama">
               {PRIMARY_NAV.map((item) => (
                 <SidebarLink key={item.href} item={item} pathname={pathname} badge={item.href === "/admin/pembayaran" ? pendingVerification : undefined} />
@@ -212,20 +209,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 onClick={() => setAccountingOpen((v) => !v)}
                 aria-expanded={accountingOpen}
                 className={cn(
-                  "mb-1.5 flex w-full items-center justify-between rounded-xl px-3 py-2 text-left transition hover:bg-sky-soft/60",
-                  isActiveGroup(ACCOUNTING_NAV) && "bg-sky-soft/50",
+                  "mb-1.5 flex w-full items-center justify-between rounded-lg px-3 py-2 text-left transition-colors hover:bg-paper",
+                  isActiveGroup(ACCOUNTING_NAV) && "bg-paper",
                 )}
               >
-                <span className="flex items-center gap-2">
-                  <span className="grid h-6 w-6 place-items-center rounded-lg bg-sky text-ink">
-                    <Sparkles className="h-3.5 w-3.5" />
-                  </span>
-                  <span className="text-[0.72rem] font-bold tracking-[0.14em] text-ink uppercase">Akuntansi</span>
-                </span>
+                <span className="text-xs font-medium text-muted">Akuntansi</span>
                 <ChevronDown className={cn("h-4 w-4 text-muted transition-transform", accountingOpen && "rotate-180")} />
               </button>
               {accountingOpen ? (
-                <div className="space-y-0.5 border-l-2 border-line/70 pl-2">
+                <div className="space-y-0.5 border-l border-line pl-2">
                   {ACCOUNTING_NAV.map((item) => (
                     <SidebarLink key={item.href} item={item} pathname={pathname} />
                   ))}
@@ -240,15 +232,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </SidebarSection>
           </nav>
 
-          <div className="border-t border-line/80 p-3">
-            <div className="flex items-center gap-2.5 rounded-2xl bg-ice px-3 py-2.5">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-ink text-xs font-bold text-white">
+          <div className="border-t border-line p-3">
+            <div className="flex items-center gap-2.5 rounded-lg bg-paper px-3 py-2.5">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink text-xs font-medium text-white">
                 {(session.email[0] ?? "A").toUpperCase()}
               </span>
               <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-bold text-ink">{session.email}</p>
-                <p className="text-[0.65rem] font-semibold text-muted">
-                  {session.isDemo ? "Mode demo lokal" : "Owner / Admin"}
+                <p className="truncate text-xs font-medium text-ink">{session.email}</p>
+                <p className="mt-0.5 text-xs text-muted">
+                  {session.isDemo ? "Mode demo lokal" : "Owner atau admin"}
                 </p>
               </div>
               <button
@@ -256,7 +248,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 onClick={logout}
                 aria-label="Keluar"
                 title="Keluar"
-                className="grid h-8 w-8 place-items-center rounded-lg text-muted transition hover:bg-white hover:text-rose-600"
+                className="grid h-8 w-8 place-items-center rounded-md text-muted transition-colors hover:bg-white hover:text-danger"
               >
                 <LogOut className="h-4 w-4" />
               </button>
@@ -264,7 +256,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <Link
               href="/"
               target="_blank"
-              className="mt-2 flex items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold text-muted transition hover:bg-sky-soft/60 hover:text-ink"
+              className="mt-2 flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-muted transition-colors hover:bg-paper hover:text-ink"
             >
               <ExternalLink className="h-3.5 w-3.5" />
               Lihat situs publik
@@ -273,11 +265,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </aside>
 
         {/* Mobile top bar */}
-        <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line/70 bg-white/90 px-4 backdrop-blur-xl lg:hidden">
-          <BrandMark />
+        <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-white px-4 lg:hidden">
+          <BrandMark compact />
           <div className="flex items-center gap-2">
             {backend.isDemo ? (
-              <Badge tone="sun" className="text-[0.6rem]">
+              <Badge tone="neutral" className="text-xs">
                 Demo
               </Badge>
             ) : null}
@@ -285,9 +277,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Buka menu admin"
-              className="grid h-9 w-9 place-items-center rounded-xl border border-line bg-white text-ink"
+              className="grid h-9 w-9 place-items-center rounded-md border border-line-strong bg-white text-ink transition-colors hover:border-ink"
             >
-              <Menu className="h-4.5 w-4.5" />
+              <Menu className="h-4 w-4" />
             </button>
           </div>
         </header>
@@ -295,18 +287,18 @@ export function AdminShell({ children }: { children: ReactNode }) {
         {/* Mobile slide-over menu */}
         {mobileMenuOpen ? (
           <div className="fixed inset-0 z-[70] lg:hidden" role="dialog" aria-modal="true" aria-label="Menu admin">
-            <div className="absolute inset-0 bg-ink/45 backdrop-blur-sm" onClick={() => setMobileMenuOpen(false)} />
-            <div className="absolute inset-y-0 right-0 flex w-[84%] max-w-xs flex-col bg-white shadow-2xl">
-              <div className="flex h-16 items-center justify-between border-b border-line/70 px-4">
+            <div className="absolute inset-0 bg-ink/45" onClick={() => setMobileMenuOpen(false)} />
+            <div className="absolute inset-y-0 right-0 flex w-[84%] max-w-xs flex-col border-l border-line bg-white">
+              <div className="flex h-16 items-center justify-between border-b border-line px-4">
                 <div>
-                  <p className="text-sm font-bold text-ink">Menu Admin</p>
-                  <p className="mt-0.5 truncate text-[0.68rem] text-muted">{session.email}</p>
+                  <p className="font-display text-lg font-medium text-ink">Menu admin</p>
+                  <p className="mt-0.5 truncate text-xs text-muted">{session.email}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label="Tutup menu"
-                  className="grid h-9 w-9 place-items-center rounded-xl border border-line text-ink"
+                  className="grid h-9 w-9 place-items-center rounded-md border border-line text-ink"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -333,15 +325,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   ))}
                 </SidebarSection>
               </nav>
-              <div className="space-y-2 border-t border-line/70 p-4">
-                <Link href="/" target="_blank" className="flex items-center justify-center gap-1.5 rounded-xl border border-line px-3 py-2.5 text-xs font-bold text-ink">
+              <div className="space-y-2 border-t border-line p-4">
+                <Link href="/" target="_blank" className="flex items-center justify-center gap-1.5 rounded-md border border-line-strong px-3 py-2.5 text-xs font-medium text-ink transition-colors hover:border-ink">
                   <ExternalLink className="h-3.5 w-3.5" />
                   Lihat situs publik
                 </Link>
                 <button
                   type="button"
                   onClick={logout}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-rose-50 px-3 py-2.5 text-xs font-bold text-rose-700"
+                  className="flex w-full items-center justify-center gap-1.5 rounded-md bg-danger-soft px-3 py-2.5 text-xs font-medium text-danger transition-colors hover:bg-danger-soft"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   Keluar
@@ -357,15 +349,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
             {loading && !snapshot ? (
               <LoadingBlock label="Memuat data admin…" />
             ) : error && !snapshot ? (
-              <div className="rounded-3xl border border-rose-200 bg-rose-50 p-6 text-center">
-                <p className="font-bold text-rose-800">Data admin gagal dimuat</p>
-                <p className="mt-1 text-sm text-rose-700">{error}</p>
+              <div className="rounded-xl border border-danger/25 bg-danger-soft p-6 text-center">
+                <p className="font-medium text-danger">Data admin gagal dimuat</p>
+                <p className="mt-1 text-sm text-danger">{error}</p>
                 <button
                   type="button"
                   onClick={() => {
                     void reload().catch(() => undefined);
                   }}
-                  className="mt-4 rounded-xl bg-ink px-4 py-2 text-sm font-bold text-white"
+                  className="mt-4 rounded-md bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-ink-2"
                 >
                   Coba lagi
                 </button>
@@ -373,9 +365,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
             ) : (
               <>
                 {error ? (
-                  <div className="mb-4 flex items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-800">
+                  <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-ochre/25 bg-ochre-soft px-4 py-2.5 text-xs font-medium text-ochre">
                     <span>{error}</span>
-                    <button type="button" onClick={() => reload().catch(() => undefined)} className="font-bold underline">
+                    <button type="button" onClick={() => reload().catch(() => undefined)} className="font-medium underline">
                       Muat ulang
                     </button>
                   </div>
@@ -387,7 +379,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </div>
 
         {/* Mobile bottom tab bar */}
-        <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line/80 bg-white/95 backdrop-blur-xl lg:hidden">
+        <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white lg:hidden">
           <div className="mx-auto grid max-w-md grid-cols-5 px-2 pt-1.5 pb-1.5">
             {MOBILE_TABS.map((tab) => {
               const active = tab.href === "/admin/akuntansi"
@@ -399,12 +391,12 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   key={tab.href}
                   href={tab.href}
                   className={cn(
-                    "flex flex-col items-center gap-1 rounded-xl px-1 py-1.5 text-[0.62rem] font-bold transition",
+                    "flex flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-xs font-medium transition-colors",
                     active ? "text-ink" : "text-muted",
                   )}
                 >
-                  <span className={cn("grid h-7 w-10 place-items-center rounded-full transition", active ? "bg-sky-soft text-sky-deep" : "text-muted")}>
-                    <Icon className="h-4.5 w-4.5" />
+                  <span className={cn("grid h-7 w-10 place-items-center rounded-md transition-colors", active ? "bg-blush text-berry-deep" : "text-muted")}>
+                    <Icon className="h-4 w-4" />
                   </span>
                   {tab.label}
                 </Link>

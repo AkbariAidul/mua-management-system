@@ -14,7 +14,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
-import { CheckCircle2, AlertTriangle, Info, X, Loader2, Inbox } from "lucide-react";
+import { AlertTriangle, Check as CheckIcon, Info, X, Loader2, Inbox } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /* ---------------------------------- Button --------------------------------- */
@@ -23,21 +23,20 @@ type ButtonVariant = "primary" | "dark" | "secondary" | "ghost" | "danger" | "ou
 type ButtonSize = "sm" | "md" | "lg" | "icon";
 
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary:
-    "bg-sky text-ink shadow-[0_10px_24px_-12px_rgba(14,165,233,0.9)] hover:bg-sky-deep hover:text-white active:translate-y-px",
-  dark: "bg-ink text-white hover:bg-ink-2 active:translate-y-px shadow-[0_12px_26px_-14px_rgba(11,27,63,0.8)]",
-  secondary: "bg-sky-soft text-ink hover:bg-[#cdebfd]",
-  outline: "border border-line bg-white text-ink hover:border-sky hover:bg-ice",
-  ghost: "text-ink-2 hover:bg-sky-soft/70",
-  danger: "bg-rose text-white hover:bg-[#f43f5e]",
-  sun: "bg-sun text-ink hover:bg-[#fbbf24]",
+  primary: "bg-berry text-white hover:bg-berry-deep",
+  dark: "bg-ink text-white hover:bg-ink-2",
+  secondary: "bg-blush text-berry-deep hover:bg-blush-deep",
+  outline: "border border-line-strong bg-white text-ink hover:border-ink",
+  ghost: "text-ink-2 hover:bg-paper hover:text-ink",
+  danger: "bg-danger text-white hover:bg-[#871f1a]",
+  sun: "border border-ochre/25 bg-ochre-soft text-ochre hover:border-ochre",
 };
 
 const buttonSizes: Record<ButtonSize, string> = {
-  sm: "h-9 px-3.5 text-[0.8rem] rounded-xl gap-1.5",
-  md: "h-11 px-5 text-sm rounded-2xl gap-2",
-  lg: "h-13 px-6 text-[0.95rem] rounded-2xl gap-2.5",
-  icon: "h-10 w-10 rounded-xl justify-center",
+  sm: "h-9 rounded-md px-3.5 text-[0.8rem] gap-1.5",
+  md: "h-10 rounded-md px-4 text-sm gap-2",
+  lg: "h-12 rounded-md px-5 text-[0.95rem] gap-2",
+  icon: "h-10 w-10 justify-center rounded-md",
 };
 
 export function Button({
@@ -58,7 +57,7 @@ export function Button({
       {...props}
       disabled={disabled || loading}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center font-semibold transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-55",
+        "inline-flex shrink-0 items-center justify-center font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
         buttonVariants[variant],
         buttonSizes[size],
         className,
@@ -78,10 +77,7 @@ export function Card({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div
-      {...props}
-      className={cn("rounded-3xl border border-line/80 bg-white shadow-[var(--shadow-card)]", className)}
-    >
+    <div {...props} className={cn("rounded-xl border border-line bg-white", className)}>
       {children}
     </div>
   );
@@ -103,7 +99,7 @@ export function SectionTitle({
   return (
     <div className={cn("max-w-2xl", align === "center" && "mx-auto text-center", className)}>
       {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
-      <h2 className="mt-3 font-display text-3xl leading-[1.1] font-semibold tracking-tight text-ink sm:text-4xl">
+      <h2 className="mt-2.5 font-display text-3xl leading-[1.12] font-medium tracking-tight text-ink sm:text-4xl">
         {title}
       </h2>
       {description ? <p className="mt-4 text-[0.95rem] leading-relaxed text-muted">{description}</p> : null}
@@ -116,13 +112,13 @@ export function SectionTitle({
 type BadgeTone = "sky" | "sun" | "mint" | "rose" | "ink" | "neutral" | "violet";
 
 const badgeTones: Record<BadgeTone, string> = {
-  sky: "bg-sky-soft text-[#075985]",
-  sun: "bg-sun-soft text-[#92400e]",
-  mint: "bg-emerald-50 text-emerald-700",
-  rose: "bg-rose-50 text-rose-700",
+  sky: "bg-blush text-berry-deep",
+  sun: "bg-ochre-soft text-ochre",
+  mint: "bg-moss-soft text-moss",
+  rose: "bg-danger-soft text-danger",
   ink: "bg-ink text-white",
-  neutral: "bg-slate-100 text-slate-600",
-  violet: "bg-violet-50 text-violet-700",
+  neutral: "border border-line bg-paper text-muted",
+  violet: "bg-blush text-berry-deep",
 };
 
 export function Badge({
@@ -137,7 +133,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[0.7rem] font-bold whitespace-nowrap",
+        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap",
         badgeTones[tone],
         className,
       )}
@@ -167,7 +163,7 @@ export function Field({
       {label ? <span className="label">{label}</span> : null}
       {children}
       {hint && !error ? <span className="mt-1 block text-xs text-muted">{hint}</span> : null}
-      {error ? <span className="mt-1 block text-xs font-medium text-rose-600">{error}</span> : null}
+      {error ? <span className="mt-1 block text-xs font-medium text-danger">{error}</span> : null}
     </label>
   );
 }
@@ -227,7 +223,7 @@ export function Modal({
 
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-end justify-center bg-ink/45 p-0 backdrop-blur-sm sm:items-center sm:p-6"
+      className="fixed inset-0 z-[80] flex items-end justify-center bg-ink/50 p-0 sm:items-center sm:p-6"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onClose();
       }}
@@ -238,27 +234,27 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         className={cn(
-          "flex max-h-[92dvh] w-full animate-[fade-up_0.25s_ease-out] flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl",
+          "flex max-h-[92dvh] w-full animate-fade-up flex-col overflow-hidden rounded-t-xl border border-line bg-white sm:rounded-xl",
           widths[size],
         )}
       >
-        <div className="flex items-start justify-between gap-4 border-b border-line/70 px-5 py-4 sm:px-6">
+        <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
           <div>
-            <h3 className="text-base font-bold text-ink sm:text-lg">{title}</h3>
+            <h3 className="font-display text-lg font-medium text-ink sm:text-xl">{title}</h3>
             {description ? <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">{description}</p> : null}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-muted transition hover:bg-slate-100 hover:text-ink"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-paper hover:text-ink"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
         <div className="flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
         {footer ? (
-          <div className="flex flex-wrap justify-end gap-2 border-t border-line/70 bg-ice/60 px-5 py-4 sm:px-6">
+          <div className="flex flex-wrap justify-end gap-2 border-t border-line bg-paper px-5 py-4 sm:px-6">
             {footer}
           </div>
         ) : null}
@@ -270,7 +266,7 @@ export function Modal({
 /* ------------------------------- Loading/Empty ------------------------------ */
 
 export function Spinner({ className }: { className?: string }) {
-  return <Loader2 className={cn("h-5 w-5 animate-spin text-sky-deep", className)} aria-hidden />;
+  return <Loader2 className={cn("h-5 w-5 animate-spin text-berry", className)} aria-hidden />;
 }
 
 export function LoadingBlock({ label = "Memuat data…" }: { label?: string }) {
@@ -294,12 +290,12 @@ export function EmptyState({
   icon?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-3xl border border-dashed border-line bg-white/70 px-6 py-14 text-center">
-      <div className="grid h-12 w-12 place-items-center rounded-2xl bg-sky-soft text-sky-deep">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-line-strong bg-white px-6 py-14 text-center">
+      <div className="grid h-11 w-11 place-items-center rounded-lg bg-blush text-berry-deep">
         {icon ?? <Inbox className="h-5 w-5" />}
       </div>
       <div>
-        <p className="font-semibold text-ink">{title}</p>
+        <p className="font-medium text-ink">{title}</p>
         {description ? <p className="mx-auto mt-1 max-w-sm text-sm text-muted">{description}</p> : null}
       </div>
       {action}
@@ -349,21 +345,21 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           <div
             key={toast.id}
             className={cn(
-              "pointer-events-auto flex max-w-md animate-[fade-up_0.25s_ease-out] items-start gap-2.5 rounded-2xl px-4 py-3 text-sm font-medium shadow-[var(--shadow-soft)]",
+              "pointer-events-auto flex max-w-md animate-fade-up items-start gap-2.5 rounded-lg px-4 py-3 text-sm font-medium",
               toast.tone === "success" && "bg-ink text-white",
-              toast.tone === "error" && "bg-rose-600 text-white",
-              toast.tone === "info" && "bg-white text-ink ring-1 ring-line",
+              toast.tone === "error" && "bg-danger text-white",
+              toast.tone === "info" && "border border-line bg-white text-ink",
             )}
           >
-            {toast.tone === "success" ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-sky" /> : null}
+            {toast.tone === "success" ? <CheckIcon className="mt-0.5 h-4 w-4 shrink-0" /> : null}
             {toast.tone === "error" ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> : null}
-            {toast.tone === "info" ? <Info className="mt-0.5 h-4 w-4 shrink-0 text-sky-deep" /> : null}
+            {toast.tone === "info" ? <Info className="mt-0.5 h-4 w-4 shrink-0 text-berry" /> : null}
             <span className="leading-snug">{toast.message}</span>
             <button
               type="button"
               aria-label="Tutup notifikasi"
               onClick={() => dismiss(toast.id)}
-              className="ml-1 shrink-0 rounded-md p-0.5 opacity-70 hover:opacity-100"
+              className="ml-1 shrink-0 rounded p-0.5 opacity-70 hover:opacity-100"
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -420,7 +416,7 @@ export function CopyButton({ text, label = "Salin", className }: { text: string;
         }
       }}
       className={cn(
-        "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-semibold text-sky-deep transition hover:bg-sky-soft",
+        "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-berry-deep transition-colors hover:bg-blush",
         className,
       )}
     >
@@ -443,7 +439,7 @@ export function PageHeader({
   return (
     <div className={cn("flex flex-wrap items-end justify-between gap-3", className)}>
       <div>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-ink sm:text-[1.7rem]">{title}</h1>
+        <h1 className="font-display text-[1.65rem] leading-tight font-medium tracking-tight text-ink sm:text-3xl">{title}</h1>
         {description ? <p className="mt-1 text-sm text-muted">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}

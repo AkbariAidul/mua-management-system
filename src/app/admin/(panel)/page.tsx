@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowRight,
+  ChevronRight,
   BellRing,
   CalendarCheck,
   CalendarDays,
@@ -96,13 +96,13 @@ export default function AdminDashboardPage() {
       />
 
       {pendingProofs.length > 0 || awaitingWithoutProof.length > 0 ? (
-        <Card className="overflow-hidden border-sun/70">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-sun/50 bg-sun-soft/40 px-4 py-3 sm:px-5">
-            <p className="flex items-center gap-2 text-sm font-bold text-[#7c4a03]">
+        <Card className="overflow-hidden border-ochre/25">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ochre/25 bg-ochre-soft px-4 py-3 sm:px-5">
+            <p className="flex items-center gap-2 text-sm font-medium text-ochre">
               <BellRing className="h-4 w-4" />
               Perlu dicek ({pendingProofs.length + awaitingWithoutProof.length})
             </p>
-            <Link href="/admin/pembayaran" className="text-xs font-bold text-[#7c4a03] underline underline-offset-2">
+            <Link href="/admin/pembayaran" className="text-xs font-medium text-ochre underline underline-offset-2">
               Lihat semua pembayaran
             </Link>
           </div>
@@ -112,7 +112,7 @@ export default function AdminDashboardPage() {
               return (
                 <div key={payment.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-ink">
+                    <p className="text-sm font-medium text-ink">
                       {booking?.customerName ?? "Booking"} · {formatIDR(payment.amount)}
                       <span className="ml-2 text-xs font-medium text-muted">
                         {booking?.code} · {payment.kind === "dp" ? "DP" : payment.kind === "settlement" ? "Pelunasan" : "Lunas"}
@@ -124,7 +124,7 @@ export default function AdminDashboardPage() {
                   </div>
                   <Button size="sm" variant="primary" onClick={() => setReviewPaymentId(payment.id)}>
                     Cek bukti
-                    <ArrowRight className="h-3.5 w-3.5" />
+                    <ChevronRight className="h-3.5 w-3.5" />
                   </Button>
                 </div>
               );
@@ -132,7 +132,7 @@ export default function AdminDashboardPage() {
             {awaitingWithoutProof.slice(0, 2).map((booking) => (
               <div key={booking.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
                 <div className="min-w-0">
-                  <p className="text-sm font-bold text-ink">
+                  <p className="text-sm font-medium text-ink">
                     {booking.customerName} · menunggu verifikasi
                     <span className="ml-2 text-xs font-medium text-muted">{booking.code}</span>
                   </p>
@@ -193,7 +193,7 @@ export default function AdminDashboardPage() {
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         <Card className="lg:col-span-7">
           <div className="flex items-center justify-between gap-3 border-b border-line/70 px-4 py-3.5 sm:px-5">
-            <h2 className="text-sm font-bold text-ink">Jadwal terdekat</h2>
+            <h2 className="text-sm font-medium text-ink">Jadwal terdekat</h2>
             <SeeAllLink href="/admin/booking">Semua booking</SeeAllLink>
           </div>
           {upcoming.length === 0 ? (
@@ -217,14 +217,14 @@ export default function AdminDashboardPage() {
                 <li key={booking.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-bold text-ink">{booking.customerName}</p>
+                      <p className="text-sm font-medium text-ink">{booking.customerName}</p>
                       <BookingStatusBadge status={booking.status} />
                     </div>
                     <p className="mt-1 truncate text-xs text-muted">
                       {booking.serviceName} · {formatDateID(booking.startAt, { weekday: "short", day: "numeric", month: "short" })},{" "}
                       {formatTimeRange(booking.startAt, booking.endAt)}
                     </p>
-                    <p className="mt-0.5 text-[0.7rem] font-medium text-muted">
+                    <p className="mt-0.5 text-xs font-medium text-muted">
                       {booking.code} · dibayar {formatIDR(booking.amountPaid)} / {formatIDR(booking.totalAmount)}
                     </p>
                   </div>
@@ -237,7 +237,7 @@ export default function AdminDashboardPage() {
                         )}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="rounded-xl border border-line px-3 py-2 text-xs font-bold text-ink-2 transition hover:border-sky hover:bg-ice"
+                        className="rounded-xl border border-line px-3 py-2 text-xs font-medium text-ink-2 transition hover:border-berry hover:bg-paper"
                       >
                         WhatsApp
                       </a>
@@ -257,36 +257,36 @@ export default function AdminDashboardPage() {
         <div className="space-y-5 lg:col-span-5">
           <Card className="p-4 sm:p-5">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-sm font-bold text-ink">Keuangan bulan ini</h2>
+              <h2 className="text-sm font-medium text-ink">Keuangan bulan ini</h2>
               <SeeAllLink href="/admin/akuntansi">Ringkasan</SeeAllLink>
             </div>
             <dl className="mt-3 space-y-2.5 text-sm">
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Pendapatan jasa</dt>
-                <dd className="font-semibold text-ink">{formatIDR(income.totalRevenue)}</dd>
+                <dd className="font-medium text-ink">{formatIDR(income.totalRevenue)}</dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Beban operasional</dt>
-                <dd className="font-semibold text-ink">{formatIDR(income.totalExpense)}</dd>
+                <dd className="font-medium text-ink">{formatIDR(income.totalExpense)}</dd>
               </div>
               <div className="flex justify-between gap-3 border-t border-dashed border-line pt-2.5">
-                <dt className="font-bold text-ink">Laba bersih</dt>
-                <dd className={`font-display text-lg font-semibold ${income.netIncome >= 0 ? "text-emerald-700" : "text-rose-600"}`}>
+                <dt className="font-medium text-ink">Laba bersih</dt>
+                <dd className={`font-display text-lg font-medium ${income.netIncome >= 0 ? "text-moss" : "text-danger"}`}>
                   {formatIDR(income.netIncome)}
                 </dd>
               </div>
             </dl>
             <div className="mt-4 grid grid-cols-2 gap-2.5">
-              <div className="rounded-2xl bg-ice px-3 py-2.5">
-                <p className="text-[0.65rem] font-bold tracking-wider text-muted uppercase">Uang muka klien</p>
-                <p className="mt-1 text-sm font-bold text-ink">{formatIDR(deposit)}</p>
+              <div className="rounded-xl bg-paper px-3 py-2.5">
+                <p className="text-xs font-medium text-muted">Uang muka klien</p>
+                <p className="mt-1 text-sm font-medium text-ink">{formatIDR(deposit)}</p>
               </div>
-              <div className="rounded-2xl bg-ice px-3 py-2.5">
-                <p className="text-[0.65rem] font-bold tracking-wider text-muted uppercase">Piutang usaha</p>
-                <p className="mt-1 text-sm font-bold text-ink">{formatIDR(receivable)}</p>
+              <div className="rounded-xl bg-paper px-3 py-2.5">
+                <p className="text-xs font-medium text-muted">Piutang usaha</p>
+                <p className="mt-1 text-sm font-medium text-ink">{formatIDR(receivable)}</p>
               </div>
             </div>
-            <p className="mt-3 text-[0.7rem] leading-relaxed text-muted">
+            <p className="mt-3 text-xs leading-relaxed text-muted">
               Total aset {formatIDR(bs.totalAssets)} = liabilitas {formatIDR(bs.totalLiabilities)} + ekuitas {formatIDR(bs.totalEquity)}.
               {bs.balanced ? " Neraca seimbang." : " Neraca belum seimbang — cek jurnal."}
             </p>
@@ -299,7 +299,7 @@ export default function AdminDashboardPage() {
 
           <Card className="p-4 sm:p-5">
             <div className="flex items-center justify-between gap-3">
-              <h2 className="text-sm font-bold text-ink">Akses cepat</h2>
+              <h2 className="text-sm font-medium text-ink">Akses cepat</h2>
             </div>
             <div className="mt-3 grid grid-cols-2 gap-2">
               {[
@@ -311,9 +311,9 @@ export default function AdminDashboardPage() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="flex items-center gap-2 rounded-2xl border border-line bg-white px-3 py-2.5 text-xs font-bold text-ink-2 transition hover:border-sky hover:bg-sky-soft/40"
+                  className="flex items-center gap-2 rounded-xl border border-line bg-white px-3 py-2.5 text-xs font-medium text-ink-2 transition hover:border-berry hover:bg-blush/40"
                 >
-                  <item.icon className="h-4 w-4 text-sky-deep" />
+                  <item.icon className="h-4 w-4 text-berry" />
                   {item.label}
                 </Link>
               ))}
@@ -322,7 +322,7 @@ export default function AdminDashboardPage() {
         </div>
       </div>
 
-      <p className="text-center text-[0.7rem] text-muted">
+      <p className="text-center text-xs text-muted">
         Terakhir dimuat {formatDateTimeID(clock.toISOString())}
       </p>
 

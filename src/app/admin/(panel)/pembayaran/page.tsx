@@ -129,18 +129,18 @@ export default function AdminPaymentsPage() {
               <Card key={payment.id} className="p-4">
                 <div className="flex flex-wrap items-start gap-4">
                   {payment.proofUrl ? (
-                    <a href={payment.proofUrl} target="_blank" rel="noopener noreferrer" className="block h-16 w-16 shrink-0 overflow-hidden rounded-2xl border border-line bg-ice">
+                    <a href={payment.proofUrl} target="_blank" rel="noopener noreferrer" className="block h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-line bg-paper">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img src={payment.proofUrl} alt="Bukti pembayaran" className="h-full w-full object-cover" />
                     </a>
                   ) : (
-                    <span className="grid h-16 w-16 shrink-0 place-items-center rounded-2xl border border-dashed border-line bg-ice text-muted">
+                    <span className="grid h-16 w-16 shrink-0 place-items-center rounded-xl border border-dashed border-line bg-paper text-muted">
                       <ReceiptText className="h-5 w-5" />
                     </span>
                   )}
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-bold text-ink">{formatIDR(payment.amount)}</p>
+                      <p className="text-sm font-medium text-ink">{formatIDR(payment.amount)}</p>
                       <span className="text-xs font-medium text-muted">
                         {payment.kind === "dp" ? "DP" : payment.kind === "settlement" ? "Pelunasan" : "Lunas"} ·{" "}
                         {PAYMENT_METHOD_LABEL[payment.method]}
@@ -149,7 +149,7 @@ export default function AdminPaymentsPage() {
                     </div>
                     {booking ? (
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-                        <Link href={`/admin/booking?q=${encodeURIComponent(booking.code)}`} className="font-bold text-ink hover:text-sky-deep hover:underline">
+                        <Link href={`/admin/booking?q=${encodeURIComponent(booking.code)}`} className="font-medium text-ink hover:text-berry hover:underline">
                           {booking.code} · {booking.customerName}
                         </Link>
                         <BookingStatusBadge status={booking.status} />
@@ -164,7 +164,7 @@ export default function AdminPaymentsPage() {
                     </p>
                     {payment.proofNote ? <p className="mt-1 text-xs text-ink-2">Catatan klien: {payment.proofNote}</p> : null}
                     {payment.status === "rejected" && payment.rejectionReason ? (
-                      <p className="mt-1 text-xs text-rose-600">Alasan penolakan: {payment.rejectionReason}</p>
+                      <p className="mt-1 text-xs text-danger">Alasan penolakan: {payment.rejectionReason}</p>
                     ) : null}
                   </div>
                   {payment.status === "pending" ? (

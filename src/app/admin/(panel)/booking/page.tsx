@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import {
   CalendarClock,
   CalendarSync,
-  CheckCircle2,
+  Check as CheckIcon,
   Copy,
   ExternalLink,
   MessageCircle,
@@ -141,16 +141,16 @@ function BookingListPage() {
                 key={f.value}
                 type="button"
                 onClick={() => setStatusFilter(f.value)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-bold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
                   statusFilter === f.value
-                    ? "bg-ink text-white"
-                    : "border border-line bg-white text-ink-2 hover:border-sky"
+                    ? "border-ink bg-ink text-white"
+                    : "border-line bg-white text-ink-2 hover:border-berry"
                 }`}
               >
                 {f.label}
                 <span
-                  className={`rounded-full px-1.5 text-[0.62rem] ${
-                    statusFilter === f.value ? "bg-white/15 text-white" : "bg-slate-100 text-muted"
+                  className={`rounded-full px-1.5 text-xs ${
+                    statusFilter === f.value ? "bg-white/15 text-white" : "bg-paper text-muted"
                   }`}
                 >
                   {counts[f.value]}
@@ -232,19 +232,21 @@ function BookingRow({ booking, onOpen }: { booking: Booking; onOpen: () => void 
     <button
       type="button"
       onClick={onOpen}
-      className="group flex w-full flex-col gap-3 rounded-3xl border border-line/80 bg-white p-4 text-left shadow-[var(--shadow-card)] transition hover:border-sky hover:shadow-[var(--shadow-soft)] sm:flex-row sm:items-center sm:gap-4 sm:px-5"
+      className="group flex w-full flex-col gap-3 rounded-xl border border-line bg-white p-4 text-left transition-colors hover:border-berry sm:flex-row sm:items-center sm:gap-4 sm:px-5"
     >
       <div className="flex min-w-0 flex-1 items-start gap-3.5">
-        <span className="hidden h-12 w-12 shrink-0 flex-col items-center justify-center rounded-2xl bg-ice text-ink sm:flex">
-          <span className="font-display text-lg leading-none font-semibold">{toDateKey(booking.startAt).slice(8)}</span>
-          <span className="mt-0.5 text-[0.58rem] font-bold tracking-wider text-muted uppercase">
-            {formatDateID(booking.startAt, { month: "short" })}
+        <span className="hidden h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-paper text-ink sm:flex">
+          <span className="font-display text-lg leading-none font-medium">
+            {Number(toDateKey(booking.startAt).slice(8))}
+          </span>
+          <span className="mt-0.5 text-xs font-medium text-muted">
+            {formatDateID(booking.startAt, { day: undefined, month: "short", year: undefined })}
           </span>
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-bold text-ink">{booking.customerName}</span>
-            <span className="rounded-md bg-ice px-1.5 py-0.5 font-mono text-[0.65rem] font-semibold text-muted">
+            <span className="text-sm font-medium text-ink">{booking.customerName}</span>
+            <span className="rounded-md bg-paper px-1.5 py-0.5 tabular-nums text-xs font-medium text-muted">
               {booking.code}
             </span>
             <BookingStatusBadge status={booking.status} />
@@ -258,8 +260,8 @@ function BookingRow({ booking, onOpen }: { booking: Booking; onOpen: () => void 
       </div>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 sm:flex-col sm:items-end sm:justify-center">
         <div className="text-left sm:text-right">
-          <p className="text-sm font-bold text-ink">{formatIDR(booking.totalAmount)}</p>
-          <p className="text-[0.7rem] text-muted">
+          <p className="text-sm font-medium text-ink">{formatIDR(booking.totalAmount)}</p>
+          <p className="text-xs text-muted">
             Dibayar {formatIDR(booking.amountPaid)}
             {remaining > 0 ? ` · sisa ${formatIDR(remaining)}` : " · lunas"}
           </p>
@@ -346,7 +348,7 @@ function BookingDetailModal({
       title={
         <span className="flex flex-wrap items-center gap-2">
           {booking.customerName}
-          <span className="rounded-md bg-ice px-1.5 py-0.5 font-mono text-[0.68rem] font-semibold text-muted">{booking.code}</span>
+          <span className="rounded-md bg-paper px-1.5 py-0.5 tabular-nums text-xs font-medium text-muted">{booking.code}</span>
         </span>
       }
       description={`${booking.serviceName} · ${formatDateRangeLong(booking.startAt, booking.endAt)}`}
@@ -354,7 +356,7 @@ function BookingDetailModal({
       footer={
         <>
           {booking.status !== "completed" && booking.status !== "cancelled" && booking.status !== "expired" && booking.status !== "rejected" ? (
-            <Button variant="ghost" className="text-rose-600 hover:bg-rose-50" onClick={() => onCancel(booking.id)}>
+            <Button variant="ghost" className="text-danger hover:bg-danger-soft" onClick={() => onCancel(booking.id)}>
               <XCircle className="h-4 w-4" />
               Batalkan
             </Button>
@@ -367,7 +369,7 @@ function BookingDetailModal({
           ) : null}
           {booking.status === "confirmed" ? (
             <Button variant="dark" onClick={() => onComplete(booking.id)}>
-              <CheckCircle2 className="h-4 w-4" />
+              <CheckIcon className="h-4 w-4" />
               Tandai selesai
             </Button>
           ) : null}
@@ -393,17 +395,17 @@ function BookingDetailModal({
         </div>
 
         <div className="grid gap-3 sm:grid-cols-2">
-          <div className="rounded-2xl border border-line bg-ice/60 p-4">
+          <div className="rounded-xl border border-line bg-paper p-4">
             <p className="label flex items-center gap-1.5">
-              <UserRound className="h-4 w-4 text-sky-deep" />
+              <UserRound className="h-4 w-4 text-berry" />
               Klien
             </p>
-            <p className="text-sm font-bold text-ink">{booking.customerName}</p>
+            <p className="text-sm font-medium text-ink">{booking.customerName}</p>
             <p className="mt-0.5 text-sm text-ink-2">{booking.customerPhone}</p>
             <div className="mt-3 flex flex-wrap gap-2">
               <a href={waLink(booking.customerPhone, `Halo ${booking.customerName}, ini ${settings.brandName}.`)} target="_blank" rel="noopener noreferrer">
                 <Button size="sm" variant="outline">
-                  <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+                  <MessageCircle className="h-3.5 w-3.5 text-moss" />
                   Chat klien
                 </Button>
               </a>
@@ -417,40 +419,40 @@ function BookingDetailModal({
             </div>
           </div>
 
-          <div className="rounded-2xl border border-line bg-ice/60 p-4">
+          <div className="rounded-xl border border-line bg-paper p-4">
             <p className="label">Ringkasan tagihan</p>
             <dl className="space-y-1.5 text-sm">
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Total layanan</dt>
-                <dd className="font-semibold text-ink">{formatIDR(booking.totalAmount)}</dd>
+                <dd className="font-medium text-ink">{formatIDR(booking.totalAmount)}</dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Tagihan awal</dt>
-                <dd className="font-semibold text-ink">{formatIDR(booking.amountDue)}</dd>
+                <dd className="font-medium text-ink">{formatIDR(booking.amountDue)}</dd>
               </div>
               <div className="flex justify-between gap-3">
                 <dt className="text-muted">Sudah dibayar</dt>
-                <dd className="font-semibold text-emerald-700">{formatIDR(booking.amountPaid)}</dd>
+                <dd className="font-medium text-moss">{formatIDR(booking.amountPaid)}</dd>
               </div>
               <div className="flex justify-between gap-3 border-t border-dashed border-line pt-1.5">
-                <dt className="font-bold text-ink">Sisa</dt>
-                <dd className="font-bold text-ink">{formatIDR(remaining)}</dd>
+                <dt className="font-medium text-ink">Sisa</dt>
+                <dd className="font-medium text-ink">{formatIDR(remaining)}</dd>
               </div>
             </dl>
           </div>
         </div>
 
         <div className="grid gap-3 text-sm sm:grid-cols-2">
-          <div className="rounded-2xl border border-line bg-white p-4">
+          <div className="rounded-xl border border-line bg-white p-4">
             <p className="label">Jadwal</p>
-            <p className="font-semibold text-ink">{formatDateID(booking.startAt, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
+            <p className="font-medium text-ink">{formatDateID(booking.startAt, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
             <p className="mt-1 text-ink-2">
               {formatTimeRange(booking.startAt, booking.endAt)} ·{" "}
               {booking.serviceMode === "hourly" ? `${booking.hours ?? 1} jam` : "paket sesi"}
             </p>
             <p className="mt-1 text-xs text-muted">Jeda bersih {booking.bufferMinutes} menit setelah sesi.</p>
           </div>
-          <div className="rounded-2xl border border-line bg-white p-4">
+          <div className="rounded-xl border border-line bg-white p-4">
             <p className="label">Riwayat sistem</p>
             <p className="text-xs text-muted">Dibuat {formatDateTimeID(booking.createdAt)}</p>
             <p className="mt-0.5 text-xs text-muted">
@@ -460,8 +462,8 @@ function BookingDetailModal({
               <p className="mt-0.5 text-xs text-muted">Selesai {formatDateTimeID(booking.completedAt)}</p>
             ) : null}
             {booking.notes ? (
-              <p className="mt-2 rounded-xl bg-ice px-3 py-2 text-xs leading-relaxed text-ink-2">
-                <span className="font-bold text-ink">Catatan klien:</span> {booking.notes}
+              <p className="mt-2 rounded-xl bg-paper px-3 py-2 text-xs leading-relaxed text-ink-2">
+                <span className="font-medium text-ink">Catatan klien:</span> {booking.notes}
               </p>
             ) : null}
           </div>
@@ -469,11 +471,11 @@ function BookingDetailModal({
 
         <div>
           <p className="label flex items-center gap-1.5">
-            <ReceiptText className="h-4 w-4 text-sky-deep" />
+            <ReceiptText className="h-4 w-4 text-berry" />
             Pembayaran ({payments.length})
           </p>
           {payments.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-line bg-ice/60 px-4 py-5 text-center text-xs text-muted">
+            <p className="rounded-xl border border-dashed border-line bg-paper px-4 py-5 text-center text-xs text-muted">
               Belum ada pembayaran tercatat. Klien dapat mengunggah bukti lewat link status booking.
             </p>
           ) : (
@@ -485,10 +487,10 @@ function BookingDetailModal({
           )}
         </div>
 
-        <div className="rounded-2xl border border-line bg-white p-4">
+        <div className="rounded-xl border border-line bg-white p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="label mb-0 flex items-center gap-1.5">
-              <CalendarSync className="h-4 w-4 text-sky-deep" />
+              <CalendarSync className="h-4 w-4 text-berry" />
               Google Calendar
             </p>
             <Button
@@ -513,19 +515,19 @@ function BookingDetailModal({
                   : "Belum disinkronkan ke Google Calendar owner. Pengingat popup dikirim oleh Google Calendar di HP owner."}
           </p>
           {backend.isDemo ? (
-            <p className="mt-2 text-[0.7rem] text-muted">
+            <p className="mt-2 text-xs text-muted">
               Mode demo: sinkronisasi hanya membuat ID event palsu di penyimpanan lokal.
             </p>
           ) : null}
         </div>
 
-        <div className="rounded-2xl border border-sky-200 bg-sky-soft/50 p-4">
+        <div className="rounded-xl border border-line bg-blush/40 p-4">
           <p className="label">Link status untuk klien</p>
           <div className="flex items-center gap-2 rounded-xl border border-line bg-white px-3 py-2">
-            <span className="min-w-0 flex-1 truncate font-mono text-[0.7rem] text-muted">{statusUrl}</span>
+            <span className="min-w-0 flex-1 truncate tabular-nums text-xs text-muted">{statusUrl}</span>
             <CopyButton text={statusUrl} label="Salin link" />
           </div>
-          <a href={statusUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-xs font-bold text-sky-deep hover:underline">
+          <a href={statusUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-berry hover:underline">
             <ExternalLink className="h-3.5 w-3.5" />
             Buka halaman status klien
           </a>
@@ -544,20 +546,20 @@ function BookingDetailModal({
 
 function PaymentRow({ payment, onReview }: { payment: Payment; onReview: () => void }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line/80 bg-white px-3.5 py-3">
+    <li className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line/80 bg-white px-3.5 py-3">
       <div className="flex min-w-0 items-center gap-3">
         {payment.proofUrl ? (
-          <a href={payment.proofUrl} target="_blank" rel="noopener noreferrer" className="block h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-line bg-ice">
+          <a href={payment.proofUrl} target="_blank" rel="noopener noreferrer" className="block h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-line bg-paper">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={payment.proofUrl} alt="Bukti pembayaran" className="h-full w-full object-cover" />
           </a>
         ) : (
-          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-ice text-muted">
+          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-paper text-muted">
             <Copy className="h-4 w-4" />
           </span>
         )}
         <div className="min-w-0">
-          <p className="text-sm font-bold text-ink">
+          <p className="text-sm font-medium text-ink">
             {formatIDR(payment.amount)}
             <span className="ml-1.5 text-xs font-medium text-muted">
               · {payment.kind === "dp" ? "DP" : payment.kind === "settlement" ? "Pelunasan" : "Lunas"}
@@ -568,7 +570,7 @@ function PaymentRow({ payment, onReview }: { payment: Payment; onReview: () => v
           </p>
           {payment.proofNote ? <p className="mt-0.5 truncate text-xs text-muted">“{payment.proofNote}”</p> : null}
           {payment.status === "rejected" && payment.rejectionReason ? (
-            <p className="mt-0.5 text-xs text-rose-600">Ditolak: {payment.rejectionReason}</p>
+            <p className="mt-0.5 text-xs text-danger">Ditolak: {payment.rejectionReason}</p>
           ) : null}
         </div>
       </div>

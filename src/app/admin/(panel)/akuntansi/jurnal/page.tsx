@@ -89,7 +89,7 @@ export default function GeneralJournalPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Jurnal Umum"
+        title="Jurnal umum"
         description="Semua jurnal otomatis dari pembayaran, pendapatan, beban, ditambah jurnal manual dan jurnal balik."
         actions={
           <>
@@ -158,13 +158,13 @@ export default function GeneralJournalPage() {
                 <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line/70 px-4 py-3.5 sm:px-5">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-mono text-xs font-bold text-ink">{journal.number}</span>
+                      <span className="tabular-nums text-xs font-medium text-ink">{journal.number}</span>
                       <Badge tone={SOURCE_TONE[journal.source]}>{JOURNAL_SOURCE_LABEL[journal.source]}</Badge>
                       {isReversed ? <Badge tone="rose">Sudah dibalik</Badge> : null}
                       {journal.source === "opening" ? <Badge tone="ink">Saldo awal</Badge> : null}
                       {journal.date === todayDateKey() ? <Badge tone="sky">Hari ini</Badge> : null}
                     </div>
-                    <p className="mt-1.5 text-sm font-bold text-ink">{journal.memo}</p>
+                    <p className="mt-1.5 text-sm font-medium text-ink">{journal.memo}</p>
                     <p className="mt-0.5 text-xs text-muted">
                       {formatDateID(journal.date)} · dibuat oleh {journal.createdBy || "sistem"}
                       {original ? ` · membalik ${original.number}` : ""}
@@ -193,7 +193,7 @@ export default function GeneralJournalPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[36rem] text-left text-sm">
                     <thead>
-                      <tr className="border-b border-line/60 text-[0.66rem] font-bold tracking-wider text-muted uppercase">
+                      <tr className="border-b border-line/60 text-xs font-medium text-muted">
                         <th className="px-4 py-2 sm:px-5">Akun</th>
                         <th className="px-4 py-2">Keterangan baris</th>
                         <th className="px-4 py-2 text-right">Debit</th>
@@ -206,17 +206,17 @@ export default function GeneralJournalPage() {
                         return (
                           <tr key={line.id}>
                             <td className="px-4 py-2.5 sm:px-5">
-                              <span className="font-mono text-xs font-bold text-muted">{account?.code ?? "?"}</span>{" "}
-                              <span className="font-semibold text-ink">{account?.name ?? "Akun tidak ditemukan"}</span>
+                              <span className="tabular-nums text-xs font-medium text-muted">{account?.code ?? "?"}</span>{" "}
+                              <span className="font-medium text-ink">{account?.name ?? "Akun tidak ditemukan"}</span>
                               {account ? (
-                                <span className="ml-1.5 text-[0.68rem] text-muted">({ACCOUNT_TYPE_LABEL[account.type]})</span>
+                                <span className="ml-1.5 text-xs text-muted">({ACCOUNT_TYPE_LABEL[account.type]})</span>
                               ) : null}
                             </td>
                             <td className="px-4 py-2.5 text-xs text-muted">{line.memo || "—"}</td>
-                            <td className="px-4 py-2.5 text-right font-mono text-xs font-semibold text-ink tabular-nums">
+                            <td className="px-4 py-2.5 text-right tabular-nums text-xs font-medium text-ink">
                               {line.debit > 0 ? formatIDR(line.debit) : "—"}
                             </td>
-                            <td className="px-4 py-2.5 text-right font-mono text-xs font-semibold text-ink tabular-nums sm:px-5">
+                            <td className="px-4 py-2.5 text-right tabular-nums text-xs font-medium text-ink sm:px-5">
                               {line.credit > 0 ? formatIDR(line.credit) : "—"}
                             </td>
                           </tr>
@@ -224,12 +224,12 @@ export default function GeneralJournalPage() {
                       })}
                     </tbody>
                     <tfoot>
-                      <tr className="border-t border-line bg-ice/70 font-bold text-ink">
+                      <tr className="border-t border-line bg-paper font-medium text-ink">
                         <td className="px-4 py-2.5 text-xs sm:px-5" colSpan={2}>
                           Total{totalDebit !== totalCredit ? " (tidak seimbang!)" : ""}
                         </td>
-                        <td className="px-4 py-2.5 text-right font-mono text-xs tabular-nums">{formatIDR(totalDebit)}</td>
-                        <td className="px-4 py-2.5 text-right font-mono text-xs tabular-nums sm:px-5">{formatIDR(totalCredit)}</td>
+                        <td className="px-4 py-2.5 text-right tabular-nums text-xs">{formatIDR(totalDebit)}</td>
+                        <td className="px-4 py-2.5 text-right tabular-nums text-xs sm:px-5">{formatIDR(totalCredit)}</td>
                       </tr>
                     </tfoot>
                   </table>
@@ -288,7 +288,7 @@ export default function GeneralJournalPage() {
               Jurnal asli tidak dihapus. Sistem membuat jurnal baru bertanggal hari ini dengan posisi debit dan kredit
               ditukar, lalu menandai jurnal asli sebagai “sudah dibalik”.
             </p>
-            <div className="rounded-2xl border border-line bg-ink p-4 font-mono text-xs leading-relaxed text-sky-100">
+            <div className="rounded-xl border border-line bg-ink p-4 tabular-nums text-xs leading-relaxed text-white/65">
               {(linesByJournal.get(reversing.id) ?? []).map((line) => {
                 const account = accountMap.get(line.accountId);
                 return (
@@ -451,7 +451,7 @@ function ManualJournalModal({ onClose, onSaved }: { onClose: () => void; onSaved
           </div>
           <div className="space-y-2">
             {rows.map((row, index) => (
-              <div key={row.key} className="grid gap-2 rounded-2xl border border-line bg-ice/50 p-3 sm:grid-cols-12">
+              <div key={row.key} className="grid gap-2 rounded-xl border border-line bg-paper p-3 sm:grid-cols-12">
                 <div className="sm:col-span-4">
                   <Select
                     value={row.accountId}
@@ -479,7 +479,7 @@ function ManualJournalModal({ onClose, onSaved }: { onClose: () => void; onSaved
                     inputMode="numeric"
                     placeholder="Debit (Rp)"
                     aria-label={`Debit baris ${index + 1}`}
-                    className="font-mono text-xs"
+                    className="tabular-nums text-xs"
                   />
                 </div>
                 <div className="sm:col-span-3">
@@ -489,7 +489,7 @@ function ManualJournalModal({ onClose, onSaved }: { onClose: () => void; onSaved
                     inputMode="numeric"
                     placeholder="Kredit (Rp)"
                     aria-label={`Kredit baris ${index + 1}`}
-                    className="font-mono text-xs"
+                    className="tabular-nums text-xs"
                   />
                 </div>
                 <div className="flex gap-1.5 sm:col-span-2">
@@ -505,7 +505,7 @@ function ManualJournalModal({ onClose, onSaved }: { onClose: () => void; onSaved
                     onClick={() => setRows((list) => (list.length > 2 ? list.filter((r) => r.key !== row.key) : list))}
                     disabled={rows.length <= 2}
                     aria-label="Hapus baris"
-                    className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-muted transition hover:bg-rose-50 hover:text-rose-600 disabled:opacity-30"
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-xl text-muted transition hover:bg-danger-soft hover:text-danger disabled:opacity-30"
                   >
                     <Trash2 className="h-4 w-4" />
                   </button>
@@ -515,15 +515,15 @@ function ManualJournalModal({ onClose, onSaved }: { onClose: () => void; onSaved
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white px-4 py-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white px-4 py-3 text-sm">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
             <span>
               <span className="text-xs text-muted">Total debit </span>
-              <span className="font-mono font-bold text-ink">{formatIDR(totals.debit)}</span>
+              <span className="tabular-nums font-medium text-ink">{formatIDR(totals.debit)}</span>
             </span>
             <span>
               <span className="text-xs text-muted">Total kredit </span>
-              <span className="font-mono font-bold text-ink">{formatIDR(totals.credit)}</span>
+              <span className="tabular-nums font-medium text-ink">{formatIDR(totals.credit)}</span>
             </span>
           </div>
           {totals.debit === 0 && totals.credit === 0 ? (
@@ -536,7 +536,7 @@ function ManualJournalModal({ onClose, onSaved }: { onClose: () => void; onSaved
         </div>
 
         {snapshot && snapshot.closedPeriods.length > 0 ? (
-          <p className="text-[0.7rem] leading-relaxed text-muted">
+          <p className="text-xs leading-relaxed text-muted">
             <Lock className="mr-1 inline h-3 w-3" />
             Periode ditutup: {snapshot.closedPeriods.map((p) => p.period).join(", ")}. Jurnal tidak bisa dibuat pada
             periode tersebut.
