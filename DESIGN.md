@@ -2,66 +2,63 @@
 
 ## Idea
 
-**Editorial beauty counter.** Aliyya MakeUp is a personal makeup artist studio in Banjarmasin. The interface should feel like a beauty magazine spread and a tidy appointment book: porcelain paper, near-black ink, and one lipstick-berry accent. Typography carries the personality; hairline rules and whitespace do the structure. Nothing floats, glows, or bounces.
+**Modern bright BWA.** Aliyya MakeUp is a personal makeup artist studio in Banjarmasin. The interface follows the BuildWithAngga (BWA) look: Poppins everywhere, vivid blue accents on a soft blue-white paper, white rounded cards with soft blue-tinted shadows, pill buttons, and light-blue pill labels. It should feel friendly, crisp, and easy to scan on a phone.
 
 ## Tokens
 
 | Role | Token | Value |
 | --- | --- | --- |
-| Page ground | `paper` | `#faf8f5` |
+| Page ground | `paper` | `#f6f8fd` |
 | Surface | `white` | `#ffffff` |
-| Primary text | `ink` | `#17141a` |
-| Secondary text | `ink-2` | `#3c3542` |
-| Muted text | `muted` | `#6f6876` |
-| Hairline | `line` | `#e8e2dc` |
-| Strong hairline | `line-strong` | `#cfc6be` |
-| Accent | `berry` | `#a3213e` |
-| Accent hover / text | `berry-deep` | `#7e1730` |
-| Soft accent surface | `blush` | `#f6e7ea` |
-| Accent border | `blush-deep` | `#e9cdd3` |
-| Warning ink / surface | `ochre` / `ochre-soft` | `#8a5a12` / `#f7eedd` |
-| Success ink / surface | `moss` / `moss-soft` | `#2f5c46` / `#e7f0ea` |
-| Danger ink / surface | `danger` / `danger-soft` | `#a12a23` / `#f8e6e4` |
+| Primary text | `ink` | `#080d23` |
+| Secondary text | `ink-2` | `#34364a` |
+| Muted text | `muted` | `#6b7187` |
+| Border | `line` | `#e5e9f2` |
+| Strong border | `line-strong` | `#cdd3e2` |
+| Accent | `brand` | `#2447f9` |
+| Accent hover / text | `brand-deep` | `#1b36d1` |
+| Soft accent surface | `brand-soft` | `#eef2ff` |
+| Accent border | `brand-soft-deep` | `#dbe3ff` |
+| Warning ink / surface | `ochre` / `ochre-soft` | `#b45309` / `#fff4e2` |
+| Success ink / surface | `moss` / `moss-soft` | `#12805c` / `#e4f8f0` |
+| Danger ink / surface | `danger` / `danger-soft` | `#d92d3f` / `#feecee` |
 
 Status tone keys in code (`sky`, `sun`, `mint`, `rose`, `ink`, `neutral`, `violet`) are legacy names mapped to the roles above: `sky`/`violet` to accent, `sun` to warning, `mint` to success, `rose` to danger.
 
 ## Type
 
-- Display: **Bodoni Moda Variable** (serif). Headlines, page titles, brand wordmark, prices where expressive. Weight 500-600, tight leading, no italic accent words.
-- UI and body: **Instrument Sans Variable** (grotesque). Navigation, buttons, labels, tables, forms, body copy.
-- Labels are sentence case, 12-13px, medium weight. No tracked all-caps, no monospace chrome.
+- Display and UI: **Poppins** (weights 400, 500, 600, 700). Headings use weight 600 via `.font-display` with `-0.02em` tracking. Body and controls use 400-500, labels and buttons 600.
+- Labels are sentence case, 12-13px, semibold. No tracked all-caps, no monospace chrome.
 - Numbers in tables and stats use `tabular-nums`.
 
 ## Shape and depth
 
-- Cards: `rounded-xl` (12px), 1px `line` border, white surface, no drop shadow.
-- Inner surfaces and controls: `rounded-lg` (8px); buttons and inputs: `rounded-md` (6px).
-- Pills (`rounded-full`) only for status badges, avatar circles, and small counters.
-- Depth comes from borders and surface contrast. No colored glows, blur blobs, glassmorphism, or lift-on-hover shadows.
-- Hover states change border, background, or text color. No decorative motion; only spinner, modal/toast entry, and reduced-motion-safe transitions.
+- Cards: `rounded-2xl` (16px), 1px `line` border, white surface, `shadow-card` (`0 10px 30px rgba(61, 88, 255, 0.07)`).
+- Buttons: pill (`rounded-full`). Primary blue with a soft blue glow; outline white with `line-strong` border.
+- Inputs: `rounded-xl` (12px), white, `line-strong` border, blue focus ring.
+- Pills (`rounded-full`) for buttons, badges, nav active state, category filters, and small counters.
+- Hover on cards: subtle lift (`shadow-lift`) and border tint; images zoom 3-5% inside cropped frames.
+- No purple gradients, no blurred color blobs, no marquee, no glass headers.
 
 ## Components
 
-- **Primary button**: berry fill, white text. **Dark button**: ink fill, white text. **Outline**: white with `line-strong` border. **Ghost**: transparent, ink text. **Danger**: `danger` fill.
-- **Badges**: soft role surface with matching ink, sentence case.
-- **Inputs**: white, hairline border, ink focus border with a light berry ring.
-- **Section header**: small berry kicker (sentence case), display serif title, muted description. No uppercase eyebrow, no underline squiggle, no colored italic word.
-- **Public header**: flat white bar with a hairline bottom border. Inline text links with a 1px ink underline for the active page. One berry booking button.
-- **Public footer**: ink block. Sentence-case column labels, quiet white/70 links, no glow or accent dots.
-- **Admin shell**: white sidebar with hairline divider, ink active item, sentence-case group labels. Mobile: top bar plus bottom tab bar with a plain berry icon indicator.
-- **Admin dashboard/forms**: information first. Stat values in sans with tabular numbers. Tables and rows use hairline dividers, no nested card-in-card decoration.
+- **Primary button**: brand blue fill, white text, soft blue shadow. **Secondary**: `brand-soft` with `brand-deep` text. **Outline**: white with `line-strong` border, brand hover. **Ghost**: transparent, ink text. **Danger**: `danger` fill.
+- **Badges**: soft role surface with matching ink, pill shape, semibold, sentence case.
+- **Section header**: light-blue pill eyebrow (`.eyebrow`), Poppins 600 title, muted description.
+- **Public header**: sticky white bar with hairline border and blur, rounded brand monogram tile, nav links as pills (active gets `brand-soft` background), one blue pill booking button. WhatsApp floating button is green (`moss`) with soft shadow.
+- **Public footer**: `ink` block with a 1px brand rule on top. Sentence-case column labels, white/70 links.
+- **Hero**: soft blue gradient backdrop, blue pill eyebrow, bold headline with one blue accent phrase, filled info tiles, framed photo with a floating DP chip and slot pill.
+- **Admin shell**: white sidebar with hairline divider, active item as `brand-soft` pill with brand icon, blue monogram tile. Mobile: top bar plus bottom bar with blue icon pill.
+- **Admin lists**: every management list (Booking, Pembayaran, Layanan, Galeri, Beban, Bagan akun, Jurnal umum, Buku besar, Neraca saldo, and reports) is a table inside `.table-shell` with `.data-table` styling: white rounded card, header row on `#fbfcff`, row hover tint, right-aligned action column.
+- **Forms and modals**: `rounded-2xl` dialogs with `shadow-lift`, `.field` inputs with blue focus ring.
 
 ## Signature detail
 
-The pairing of a large Bodoni Moda headline with one small berry rule or label, plus sharp editorial photo crops with quiet captions set directly on the paper surface. One berry punctuation per view.
+The pairing of a Poppins 600 headline with one blue phrase, a light-blue pill eyebrow, and white rounded cards floating on blue-white paper with blue-tinted shadows. Blue is the single accent; green stays for WhatsApp and success.
 
 ## Avoid
 
-Purple or blue gradients, sky-blue CTA pills, floating rounded stat/feature chips over photos, blurred color blobs, grid-pattern backgrounds, marquees, sparkle or wand icons, icon-in-rounded-square feature trios, giant decorative 01/02 numbers, tracked all-caps labels, monospace micro-labels, glass headers, pill navigation clusters, emoji, and colored-italic headline words.
-
-## Alternatives considered
-
-A cool cobalt-and-white Swiss layout would be cleaner but echoes the previous blue identity; a blush monochrome would be softer but loses the crisp contrast that keeps booking forms and accounting tables legible.
+Hairline-only editorial layouts, serif display type, tracked all-caps labels, monospace micro-labels, purple gradients, blurred color blobs, grid-pattern backgrounds, marquees, emoji, and colored-italic headline words.
 
 ## Scope
 

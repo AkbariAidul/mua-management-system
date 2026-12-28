@@ -14,8 +14,7 @@
     "optimize:images": "node scripts/optimize-images.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/bodoni-moda": "^6.0.0",
-    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@fontsource/poppins": "^6.0.0",
     "@fullcalendar/core": "^6.1.22",
     "@fullcalendar/daygrid": "^6.1.22",
     "@fullcalendar/interaction": "^6.1.22",

@@ -42,14 +42,23 @@ function normalize(path: string): string {
 
 function Logo({ name, tone = "dark" }: { name: string; tone?: "dark" | "light" }) {
   return (
-    <Link href="/" className="shrink-0" aria-label={`${name} — Beranda`}>
+    <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label={`${name} — Beranda`}>
       <span
-        className={`block font-display text-[1.3rem] leading-none font-medium tracking-tight ${tone === "light" ? "text-white" : "text-ink"}`}
+        className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm font-bold ${
+          tone === "light"
+            ? "bg-white text-brand"
+            : "bg-brand text-white shadow-[0_6px_16px_rgba(36,71,249,0.28)]"
+        }`}
       >
-        {name}
+        A
       </span>
-      <span className={`mt-1 block text-xs ${tone === "light" ? "text-white/55" : "text-muted"}`}>
-        Makeup artist di Banjarmasin
+      <span className="flex flex-col">
+        <span className={`font-display text-[1.05rem] leading-none ${tone === "light" ? "text-white" : "text-ink"}`}>
+          {name}
+        </span>
+        <span className={`mt-1 block text-xs ${tone === "light" ? "text-white/55" : "text-muted"}`}>
+          Makeup artist di Banjarmasin
+        </span>
       </span>
     </Link>
   );
@@ -81,20 +90,20 @@ export function PublicShell({ children }: { children: ReactNode }) {
   return (
     <PublicContext.Provider value={{ data, loading, error, reload }}>
       <div className="flex min-h-dvh flex-col">
-        <header className="sticky top-0 z-50 border-b border-line bg-white">
-          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <header className="sticky top-0 z-50 border-b border-line bg-white/95 backdrop-blur">
+          <div className="mx-auto flex h-[4.25rem] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
             <Logo name={brandName} />
 
-            <nav className="hidden items-center gap-7 lg:flex" aria-label="Navigasi utama">
+            <nav className="hidden items-center gap-1 lg:flex" aria-label="Navigasi utama">
               {NAV.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
                   aria-current={isActive(item.href) ? "page" : undefined}
-                  className={`border-b py-1 text-sm transition-colors ${
+                  className={`rounded-full px-4 py-2 text-sm transition-colors ${
                     isActive(item.href)
-                      ? "border-ink font-medium text-ink"
-                      : "border-transparent text-ink-2 hover:border-line-strong hover:text-ink"
+                      ? "bg-brand-soft font-semibold text-brand-deep"
+                      : "font-medium text-ink-2 hover:bg-paper hover:text-ink"
                   }`}
                 >
                   {item.label}
@@ -102,12 +111,12 @@ export function PublicShell({ children }: { children: ReactNode }) {
               ))}
             </nav>
 
-            <div className="flex items-center gap-2 sm:gap-4">
+            <div className="flex items-center gap-2 sm:gap-3">
               <a
                 href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hidden items-center gap-1.5 text-sm text-ink-2 transition-colors hover:text-ink sm:inline-flex"
+                className="hidden items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-ink-2 transition-colors hover:bg-paper hover:text-ink sm:inline-flex"
               >
                 <MessageCircle className="h-4 w-4" aria-hidden />
                 WhatsApp
@@ -122,7 +131,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
                 onClick={() => setMenuOpen((v) => !v)}
                 aria-label={menuOpen ? "Tutup menu" : "Buka menu"}
                 aria-expanded={menuOpen}
-                className="grid h-9 w-9 place-items-center rounded-md border border-line-strong bg-white text-ink transition-colors hover:border-ink lg:hidden"
+                className="grid h-9 w-9 place-items-center rounded-full border border-line-strong bg-white text-ink transition-colors hover:border-brand hover:text-brand lg:hidden"
               >
                 {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
@@ -137,7 +146,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
                     key={item.href}
                     href={item.href}
                     className={`flex items-center justify-between border-b border-line py-4 font-display text-xl ${
-                      isActive(item.href) ? "text-berry" : "text-ink"
+                      isActive(item.href) ? "text-brand" : "text-ink"
                     }`}
                   >
                     {item.label}
@@ -192,7 +201,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Konsultasi via WhatsApp"
-          className="fixed right-4 bottom-5 z-40 grid h-12 w-12 place-items-center rounded-full bg-berry text-white transition-colors hover:bg-berry-deep sm:right-6"
+          className="fixed right-4 bottom-5 z-40 grid h-12 w-12 place-items-center rounded-full bg-moss text-white shadow-[0_12px_28px_rgba(18,128,92,0.3)] transition-transform hover:scale-105 sm:right-6"
         >
           <MessageCircle className="h-5 w-5" />
         </a>
@@ -227,6 +236,7 @@ function PublicFooter({
 
   return (
     <footer className="mt-20 bg-ink text-white sm:mt-28">
+      <div className="h-1 w-full bg-brand" />
       <div className="mx-auto max-w-6xl px-4 pt-14 pb-8 sm:px-6">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-5">

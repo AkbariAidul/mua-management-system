@@ -86,7 +86,7 @@ export default function AdminDashboardPage() {
               </Button>
             </Link>
             <Link href="/admin/kalender">
-              <Button variant="dark" size="sm">
+              <Button variant="primary" size="sm">
                 <CalendarDays className="h-4 w-4" />
                 Buka kalender
               </Button>
@@ -237,7 +237,7 @@ export default function AdminDashboardPage() {
                         )}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="rounded-xl border border-line px-3 py-2 text-xs font-medium text-ink-2 transition hover:border-berry hover:bg-paper"
+                        className="rounded-xl border border-line px-3 py-2 text-xs font-medium text-ink-2 transition hover:border-brand hover:bg-paper"
                       >
                         WhatsApp
                       </a>
@@ -271,7 +271,7 @@ export default function AdminDashboardPage() {
               </div>
               <div className="flex justify-between gap-3 border-t border-dashed border-line pt-2.5">
                 <dt className="font-medium text-ink">Laba bersih</dt>
-                <dd className={`font-display text-lg font-medium ${income.netIncome >= 0 ? "text-moss" : "text-danger"}`}>
+                <dd className={`font-display text-lg ${income.netIncome >= 0 ? "text-moss" : "text-danger"}`}>
                   {formatIDR(income.netIncome)}
                 </dd>
               </div>
@@ -311,9 +311,9 @@ export default function AdminDashboardPage() {
                 <Link
                   key={item.href}
                   href={item.href}
-                  className="flex items-center gap-2 rounded-xl border border-line bg-white px-3 py-2.5 text-xs font-medium text-ink-2 transition hover:border-berry hover:bg-blush/40"
+                  className="flex items-center gap-2 rounded-2xl border border-line bg-white shadow-card px-3 py-2.5 text-xs font-medium text-ink-2 transition hover:border-brand hover:bg-brand-soft/40"
                 >
-                  <item.icon className="h-4 w-4 text-berry" />
+                  <item.icon className="h-4 w-4 text-brand" />
                   {item.label}
                 </Link>
               ))}

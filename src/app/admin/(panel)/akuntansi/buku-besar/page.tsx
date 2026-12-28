@@ -109,22 +109,22 @@ export default function GeneralLedgerPage() {
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Card className="p-4">
               <p className="text-xs font-medium text-muted">Saldo awal</p>
-              <p className="mt-1.5 font-display text-xl font-medium text-ink">{formatIDR(ledger.opening)}</p>
+              <p className="mt-1.5 font-display text-xl text-ink">{formatIDR(ledger.opening)}</p>
               <p className="mt-1 text-xs text-muted">Sebelum {formatDateID(range.from)}</p>
             </Card>
             <Card className="p-4">
               <p className="text-xs font-medium text-muted">Total debit</p>
-              <p className="mt-1.5 font-display text-xl font-medium text-ink">{formatIDR(totalDebit)}</p>
+              <p className="mt-1.5 font-display text-xl text-ink">{formatIDR(totalDebit)}</p>
               <p className="mt-1 text-xs text-muted">{ledger.rows.length} mutasi</p>
             </Card>
             <Card className="p-4">
               <p className="text-xs font-medium text-muted">Total kredit</p>
-              <p className="mt-1.5 font-display text-xl font-medium text-ink">{formatIDR(totalCredit)}</p>
+              <p className="mt-1.5 font-display text-xl text-ink">{formatIDR(totalCredit)}</p>
               <p className="mt-1 text-xs text-muted">Periode {formatDateID(range.from)} – {formatDateID(range.to)}</p>
             </Card>
-            <Card className="border-berry/60 bg-blush/40 p-4">
-              <p className="text-xs font-medium text-berry-deep">Saldo akhir</p>
-              <p className="mt-1.5 font-display text-xl font-medium text-ink">{formatIDR(ledger.closing)}</p>
+            <Card className="border-brand/60 bg-brand-soft/40 p-4">
+              <p className="text-xs font-medium text-brand-deep">Saldo akhir</p>
+              <p className="mt-1.5 font-display text-xl text-ink">{formatIDR(ledger.closing)}</p>
               <p className="mt-1 text-xs text-muted">Per {formatDateID(range.to)}</p>
             </Card>
           </div>

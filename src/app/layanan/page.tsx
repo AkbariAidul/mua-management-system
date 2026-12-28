@@ -42,7 +42,7 @@ function LayananContent() {
     <div className="mx-auto max-w-6xl px-4 pt-10 pb-4 sm:px-6 sm:pt-16">
       <div className="max-w-2xl">
         <p className="eyebrow">Katalog layanan</p>
-        <h1 className="mt-3 font-display text-[2.4rem] leading-[1.06] font-medium tracking-tight text-ink sm:text-5xl">
+        <h1 className="mt-4 font-display text-[2.3rem] leading-[1.12] text-ink sm:text-5xl">
           Layanan & harga
         </h1>
         <p className="mt-4 max-w-xl text-sm leading-relaxed text-muted sm:text-base">
@@ -51,28 +51,28 @@ function LayananContent() {
         </p>
       </div>
 
-      <div className="mt-8 flex flex-wrap items-end justify-between gap-4 border-b border-line">
-        <div className="no-scrollbar flex gap-6 overflow-x-auto">
+      <div className="mt-8 flex flex-wrap items-center justify-between gap-4">
+        <div className="no-scrollbar flex gap-2 overflow-x-auto pb-1">
           {categories.map((cat) => (
             <button
               key={cat}
               type="button"
               onClick={() => setCategory(cat)}
-              className={`shrink-0 border-b-2 pb-2.5 text-sm transition-colors ${
+              className={`shrink-0 rounded-full px-4 py-2 text-sm transition-colors ${
                 category === cat
-                  ? "border-berry font-medium text-ink"
-                  : "border-transparent text-muted hover:text-ink"
+                  ? "bg-brand font-semibold text-white shadow-[0_6px_16px_rgba(36,71,249,0.22)]"
+                  : "border border-line bg-white font-medium text-ink-2 hover:border-brand hover:text-brand"
               }`}
             >
               {cat}
             </button>
           ))}
         </div>
-        <p className="pb-2.5 text-xs text-muted">{filtered.length} layanan tersedia</p>
+        <p className="text-xs text-muted">{filtered.length} layanan tersedia</p>
       </div>
 
       {filtered.length === 0 ? (
-        <div className="mt-6 rounded-xl border border-dashed border-line-strong bg-white p-12 text-center text-sm text-muted">
+        <div className="mt-6 rounded-2xl border border-dashed border-line-strong bg-white p-12 text-center text-sm text-muted">
           Belum ada layanan pada kategori ini.
         </div>
       ) : (
@@ -80,26 +80,28 @@ function LayananContent() {
           {filtered.map((service) => (
             <article
               key={service.id}
-              className="flex flex-col overflow-hidden rounded-xl border border-line bg-white transition-colors hover:border-line-strong sm:flex-row"
+              className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition-all hover:-translate-y-1 hover:shadow-lift sm:flex-row"
             >
               <div className="h-52 w-full shrink-0 overflow-hidden bg-paper sm:h-auto sm:w-[40%]">
                 <SmartImage
                   src={service.coverUrl}
                   alt={service.name}
                   sizes="(max-width: 640px) 100vw, 300px"
-                  className="h-full w-full object-cover"
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                 />
               </div>
               <div className="flex flex-1 flex-col p-5 sm:p-6">
-                <p className="text-xs font-medium text-berry">{service.category}</p>
-                <h2 className="mt-1.5 font-display text-[1.4rem] leading-tight font-medium text-ink">{service.name}</h2>
+                <span className="inline-flex w-fit rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-deep">
+                  {service.category}
+                </span>
+                <h2 className="mt-3 font-display text-[1.3rem] leading-tight text-ink">{service.name}</h2>
                 <p className="mt-2 text-sm leading-relaxed text-muted">{service.description}</p>
 
                 {service.features.length > 0 ? (
                   <ul className="mt-4 grid gap-1.5">
                     {service.features.map((feature) => (
                       <li key={feature} className="flex items-start gap-2 text-[0.8rem] text-ink-2">
-                        <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-berry" strokeWidth={2.5} />
+                        <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" strokeWidth={2.5} />
                         {feature}
                       </li>
                     ))}
@@ -121,7 +123,7 @@ function LayananContent() {
                     <span className="block text-xs text-muted">
                       {service.mode === "hourly" ? "Tarif per jam" : "Harga paket"}
                     </span>
-                    <span className="mt-0.5 block font-display text-[1.5rem] leading-none font-medium text-ink">
+                    <span className="mt-0.5 block font-display text-[1.5rem] leading-none text-brand">
                       {formatIDR(service.price)}
                       {service.mode === "hourly" ? (
                         <span className="ml-1 font-sans text-xs font-normal text-muted">/ jam</span>
@@ -142,7 +144,7 @@ function LayananContent() {
                       </Button>
                     </a>
                     <Link href={`/booking?layanan=${service.slug}`}>
-                      <Button size="sm" variant="dark">
+                      <Button size="sm" variant="primary">
                         Booking
                       </Button>
                     </Link>
@@ -160,27 +162,29 @@ function LayananContent() {
           title="Bayar mudah, slot langsung diamankan."
           description="Tidak ada payment gateway. Kamu transfer atau scan QRIS, lalu unggah bukti bayar di halaman status booking."
         />
-        <ol className="mt-8 grid gap-7 border-t border-line pt-6 sm:grid-cols-3">
+        <ol className="mt-8 grid gap-5 sm:grid-cols-3">
           {PAYMENT_STEPS.map((item, index) => (
-            <li key={item.title}>
-              <p className="text-xs font-medium text-berry">Langkah {index + 1}</p>
-              <h3 className="mt-2 text-sm font-medium text-ink">{item.title}</h3>
+            <li key={item.title} className="rounded-2xl border border-line bg-white p-5 shadow-card">
+              <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-soft font-display text-sm text-brand-deep">
+                {index + 1}
+              </span>
+              <h3 className="mt-4 text-sm font-semibold text-ink">{item.title}</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-muted">{item.text}</p>
             </li>
           ))}
         </ol>
       </section>
 
-      <section className="mt-14 rounded-xl bg-ink px-6 py-9 text-white sm:flex sm:items-center sm:justify-between sm:gap-8 sm:px-10 sm:py-11">
+      <section className="mt-14 rounded-[2rem] bg-brand px-6 py-9 text-white sm:flex sm:items-center sm:justify-between sm:gap-8 sm:px-10 sm:py-11">
         <div>
-          <p className="text-sm font-medium text-white/55">Paket custom</p>
-          <h2 className="mt-2 font-display text-2xl font-medium sm:text-3xl">Punya konsep sendiri?</h2>
-          <p className="mt-2 max-w-lg text-sm leading-relaxed text-white/65">
+          <p className="text-sm font-medium text-white/70">Paket custom</p>
+          <h2 className="mt-2 font-display text-2xl text-white sm:text-3xl">Punya konsep sendiri?</h2>
+          <p className="mt-2 max-w-lg text-sm leading-relaxed text-white/80">
             Ceritakan kebutuhanmu lewat WhatsApp. Harga dan jadwal khusus akan dibuatkan dalam penawaran terpisah.
           </p>
         </div>
         <a href={waHref} target="_blank" rel="noopener noreferrer" className="mt-5 inline-block shrink-0 sm:mt-0">
-          <Button variant="primary">
+          <Button variant="primary" className="bg-white text-brand-deep shadow-none hover:bg-brand-soft">
             <MessageCircle className="h-4 w-4" />
             Konsultasi custom
           </Button>

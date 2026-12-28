@@ -92,13 +92,13 @@ export default function AdminAccountingHubPage() {
             <Link
               key={item.href}
               href={item.href}
-              className="group flex flex-col rounded-xl border border-line bg-white p-4.5 transition-colors hover:border-berry sm:p-5"
+              className="group flex flex-col rounded-2xl border border-line bg-white shadow-card p-4.5 transition-colors hover:border-brand sm:p-5"
             >
               <div className="flex items-start justify-between gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-lg bg-paper text-berry">
+                <span className="grid h-10 w-10 place-items-center rounded-lg bg-paper text-brand">
                   <Icon className="h-5 w-5" />
                 </span>
-                <ChevronRight className="h-4 w-4 text-muted transition-colors group-hover:text-berry" />
+                <ChevronRight className="h-4 w-4 text-muted transition-colors group-hover:text-brand" />
               </div>
               <h2 className="mt-3.5 text-sm font-medium text-ink sm:text-[0.95rem]">{item.label}</h2>
               <p className="mt-1 flex-1 text-xs leading-relaxed text-muted">{DESCRIPTIONS[item.href]}</p>

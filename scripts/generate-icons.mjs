@@ -10,12 +10,12 @@ const imagesDir = path.join(publicDir, "images");
 await fs.mkdir(iconsDir, { recursive: true });
 await fs.mkdir(imagesDir, { recursive: true });
 
-// Monogram in ink on berry, matching DESIGN.md tokens.
+// Monogram in white on brand blue, matching DESIGN.md tokens.
 const iconSvg = (size, rounded = true) => `
 <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="${rounded ? 112 : 0}" fill="#a3213e"/>
-  <circle cx="256" cy="256" r="168" fill="none" stroke="#faf8f5" stroke-opacity="0.3" stroke-width="2"/>
-  <text x="256" y="336" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="500" font-size="256" fill="#faf8f5">A</text>
+  <rect width="512" height="512" rx="${rounded ? 112 : 0}" fill="#2447f9"/>
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#ffffff" stroke-opacity="0.25" stroke-width="2"/>
+  <text x="256" y="332" text-anchor="middle" font-family="Poppins, 'Segoe UI', Arial, sans-serif" font-weight="600" font-size="248" fill="#ffffff">A</text>
 </svg>`;
 
 const svgBuf = Buffer.from(iconSvg(512));
@@ -40,16 +40,16 @@ try {
   <svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="g" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="#17141a" stop-opacity="0.94"/>
-        <stop offset="0.62" stop-color="#17141a" stop-opacity="0.72"/>
-        <stop offset="1" stop-color="#17141a" stop-opacity="0.08"/>
+        <stop offset="0" stop-color="#080d23" stop-opacity="0.94"/>
+        <stop offset="0.62" stop-color="#080d23" stop-opacity="0.72"/>
+        <stop offset="1" stop-color="#080d23" stop-opacity="0.08"/>
       </linearGradient>
     </defs>
     <rect width="1200" height="630" fill="url(#g)"/>
-    <text x="72" y="270" font-family="Georgia, serif" font-size="82" font-weight="500" fill="#faf8f5">Aliyya MakeUp</text>
-    <text x="76" y="332" font-family="Arial, sans-serif" font-size="28" fill="#e9cdd3">Riasan yang bikin kamu percaya diri</text>
-    <rect x="76" y="376" width="272" height="60" rx="8" fill="#a3213e"/>
-    <text x="212" y="414" text-anchor="middle" font-family="Arial, sans-serif" font-size="24" font-weight="600" fill="#faf8f5">Booking online</text>
+    <text x="72" y="272" font-family="Poppins, 'Segoe UI', Arial, sans-serif" font-size="80" font-weight="600" fill="#ffffff">Aliyya MakeUp</text>
+    <text x="76" y="334" font-family="Poppins, 'Segoe UI', Arial, sans-serif" font-size="28" fill="#dbe3ff">Riasan yang bikin kamu percaya diri</text>
+    <rect x="76" y="378" width="292" height="64" rx="32" fill="#2447f9"/>
+    <text x="222" y="418" text-anchor="middle" font-family="Poppins, 'Segoe UI', Arial, sans-serif" font-size="24" font-weight="600" fill="#ffffff">Booking online</text>
   </svg>`);
   await sharp(base)
     .composite([{ input: overlay }])

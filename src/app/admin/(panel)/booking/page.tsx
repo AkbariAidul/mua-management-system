@@ -24,7 +24,7 @@ import {
   PaymentReviewModal,
   RecordPaymentModal,
 } from "@/components/admin/PaymentModals";
-import { HintBanner } from "@/components/admin/AdminKit";
+import { HintBanner, TableShell } from "@/components/admin/AdminKit";
 import { Badge, Button, Card, CopyButton, EmptyState, Input, LoadingBlock, Modal, PageHeader, Select, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
 import { BOOKING_STATUS_LABEL, PAYMENT_METHOD_LABEL } from "@/lib/booking";
@@ -141,16 +141,16 @@ function BookingListPage() {
                 key={f.value}
                 type="button"
                 onClick={() => setStatusFilter(f.value)}
-                className={`inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   statusFilter === f.value
-                    ? "border-ink bg-ink text-white"
-                    : "border-line bg-white text-ink-2 hover:border-berry"
+                    ? "border-brand bg-brand text-white shadow-[0_6px_16px_rgba(36,71,249,0.22)]"
+                    : "border-line bg-white text-ink-2 hover:border-brand hover:text-brand"
                 }`}
               >
                 {f.label}
                 <span
                   className={`rounded-full px-1.5 text-xs ${
-                    statusFilter === f.value ? "bg-white/15 text-white" : "bg-paper text-muted"
+                    statusFilter === f.value ? "bg-white/20 text-white" : "bg-paper text-muted"
                   }`}
                 >
                   {counts[f.value]}
@@ -191,11 +191,84 @@ function BookingListPage() {
           icon={<CalendarClock className="h-5 w-5" />}
         />
       ) : (
-        <div className="space-y-2.5">
-          {filtered.map((booking) => (
-            <BookingRow key={booking.id} booking={booking} onOpen={() => openDetail(booking.id)} />
-          ))}
-        </div>
+        <TableShell minWidth="min-w-[58rem]">
+          <thead>
+            <tr>
+              <th>Klien</th>
+              <th>Layanan</th>
+              <th>Jadwal</th>
+              <th>Status</th>
+              <th>Tagihan</th>
+              <th className="text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.map((booking) => {
+              const remaining = Math.max(0, booking.totalAmount - booking.amountPaid);
+              const dateKey = toDateKey(booking.startAt);
+              return (
+                <tr key={booking.id}>
+                  <td>
+                    <p className="text-sm font-semibold text-ink">{booking.customerName}</p>
+                    <p className="mt-0.5 text-xs text-muted tabular-nums">{booking.code}</p>
+                  </td>
+                  <td>
+                    <p className="text-sm text-ink-2">{booking.serviceName}</p>
+                    <p className="mt-0.5 text-xs text-muted">{booking.customerPhone}</p>
+                  </td>
+                  <td>
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex h-11 w-11 shrink-0 flex-col items-center justify-center rounded-xl bg-paper">
+                        <span className="font-display text-sm leading-none text-ink">
+                          {Number(dateKey.slice(8))}
+                        </span>
+                        <span className="mt-0.5 text-xs font-medium text-muted">
+                          {formatDateID(booking.startAt, { day: undefined, month: "short", year: undefined })}
+                        </span>
+                      </span>
+                      <div>
+                        <p className="text-xs font-semibold whitespace-nowrap text-ink">
+                          {formatDateID(booking.startAt, { weekday: "long", day: undefined, month: undefined, year: undefined })}
+                        </p>
+                        <p className="mt-0.5 text-xs whitespace-nowrap text-muted">
+                          {formatTimeRange(booking.startAt, booking.endAt)}
+                        </p>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <div className="flex flex-col items-start gap-1">
+                      <BookingStatusBadge status={booking.status} />
+                      <PaymentStatusBadge status={booking.paymentStatus} />
+                      {booking.calendarSyncStatus === "synced" ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-medium text-moss">
+                          <CalendarSync className="h-3 w-3" />
+                          Kalender
+                        </span>
+                      ) : booking.calendarSyncStatus === "failed" ? (
+                        <span className="text-xs font-medium text-danger">Gagal sinkron</span>
+                      ) : null}
+                    </div>
+                  </td>
+                  <td>
+                    <p className="text-sm font-semibold text-ink tabular-nums">{formatIDR(booking.totalAmount)}</p>
+                    <p className="mt-0.5 text-xs text-muted tabular-nums">Dibayar {formatIDR(booking.amountPaid)}</p>
+                    {remaining > 0 ? (
+                      <p className="text-xs font-medium text-ochre tabular-nums">Sisa {formatIDR(remaining)}</p>
+                    ) : (
+                      <p className="text-xs font-medium text-moss">Lunas</p>
+                    )}
+                  </td>
+                  <td className="text-right">
+                    <Button size="sm" variant="outline" onClick={() => openDetail(booking.id)}>
+                      Detail
+                    </Button>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </TableShell>
       )}
 
       <BookingDetailModal
@@ -226,63 +299,7 @@ function BookingListPage() {
   );
 }
 
-function BookingRow({ booking, onOpen }: { booking: Booking; onOpen: () => void }) {
-  const remaining = Math.max(0, booking.totalAmount - booking.amountPaid);
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      className="group flex w-full flex-col gap-3 rounded-xl border border-line bg-white p-4 text-left transition-colors hover:border-berry sm:flex-row sm:items-center sm:gap-4 sm:px-5"
-    >
-      <div className="flex min-w-0 flex-1 items-start gap-3.5">
-        <span className="hidden h-12 w-12 shrink-0 flex-col items-center justify-center rounded-xl bg-paper text-ink sm:flex">
-          <span className="font-display text-lg leading-none font-medium">
-            {Number(toDateKey(booking.startAt).slice(8))}
-          </span>
-          <span className="mt-0.5 text-xs font-medium text-muted">
-            {formatDateID(booking.startAt, { day: undefined, month: "short", year: undefined })}
-          </span>
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-medium text-ink">{booking.customerName}</span>
-            <span className="rounded-md bg-paper px-1.5 py-0.5 tabular-nums text-xs font-medium text-muted">
-              {booking.code}
-            </span>
-            <BookingStatusBadge status={booking.status} />
-          </div>
-          <p className="mt-1 truncate text-xs font-medium text-ink-2 sm:text-[0.82rem]">{booking.serviceName}</p>
-          <p className="mt-0.5 text-xs text-muted">
-            {formatDateID(booking.startAt, { weekday: "short", day: "numeric", month: "short", year: "numeric" })} ·{" "}
-            {formatTimeRange(booking.startAt, booking.endAt)}
-          </p>
-        </div>
-      </div>
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 sm:flex-col sm:items-end sm:justify-center">
-        <div className="text-left sm:text-right">
-          <p className="text-sm font-medium text-ink">{formatIDR(booking.totalAmount)}</p>
-          <p className="text-xs text-muted">
-            Dibayar {formatIDR(booking.amountPaid)}
-            {remaining > 0 ? ` · sisa ${formatIDR(remaining)}` : " · lunas"}
-          </p>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <PaymentStatusBadge status={booking.paymentStatus} />
-          {booking.calendarSyncStatus === "synced" ? (
-            <Badge tone="mint" className="hidden sm:inline-flex">
-              <CalendarSync className="h-3 w-3" />
-              Kalender
-            </Badge>
-          ) : booking.calendarSyncStatus === "failed" ? (
-            <Badge tone="rose" className="hidden sm:inline-flex">
-              Gagal sinkron
-            </Badge>
-          ) : null}
-        </div>
-      </div>
-    </button>
-  );
-}
+
 
 function BookingDetailModal({
   bookingId,
@@ -368,7 +385,7 @@ function BookingDetailModal({
             </Button>
           ) : null}
           {booking.status === "confirmed" ? (
-            <Button variant="dark" onClick={() => onComplete(booking.id)}>
+            <Button variant="primary" onClick={() => onComplete(booking.id)}>
               <CheckIcon className="h-4 w-4" />
               Tandai selesai
             </Button>
@@ -397,7 +414,7 @@ function BookingDetailModal({
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-line bg-paper p-4">
             <p className="label flex items-center gap-1.5">
-              <UserRound className="h-4 w-4 text-berry" />
+              <UserRound className="h-4 w-4 text-brand" />
               Klien
             </p>
             <p className="text-sm font-medium text-ink">{booking.customerName}</p>
@@ -443,7 +460,7 @@ function BookingDetailModal({
         </div>
 
         <div className="grid gap-3 text-sm sm:grid-cols-2">
-          <div className="rounded-xl border border-line bg-white p-4">
+          <div className="rounded-2xl border border-line bg-white shadow-card p-4">
             <p className="label">Jadwal</p>
             <p className="font-medium text-ink">{formatDateID(booking.startAt, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
             <p className="mt-1 text-ink-2">
@@ -452,7 +469,7 @@ function BookingDetailModal({
             </p>
             <p className="mt-1 text-xs text-muted">Jeda bersih {booking.bufferMinutes} menit setelah sesi.</p>
           </div>
-          <div className="rounded-xl border border-line bg-white p-4">
+          <div className="rounded-2xl border border-line bg-white shadow-card p-4">
             <p className="label">Riwayat sistem</p>
             <p className="text-xs text-muted">Dibuat {formatDateTimeID(booking.createdAt)}</p>
             <p className="mt-0.5 text-xs text-muted">
@@ -471,7 +488,7 @@ function BookingDetailModal({
 
         <div>
           <p className="label flex items-center gap-1.5">
-            <ReceiptText className="h-4 w-4 text-berry" />
+            <ReceiptText className="h-4 w-4 text-brand" />
             Pembayaran ({payments.length})
           </p>
           {payments.length === 0 ? (
@@ -487,10 +504,10 @@ function BookingDetailModal({
           )}
         </div>
 
-        <div className="rounded-xl border border-line bg-white p-4">
+        <div className="rounded-2xl border border-line bg-white shadow-card p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="label mb-0 flex items-center gap-1.5">
-              <CalendarSync className="h-4 w-4 text-berry" />
+              <CalendarSync className="h-4 w-4 text-brand" />
               Google Calendar
             </p>
             <Button
@@ -521,13 +538,13 @@ function BookingDetailModal({
           ) : null}
         </div>
 
-        <div className="rounded-xl border border-line bg-blush/40 p-4">
+        <div className="rounded-xl border border-line bg-brand-soft/40 p-4">
           <p className="label">Link status untuk klien</p>
-          <div className="flex items-center gap-2 rounded-xl border border-line bg-white px-3 py-2">
+          <div className="flex items-center gap-2 rounded-2xl border border-line bg-white shadow-card px-3 py-2">
             <span className="min-w-0 flex-1 truncate tabular-nums text-xs text-muted">{statusUrl}</span>
             <CopyButton text={statusUrl} label="Salin link" />
           </div>
-          <a href={statusUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-berry hover:underline">
+          <a href={statusUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-brand hover:underline">
             <ExternalLink className="h-3.5 w-3.5" />
             Buka halaman status klien
           </a>

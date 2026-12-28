@@ -6,7 +6,7 @@ import { ReceiptText, Search, WalletCards } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminShell";
 import { PaymentRecordBadge, BookingStatusBadge } from "@/components/admin/StatusBadges";
 import { PaymentReviewModal } from "@/components/admin/PaymentModals";
-import { StatCard, monthRange } from "@/components/admin/AdminKit";
+import { StatCard, TableShell, monthRange } from "@/components/admin/AdminKit";
 import { Button, Card, EmptyState, Input, PageHeader, Select } from "@/components/ui";
 import { currentPeriod } from "@/lib/accounting";
 import { PAYMENT_METHOD_LABEL } from "@/lib/booking";
@@ -75,7 +75,7 @@ export default function AdminPaymentsPage() {
         description="Antrean bukti bayar dari klien dan riwayat pembayaran terverifikasi. Verifikasi membuat jurnal kas masuk otomatis."
         actions={
           <Link href="/admin/booking">
-            <Button size="sm" variant="outline">
+            <Button size="sm" variant="outline" className="bg-white">
               <ReceiptText className="h-4 w-4" />
               Kelola dari booking
             </Button>
@@ -122,61 +122,96 @@ export default function AdminPaymentsPage() {
           icon={<WalletCards className="h-5 w-5" />}
         />
       ) : (
-        <div className="space-y-2.5">
-          {rows.map((payment) => {
-            const booking = bookingMap.get(payment.bookingId);
-            return (
-              <Card key={payment.id} className="p-4">
-                <div className="flex flex-wrap items-start gap-4">
-                  {payment.proofUrl ? (
-                    <a href={payment.proofUrl} target="_blank" rel="noopener noreferrer" className="block h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-line bg-paper">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={payment.proofUrl} alt="Bukti pembayaran" className="h-full w-full object-cover" />
-                    </a>
-                  ) : (
-                    <span className="grid h-16 w-16 shrink-0 place-items-center rounded-xl border border-dashed border-line bg-paper text-muted">
-                      <ReceiptText className="h-5 w-5" />
-                    </span>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className="text-sm font-medium text-ink">{formatIDR(payment.amount)}</p>
-                      <span className="text-xs font-medium text-muted">
-                        {payment.kind === "dp" ? "DP" : payment.kind === "settlement" ? "Pelunasan" : "Lunas"} ·{" "}
-                        {PAYMENT_METHOD_LABEL[payment.method]}
-                      </span>
-                      <PaymentRecordBadge status={payment.status} />
-                    </div>
+        <TableShell minWidth="min-w-[64rem]">
+          <thead>
+            <tr>
+              <th>Klien &amp; booking</th>
+              <th>Nominal</th>
+              <th>Bukti</th>
+              <th>Status</th>
+              <th>Waktu</th>
+              <th className="text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((payment) => {
+              const booking = bookingMap.get(payment.bookingId);
+              return (
+                <tr key={payment.id}>
+                  <td>
                     {booking ? (
-                      <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
-                        <Link href={`/admin/booking?q=${encodeURIComponent(booking.code)}`} className="font-medium text-ink hover:text-berry hover:underline">
-                          {booking.code} · {booking.customerName}
+                      <>
+                        <p className="text-sm font-semibold text-ink">{booking.customerName}</p>
+                        <Link
+                          href={`/admin/booking?q=${encodeURIComponent(booking.code)}`}
+                          className="mt-0.5 inline-block text-xs font-medium text-brand hover:underline tabular-nums"
+                        >
+                          {booking.code}
                         </Link>
-                        <BookingStatusBadge status={booking.status} />
-                        <span className="text-muted">{booking.serviceName}</span>
-                      </div>
+                        <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                          <BookingStatusBadge status={booking.status} />
+                          <span className="text-xs text-muted">{booking.serviceName}</span>
+                        </div>
+                      </>
                     ) : (
-                      <p className="mt-1 text-xs text-muted">Booking tidak ditemukan.</p>
+                      <p className="text-xs text-muted">Booking tidak ditemukan.</p>
                     )}
-                    <p className="mt-1 text-xs text-muted">
-                      Dibuat {formatDateTimeID(payment.createdAt)}
-                      {payment.verifiedAt ? ` · diverifikasi ${formatDateTimeID(payment.verifiedAt)}` : ""}
+                  </td>
+                  <td>
+                    <p className="text-sm font-semibold text-ink tabular-nums">{formatIDR(payment.amount)}</p>
+                    <p className="mt-0.5 text-xs text-muted">
+                      {payment.kind === "dp" ? "DP" : payment.kind === "settlement" ? "Pelunasan" : "Lunas"} ·{" "}
+                      {PAYMENT_METHOD_LABEL[payment.method]}
                     </p>
-                    {payment.proofNote ? <p className="mt-1 text-xs text-ink-2">Catatan klien: {payment.proofNote}</p> : null}
-                    {payment.status === "rejected" && payment.rejectionReason ? (
-                      <p className="mt-1 text-xs text-danger">Alasan penolakan: {payment.rejectionReason}</p>
+                    {payment.proofNote ? (
+                      <p className="mt-1 max-w-[15rem] text-xs text-ink-2">Catatan: {payment.proofNote}</p>
                     ) : null}
-                  </div>
-                  {payment.status === "pending" ? (
-                    <Button size="sm" variant="primary" onClick={() => setReviewId(payment.id)}>
-                      Cek bukti
-                    </Button>
-                  ) : null}
-                </div>
-              </Card>
-            );
-          })}
-        </div>
+                  </td>
+                  <td>
+                    {payment.proofUrl ? (
+                      <a
+                        href={payment.proofUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block h-12 w-12 overflow-hidden rounded-xl border border-line bg-paper"
+                      >
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={payment.proofUrl} alt="Bukti pembayaran" className="h-full w-full object-cover" />
+                      </a>
+                    ) : (
+                      <span className="grid h-12 w-12 place-items-center rounded-xl border border-dashed border-line bg-paper text-muted">
+                        <ReceiptText className="h-4 w-4" />
+                      </span>
+                    )}
+                  </td>
+                  <td>
+                    <PaymentRecordBadge status={payment.status} />
+                    {payment.status === "rejected" && payment.rejectionReason ? (
+                      <p className="mt-1 max-w-[12rem] text-xs text-danger">Alasan: {payment.rejectionReason}</p>
+                    ) : null}
+                  </td>
+                  <td>
+                    <p className="text-xs whitespace-nowrap text-ink-2">Dibuat {formatDateTimeID(payment.createdAt)}</p>
+                    {payment.verifiedAt ? (
+                      <p className="mt-0.5 text-xs whitespace-nowrap text-muted">
+                        Diverifikasi {formatDateTimeID(payment.verifiedAt)}
+                      </p>
+                    ) : null}
+                  </td>
+                  <td className="text-right">
+                    {payment.status === "pending" ? (
+                      <Button size="sm" variant="primary" onClick={() => setReviewId(payment.id)}>
+                        Cek bukti
+                      </Button>
+                    ) : (
+                      <span className="text-xs text-muted">—</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </TableShell>
       )}
 
       <PaymentReviewModal paymentId={reviewId} onClose={() => setReviewId(null)} />

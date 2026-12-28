@@ -19,13 +19,13 @@ import { addMinutes, formatDateID, formatTimeRange, minutesFromTime, timeFromMin
 import type { Booking, GoogleBusyEvent, TimeBlock, WeeklyHour } from "@/lib/types";
 
 const STATUS_COLOR: Record<string, string> = {
-  pending_payment: "#8a5a12",
-  awaiting_verification: "#a3213e",
-  confirmed: "#2f5c46",
-  completed: "#17141a",
-  cancelled: "#9a929f",
-  expired: "#9a929f",
-  rejected: "#a12a23",
+  pending_payment: "#b45309",
+  awaiting_verification: "#dc3545",
+  confirmed: "#12805c",
+  completed: "#2447f9",
+  cancelled: "#9aa0b4",
+  expired: "#9aa0b4",
+  rejected: "#d92d3f",
 };
 
 /** Converts an instant to a floating WITA wall-clock string for FullCalendar. */
@@ -202,7 +202,7 @@ export default function AdminCalendarPage() {
               <RefreshCw className="h-3.5 w-3.5" />
               Muat ulang
             </Button>
-            <Button size="sm" variant="dark" onClick={syncAll} loading={busy === "syncAll"}>
+            <Button size="sm" variant="primary" onClick={syncAll} loading={busy === "syncAll"}>
               <RefreshCw className="h-3.5 w-3.5" />
               Sinkron kalender{pendingSync > 0 ? ` (${pendingSync})` : ""}
             </Button>
@@ -224,7 +224,7 @@ export default function AdminCalendarPage() {
         <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: STATUS_COLOR.completed }} /> Selesai</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full bg-muted" /> Blokir manual</span>
         <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full border border-line-strong bg-paper" /> Sibuk Google Calendar</span>
-        <span className="inline-flex items-center gap-1.5 text-muted"><span className="h-2.5 w-2.5 rounded-sm border border-line-strong bg-blush/40" /> Di luar jam operasional</span>
+        <span className="inline-flex items-center gap-1.5 text-muted"><span className="h-2.5 w-2.5 rounded-sm border border-line-strong bg-brand-soft/40" /> Di luar jam operasional</span>
       </div>
 
       <div className="grid gap-5 xl:grid-cols-12">
@@ -354,7 +354,7 @@ function DayPanel({
               <CalendarDays className="h-3.5 w-3.5" />
               Jadwal tanggal
             </p>
-            <p className="mt-1 font-display text-xl leading-tight font-medium text-ink">
+            <p className="mt-1 font-display text-xl leading-tight text-ink">
               {formatDateID(date, { weekday: "long", day: "numeric", month: "long" })}
             </p>
           </div>

@@ -23,20 +23,20 @@ type ButtonVariant = "primary" | "dark" | "secondary" | "ghost" | "danger" | "ou
 type ButtonSize = "sm" | "md" | "lg" | "icon";
 
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: "bg-berry text-white hover:bg-berry-deep",
+  primary: "bg-brand text-white shadow-[0_8px_20px_rgba(36,71,249,0.24)] hover:bg-brand-deep hover:shadow-[0_10px_24px_rgba(36,71,249,0.3)]",
   dark: "bg-ink text-white hover:bg-ink-2",
-  secondary: "bg-blush text-berry-deep hover:bg-blush-deep",
-  outline: "border border-line-strong bg-white text-ink hover:border-ink",
+  secondary: "bg-brand-soft text-brand-deep hover:bg-brand-soft-deep",
+  outline: "border border-line-strong bg-white text-ink-2 hover:border-brand hover:text-brand",
   ghost: "text-ink-2 hover:bg-paper hover:text-ink",
-  danger: "bg-danger text-white hover:bg-[#871f1a]",
+  danger: "bg-danger text-white hover:bg-[#b91f30]",
   sun: "border border-ochre/25 bg-ochre-soft text-ochre hover:border-ochre",
 };
 
 const buttonSizes: Record<ButtonSize, string> = {
-  sm: "h-9 rounded-md px-3.5 text-[0.8rem] gap-1.5",
-  md: "h-10 rounded-md px-4 text-sm gap-2",
-  lg: "h-12 rounded-md px-5 text-[0.95rem] gap-2",
-  icon: "h-10 w-10 justify-center rounded-md",
+  sm: "h-9 rounded-full px-4 text-xs gap-1.5",
+  md: "h-10 rounded-full px-5 text-sm gap-2",
+  lg: "h-12 rounded-full px-6 text-sm gap-2",
+  icon: "h-10 w-10 justify-center rounded-full",
 };
 
 export function Button({
@@ -57,7 +57,7 @@ export function Button({
       {...props}
       disabled={disabled || loading}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center font-medium transition-colors duration-150 disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex shrink-0 items-center justify-center font-semibold whitespace-nowrap transition-all duration-150 disabled:cursor-not-allowed disabled:opacity-50",
         buttonVariants[variant],
         buttonSizes[size],
         className,
@@ -77,7 +77,7 @@ export function Card({
   ...props
 }: React.HTMLAttributes<HTMLDivElement>) {
   return (
-    <div {...props} className={cn("rounded-xl border border-line bg-white", className)}>
+    <div {...props} className={cn("rounded-2xl border border-line bg-white shadow-card", className)}>
       {children}
     </div>
   );
@@ -99,10 +99,10 @@ export function SectionTitle({
   return (
     <div className={cn("max-w-2xl", align === "center" && "mx-auto text-center", className)}>
       {eyebrow ? <p className="eyebrow">{eyebrow}</p> : null}
-      <h2 className="mt-2.5 font-display text-3xl leading-[1.12] font-medium tracking-tight text-ink sm:text-4xl">
+      <h2 className="mt-3.5 font-display text-[1.9rem] leading-[1.2] text-ink sm:text-4xl">
         {title}
       </h2>
-      {description ? <p className="mt-4 text-[0.95rem] leading-relaxed text-muted">{description}</p> : null}
+      {description ? <p className="mt-3.5 text-[0.95rem] leading-relaxed text-muted">{description}</p> : null}
     </div>
   );
 }
@@ -112,13 +112,13 @@ export function SectionTitle({
 type BadgeTone = "sky" | "sun" | "mint" | "rose" | "ink" | "neutral" | "violet";
 
 const badgeTones: Record<BadgeTone, string> = {
-  sky: "bg-blush text-berry-deep",
+  sky: "bg-brand-soft text-brand-deep",
   sun: "bg-ochre-soft text-ochre",
   mint: "bg-moss-soft text-moss",
   rose: "bg-danger-soft text-danger",
   ink: "bg-ink text-white",
   neutral: "border border-line bg-paper text-muted",
-  violet: "bg-blush text-berry-deep",
+  violet: "bg-brand-soft text-brand-deep",
 };
 
 export function Badge({
@@ -133,7 +133,7 @@ export function Badge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap",
+        "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold whitespace-nowrap",
         badgeTones[tone],
         className,
       )}
@@ -234,20 +234,20 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         className={cn(
-          "flex max-h-[92dvh] w-full animate-fade-up flex-col overflow-hidden rounded-t-xl border border-line bg-white sm:rounded-xl",
+          "flex max-h-[92dvh] w-full animate-fade-up flex-col overflow-hidden rounded-t-2xl border border-line bg-white shadow-lift sm:rounded-2xl",
           widths[size],
         )}
       >
         <div className="flex items-start justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
           <div>
-            <h3 className="font-display text-lg font-medium text-ink sm:text-xl">{title}</h3>
+            <h3 className="font-display text-lg text-ink sm:text-xl">{title}</h3>
             {description ? <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">{description}</p> : null}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Tutup"
-            className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-muted transition-colors hover:bg-paper hover:text-ink"
+            className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-muted transition-colors hover:bg-paper hover:text-ink"
           >
             <X className="h-4 w-4" />
           </button>
@@ -266,7 +266,7 @@ export function Modal({
 /* ------------------------------- Loading/Empty ------------------------------ */
 
 export function Spinner({ className }: { className?: string }) {
-  return <Loader2 className={cn("h-5 w-5 animate-spin text-berry", className)} aria-hidden />;
+  return <Loader2 className={cn("h-5 w-5 animate-spin text-brand", className)} aria-hidden />;
 }
 
 export function LoadingBlock({ label = "Memuat data…" }: { label?: string }) {
@@ -290,8 +290,8 @@ export function EmptyState({
   icon?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-line-strong bg-white px-6 py-14 text-center">
-      <div className="grid h-11 w-11 place-items-center rounded-lg bg-blush text-berry-deep">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-line-strong bg-white px-6 py-14 text-center">
+      <div className="grid h-11 w-11 place-items-center rounded-xl bg-brand-soft text-brand-deep">
         {icon ?? <Inbox className="h-5 w-5" />}
       </div>
       <div>
@@ -353,7 +353,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           >
             {toast.tone === "success" ? <CheckIcon className="mt-0.5 h-4 w-4 shrink-0" /> : null}
             {toast.tone === "error" ? <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" /> : null}
-            {toast.tone === "info" ? <Info className="mt-0.5 h-4 w-4 shrink-0 text-berry" /> : null}
+            {toast.tone === "info" ? <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" /> : null}
             <span className="leading-snug">{toast.message}</span>
             <button
               type="button"
@@ -416,7 +416,7 @@ export function CopyButton({ text, label = "Salin", className }: { text: string;
         }
       }}
       className={cn(
-        "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-berry-deep transition-colors hover:bg-blush",
+        "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-brand-deep transition-colors hover:bg-brand-soft",
         className,
       )}
     >
@@ -439,7 +439,7 @@ export function PageHeader({
   return (
     <div className={cn("flex flex-wrap items-end justify-between gap-3", className)}>
       <div>
-        <h1 className="font-display text-[1.65rem] leading-tight font-medium tracking-tight text-ink sm:text-3xl">{title}</h1>
+        <h1 className="font-display text-[1.65rem] leading-tight text-ink sm:text-3xl">{title}</h1>
         {description ? <p className="mt-1 text-sm text-muted">{description}</p> : null}
       </div>
       {actions ? <div className="flex flex-wrap items-center gap-2">{actions}</div> : null}

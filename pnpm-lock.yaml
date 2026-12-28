@@ -8,10 +8,7 @@ importers:
 
   .:
     dependencies:
-      '@fontsource-variable/bodoni-moda':
-        specifier: ^6.0.0
-        version: 6.0.0
-      '@fontsource-variable/instrument-sans':
+      '@fontsource/poppins':
         specifier: ^6.0.0
         version: 6.0.0
       '@fullcalendar/core':
@@ -217,11 +214,8 @@ packages:
     resolution: {integrity: sha512-43/qtrDUokr7LJqoF2c3+RInu/t4zfrpYdoSDfYyhg52rwLV6TnOvdG4fXm7IkSB3wErkcmJS9iEhjVtOSEjjA==}
     engines: {node: ^18.18.0 || ^20.9.0 || >=21.1.0}
 
-  '@fontsource-variable/bodoni-moda@6.0.0':
-    resolution: {integrity: sha512-GZzd3eTezwHWBPZ5xxlEkTIi/hZF3cyViyf0L3xvhLcBWg6PzLu30gtuUPUMMOIR2hxuMIB0BMUBcNyn5ZeMMw==}
-
-  '@fontsource-variable/instrument-sans@6.0.0':
-    resolution: {integrity: sha512-UJWJYFz3JCywONO20dGkJZKIUUgQqQ0RmjMrI57pbz+YbujPUWU1bwyvLo+/mNy/e0Hi6H7qJwVdtkD0zrQn2A==}
+  '@fontsource/poppins@6.0.0':
+    resolution: {integrity: sha512-H1aENz9cCd0b5L5S/wFGo7/kyFzX0JpJ4jwjw3xpVstzbIKjnpgZ4oRmVx0ALn57+0OvrHq+0zf4e14ZiCO9TA==}
 
   '@fullcalendar/core@6.1.22':
     resolution: {integrity: sha512-ju5PJUE++zr8XXCGtlXlrodF6doUy9BDfzx+VmE0B+XDBM2A5cUi/aU3M1ANfw/StmKhwqew7Ps7bXMiv/JREg==}
@@ -2586,9 +2580,7 @@ snapshots:
       '@eslint/core': 0.17.0
       levn: 0.4.1
 
-  '@fontsource-variable/bodoni-moda@6.0.0': {}
-
-  '@fontsource-variable/instrument-sans@6.0.0': {}
+  '@fontsource/poppins@6.0.0': {}
 
   '@fullcalendar/core@6.1.22':
     dependencies:

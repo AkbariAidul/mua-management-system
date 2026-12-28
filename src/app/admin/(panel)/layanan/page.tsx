@@ -15,7 +15,7 @@ import {
   Upload,
 } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminShell";
-import { HintBanner } from "@/components/admin/AdminKit";
+import { HintBanner, TableShell } from "@/components/admin/AdminKit";
 import { Badge, Button, Card, CopyButton, EmptyState, Field, Input, Modal, PageHeader, Select, Textarea, useAction, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
 import { MAX_HOURLY_HOURS, validateServicePricing } from "@/lib/booking";
@@ -61,7 +61,7 @@ export default function AdminServicesPage() {
         title="Layanan"
         description="Kelola katalog layanan, harga, durasi, dan layanan custom non-publik dengan link penawaran khusus."
         actions={
-          <Button size="sm" variant="dark" onClick={() => setEditing("new")}>
+          <Button size="sm" variant="primary" onClick={() => setEditing("new")}>
             <Plus className="h-4 w-4" />
             Tambah layanan
           </Button>
@@ -81,72 +81,93 @@ export default function AdminServicesPage() {
           }
         />
       ) : (
-        <div className="space-y-2.5">
-          {services.map((service) => (
-            <Card key={service.id} className="p-4">
-              <div className="flex flex-wrap items-start gap-4">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={service.coverUrl}
-                  alt={service.name}
-                  className="h-20 w-20 shrink-0 rounded-xl border border-line bg-paper object-cover"
-                />
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-medium text-ink">{service.name}</p>
-                    <Badge tone="neutral">{service.category}</Badge>
-                    {service.isPublic ? (
-                      <Badge tone="sky">
-                        <Eye className="h-3 w-3" />
-                        Publik
-                      </Badge>
-                    ) : (
-                      <Badge tone="violet">
-                        <EyeOff className="h-3 w-3" />
-                        Custom / penawaran
-                      </Badge>
-                    )}
-                    {!service.isActive ? <Badge tone="rose">Nonaktif</Badge> : null}
-                  </div>
-                  <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">{service.description || "—"}</p>
-                  <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-2">
-                    <span className="font-medium">{formatIDR(service.price)}</span>
-                    <span className="inline-flex items-center gap-1 text-muted">
-                      <Clock className="h-3 w-3" />
-                      {service.mode === "hourly"
-                        ? `Per jam · min. ${service.minHours} jam`
-                        : `Sesi ${service.durationMinutes} menit`}
-                      {" · "}jeda {service.bufferMinutes} menit
-                    </span>
-                  </p>
-                  {!service.isPublic && service.quoteToken ? (
-                    <div className="mt-2 flex flex-wrap items-center gap-2 rounded-xl border border-blush-deep bg-blush/60 px-3 py-2">
-                      <Link2 className="h-3.5 w-3.5 shrink-0 text-berry-deep" />
-                      <span className="min-w-0 flex-1 truncate tabular-nums text-xs text-berry-deep">
-                        {origin}/booking/?quote={service.quoteToken}
-                      </span>
-                      <CopyButton text={`${origin}/booking/?quote=${service.quoteToken}`} label="Salin link" />
+        <TableShell minWidth="min-w-[56rem]">
+          <thead>
+            <tr>
+              <th>Layanan</th>
+              <th>Harga</th>
+              <th>Status</th>
+              <th>Urutan</th>
+              <th className="text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {services.map((service) => (
+              <tr key={service.id}>
+                <td>
+                  <div className="flex items-start gap-3">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={service.coverUrl}
+                      alt={service.name}
+                      className="h-14 w-14 shrink-0 rounded-xl border border-line bg-paper object-cover"
+                    />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="text-sm font-semibold text-ink">{service.name}</p>
+                        <Badge tone="neutral">{service.category}</Badge>
+                        {!service.isActive ? <Badge tone="rose">Nonaktif</Badge> : null}
+                      </div>
+                      <p className="mt-1 line-clamp-1 max-w-[18rem] text-xs text-muted">{service.description || "—"}</p>
+                      {!service.isPublic && service.quoteToken ? (
+                        <div className="mt-2 flex max-w-[18rem] items-center gap-1.5 rounded-lg border border-brand-soft-deep bg-brand-soft/60 px-2.5 py-1.5">
+                          <Link2 className="h-3.5 w-3.5 shrink-0 text-brand-deep" />
+                          <span className="min-w-0 flex-1 truncate tabular-nums text-xs text-brand-deep">
+                            {origin}/booking/?quote={service.quoteToken}
+                          </span>
+                          <CopyButton text={`${origin}/booking/?quote=${service.quoteToken}`} label="Salin" />
+                        </div>
+                      ) : null}
                     </div>
-                  ) : null}
-                </div>
-                <div className="flex shrink-0 flex-wrap gap-1.5">
-                  <Button size="sm" variant="outline" onClick={() => setEditing(service)}>
-                    <Pencil className="h-3.5 w-3.5" />
-                    Edit
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="text-danger hover:bg-danger-soft"
-                    onClick={() => setDeleting(service)}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-              </div>
-            </Card>
-          ))}
-        </div>
+                  </div>
+                </td>
+                <td>
+                  <p className="text-sm font-semibold whitespace-nowrap text-brand tabular-nums">
+                    {formatIDR(service.price)}
+                  </p>
+                  <p className="mt-0.5 flex items-center gap-1 text-xs whitespace-nowrap text-muted">
+                    <Clock className="h-3 w-3" />
+                    {service.mode === "hourly"
+                      ? `Per jam · min. ${service.minHours} jam`
+                      : `Sesi ${service.durationMinutes} menit`}
+                    {" · "}jeda {service.bufferMinutes} menit
+                  </p>
+                </td>
+                <td>
+                  {service.isPublic ? (
+                    <Badge tone="sky">
+                      <Eye className="h-3 w-3" />
+                      Publik
+                    </Badge>
+                  ) : (
+                    <Badge tone="violet">
+                      <EyeOff className="h-3 w-3" />
+                      Custom / penawaran
+                    </Badge>
+                  )}
+                </td>
+                <td className="text-xs text-muted tabular-nums">{service.sortOrder}</td>
+                <td>
+                  <div className="flex items-center justify-end gap-1.5">
+                    <Button size="sm" variant="outline" onClick={() => setEditing(service)}>
+                      <Pencil className="h-3.5 w-3.5" />
+                      Edit
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      className="text-danger hover:bg-danger-soft"
+                      aria-label={`Hapus ${service.name}`}
+                      onClick={() => setDeleting(service)}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </TableShell>
       )}
 
       {editing ? (
@@ -330,7 +351,7 @@ function ServiceFormModal({
           <Button variant="ghost" onClick={onClose}>
             Batal
           </Button>
-          <Button variant="dark" loading={false} onClick={submit} disabled={uploading}>
+          <Button variant="primary" loading={false} onClick={submit} disabled={uploading}>
             {service ? "Simpan perubahan" : "Simpan layanan"}
           </Button>
         </>
@@ -477,7 +498,7 @@ function ServiceFormModal({
             <img
               src={form.coverUrl || "/images/stock/hero-480.webp"}
               alt="Pratinjau sampul"
-              className="h-20 w-28 shrink-0 rounded-xl border border-line bg-white object-cover"
+              className="h-20 w-28 shrink-0 rounded-2xl border border-line bg-white shadow-card object-cover"
             />
             <div className="min-w-0 flex-1 space-y-2">
               <Input
@@ -498,9 +519,9 @@ function ServiceFormModal({
                 />
                 <label
                   htmlFor="service-cover-file"
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-2 text-xs font-medium text-ink transition hover:border-berry"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-2xl border border-line bg-white shadow-card px-3 py-2 text-xs font-medium text-ink transition hover:border-brand"
                 >
-                  <ImagePlus className="h-3.5 w-3.5 text-berry" />
+                  <ImagePlus className="h-3.5 w-3.5 text-brand" />
                   {uploading ? "Mengunggah…" : "Unggah gambar (WebP)"}
                 </label>
                 <span className="text-xs text-muted">Atau gunakan foto stok yang sudah ada.</span>
@@ -510,24 +531,24 @@ function ServiceFormModal({
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-line bg-white p-3.5">
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-line bg-white shadow-card p-3.5">
             <input
               type="checkbox"
               checked={form.isActive}
               onChange={(e) => set("isActive", e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-berry"
+              className="mt-0.5 h-4 w-4 accent-brand"
             />
             <span>
               <span className="block text-sm font-medium text-ink">Aktif</span>
               <span className="mt-0.5 block text-xs text-muted">Bisa dibooking klien.</span>
             </span>
           </label>
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-line bg-white p-3.5">
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-line bg-white shadow-card p-3.5">
             <input
               type="checkbox"
               checked={form.isPublic}
               onChange={(e) => set("isPublic", e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-berry"
+              className="mt-0.5 h-4 w-4 accent-brand"
             />
             <span>
               <span className="block text-sm font-medium text-ink">Tampil di katalog publik</span>
@@ -536,7 +557,7 @@ function ServiceFormModal({
               </span>
             </span>
           </label>
-          <div className="rounded-xl border border-line bg-white p-3.5">
+          <div className="rounded-2xl border border-line bg-white shadow-card p-3.5">
             <p className="text-sm font-medium text-ink">Token penawaran</p>
             <p className="mt-1 text-xs text-muted">
               {form.isPublic

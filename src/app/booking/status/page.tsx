@@ -114,10 +114,10 @@ function StatusView() {
 
   const tokenForm = (
     <Card className="mx-auto mt-8 max-w-xl p-6 sm:p-8">
-      <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-paper text-berry">
+      <div className="mx-auto grid h-12 w-12 place-items-center rounded-xl bg-paper text-brand">
         <Search className="h-5 w-5" />
       </div>
-      <h1 className="mt-4 text-center font-display text-2xl font-medium text-ink">
+      <h1 className="mt-4 text-center font-display text-2xl text-ink">
         {token ? "Booking tidak ditemukan" : "Cek status booking"}
       </h1>
       <p className="mx-auto mt-2 max-w-md text-center text-sm leading-relaxed text-muted">
@@ -139,7 +139,7 @@ function StatusView() {
           aria-label="Link atau token status booking"
           className="flex-1"
         />
-        <Button type="submit" variant="dark">
+        <Button type="submit" variant="primary">
           Buka Status
           
         </Button>
@@ -148,7 +148,7 @@ function StatusView() {
         <button
           type="button"
           onClick={() => router.replace(`/booking/status/?token=${encodeURIComponent(lastToken)}`)}
-          className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-berry hover:underline"
+          className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-brand hover:underline"
         >
           Buka booking terakhir di perangkat ini
           
@@ -157,7 +157,7 @@ function StatusView() {
       {!token ? (
         <p className="mt-5 border-t border-line/70 pt-4 text-center text-xs text-muted">
           Belum pernah booking?{" "}
-          <Link href="/booking" className="font-medium text-berry-deep hover:underline">
+          <Link href="/booking" className="font-medium text-brand-deep hover:underline">
             Buat booking baru
           </Link>
         </p>
@@ -178,7 +178,7 @@ function StatusView() {
           <XCircle className="mx-auto h-8 w-8 text-danger" />
           <p className="mt-3 font-medium text-ink">Gagal memuat booking</p>
           <p className="mt-1 text-sm text-muted">{error}</p>
-          <Button className="mt-4" variant="dark" onClick={() => setReloadKey((k) => k + 1)}>
+          <Button className="mt-4" variant="primary" onClick={() => setReloadKey((k) => k + 1)}>
             Coba lagi
           </Button>
         </Card>
@@ -333,7 +333,7 @@ function StatusContent({
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-xs text-white/55">Status booking</p>
-              <h1 className="mt-2 font-display text-[1.9rem] leading-tight font-medium sm:text-[2.2rem]">
+              <h1 className="mt-2 font-display text-[1.9rem] leading-tight sm:text-[2.2rem]">
                 {booking.serviceName}
               </h1>
               <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-white/70">
@@ -393,7 +393,7 @@ function StatusContent({
                       <span
                         className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-xs font-medium ${
                           isDone
-                            ? "bg-berry text-white"
+                            ? "bg-brand text-white"
                             : isCurrent
                               ? "border-2 border-ink bg-white text-ink"
                               : "border border-line bg-white text-muted"
@@ -402,7 +402,7 @@ function StatusContent({
                         {isDone ? <CheckIcon className="h-4 w-4" strokeWidth={3} /> : index + 1}
                       </span>
                       {index < timeline.length - 1 ? (
-                        <span className={`hidden h-0.5 flex-1 sm:ml-2 sm:block ${isDone ? "bg-berry" : "bg-line"}`} aria-hidden />
+                        <span className={`hidden h-0.5 flex-1 sm:ml-2 sm:block ${isDone ? "bg-brand" : "bg-line"}`} aria-hidden />
                       ) : null}
                     </div>
                     <div className="pb-1">
@@ -429,7 +429,7 @@ function StatusContent({
           </div>
         ) : null}
         {booking.status === "awaiting_verification" ? (
-          <div className="flex flex-wrap items-center gap-2.5 border-b border-line/70 bg-blush/40 px-5 py-3.5 text-sm font-medium text-berry-deep sm:px-7">
+          <div className="flex flex-wrap items-center gap-2.5 border-b border-line/70 bg-brand-soft/40 px-5 py-3.5 text-sm font-medium text-brand-deep sm:px-7">
             <ShieldCheck className="h-4 w-4 shrink-0" />
             Bukti pembayaran sudah kami terima. Slot tetap ditahan sambil menunggu verifikasi owner.
           </div>
@@ -440,12 +440,12 @@ function StatusContent({
           <div className="lg:col-span-7">
             {needsPayment && holdActive ? (
               <>
-                <div className="flex items-end justify-between gap-4 rounded-xl border border-berry/50 bg-blush/40 px-4 py-4">
+                <div className="flex items-end justify-between gap-4 rounded-xl border border-brand/50 bg-brand-soft/40 px-4 py-4">
                   <div>
-                    <p className="text-xs font-medium text-berry-deep">
+                    <p className="text-xs font-medium text-brand-deep">
                       {pendingHasProof ? "Nominal yang dikirim" : "Yang perlu dibayar sekarang"}
                     </p>
-                    <p className="mt-1 font-display text-[2rem] leading-none font-medium text-ink">{formatIDR(payAmount)}</p>
+                    <p className="mt-1 font-display text-[2rem] leading-none text-ink">{formatIDR(payAmount)}</p>
                     <p className="mt-2 text-xs text-muted">
                       {booking.paymentOption === "dp"
                         ? `DP ${booking.dpPercent}% dari total ${formatIDR(booking.totalAmount)} · sisa ${formatIDR(Math.max(0, booking.totalAmount - payAmount))}`
@@ -498,7 +498,7 @@ function StatusContent({
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
                       <a href={waLink(waNumber, notifMessage)} target="_blank" rel="noopener noreferrer">
-                        <Button size="sm" variant="dark">
+                        <Button size="sm" variant="primary">
                           <MessageCircle className="h-4 w-4" />
                           Konfirmasi via WhatsApp
                         </Button>
@@ -551,7 +551,7 @@ function StatusContent({
                     menyelesaikan pelunasan.
                   </p>
                 ) : booking.status === "confirmed" ? (
-                  <p className="mt-3 rounded-xl bg-blush/40 px-3 py-2 text-xs leading-relaxed text-berry-deep">
+                  <p className="mt-3 rounded-xl bg-brand-soft/40 px-3 py-2 text-xs leading-relaxed text-brand-deep">
                     Slotmu sudah terkonfirmasi. Sisa {formatIDR(remainingBill)} dibayarkan saat pelunasan sesuai
                     kesepakatan dengan owner.
                   </p>
@@ -636,16 +636,16 @@ function StatusContent({
               </dl>
             </div>
 
-            <div className="rounded-xl border border-line bg-blush/40 p-4">
+            <div className="rounded-xl border border-line bg-brand-soft/40 p-4">
               <p className="flex items-center gap-1.5 text-sm font-medium text-ink">
-                <ShieldCheck className="h-4 w-4 text-berry" />
+                <ShieldCheck className="h-4 w-4 text-brand" />
                 Simpan link status ini
               </p>
               <p className="mt-1.5 text-xs leading-relaxed text-muted">
                 Link ini adalah kunci untuk membuka status booking, mengunggah bukti, dan melihat hasil verifikasi. Jangan
                 bagikan ke orang lain.
               </p>
-              <div className="mt-3 flex items-center gap-2 rounded-xl border border-line bg-white px-3 py-2">
+              <div className="mt-3 flex items-center gap-2 rounded-2xl border border-line bg-white shadow-card px-3 py-2">
                 <span className="min-w-0 flex-1 truncate tabular-nums text-xs text-muted">{statusUrl || `…/booking/status/?token=${token}`}</span>
                 <CopyButton text={statusUrl} label="Salin link" />
               </div>
@@ -663,7 +663,7 @@ function StatusContent({
               <button
                 type="button"
                 onClick={() => onTokenSelect(lastToken)}
-                className="text-xs font-medium text-berry hover:underline"
+                className="text-xs font-medium text-brand hover:underline"
               >
                 Buka booking terakhir di perangkat ini
               </button>
@@ -691,7 +691,7 @@ function StatusContent({
                 }}
               >
                 <Input value={tokenInput} onChange={(e) => setTokenInput(e.target.value)} placeholder="Tempel link booking lain" />
-                <Button type="submit" size="sm" variant="dark">
+                <Button type="submit" size="sm" variant="primary">
                   Buka
                 </Button>
               </form>
@@ -702,7 +702,7 @@ function StatusContent({
 
       <p className="mt-5 text-center text-xs text-muted">
         Butuh bantuan atau ingin menjadwalkan ulang?{" "}
-        <a href={waLink(waNumber, `Halo Aliyya MakeUp! Saya mau tanya soal booking ${booking.code}.`)} target="_blank" rel="noopener noreferrer" className="font-medium text-berry-deep hover:underline">
+        <a href={waLink(waNumber, `Halo Aliyya MakeUp! Saya mau tanya soal booking ${booking.code}.`)} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-deep hover:underline">
           Chat owner via WhatsApp
         </a>
       </p>
@@ -735,7 +735,7 @@ function PaymentInstructions({
       <p className="label">Pilih cara pembayaran</p>
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
         <span className="inline-flex items-center gap-1.5 rounded-md border border-line bg-paper px-3 py-1.5 font-medium text-ink">
-          <Info className="h-3.5 w-3.5 text-berry" />
+          <Info className="h-3.5 w-3.5 text-brand" />
           Nominal: {formatIDR(amount)}
         </span>
         <span className="inline-flex items-center gap-1.5 rounded-md border border-line bg-paper px-3 py-1.5 font-medium text-ink">
@@ -751,13 +751,13 @@ function PaymentInstructions({
         <div className="mt-4 grid gap-4">
           {settings.qrisImageUrl ? (
             <div className="flex flex-col gap-4 rounded-xl border border-line/80 bg-white p-4 sm:flex-row sm:items-center">
-              <div className="mx-auto w-40 shrink-0 overflow-hidden rounded-xl border border-line bg-white p-2 sm:mx-0">
+              <div className="mx-auto w-40 shrink-0 overflow-hidden rounded-2xl border border-line bg-white shadow-card p-2 sm:mx-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={settings.qrisImageUrl} alt="Kode QRIS pembayaran Aliyya MakeUp" className="w-full rounded-lg" />
               </div>
               <div className="text-center sm:text-left">
                 <p className="flex items-center justify-center gap-1.5 text-sm font-medium text-ink sm:justify-start">
-                  <QrCode className="h-4 w-4 text-berry" />
+                  <QrCode className="h-4 w-4 text-brand" />
                   Scan QRIS
                 </p>
                 <p className="mt-1.5 text-xs leading-relaxed text-muted">
@@ -776,7 +776,7 @@ function PaymentInstructions({
               {banks.map((bank) => (
                 <div key={bank.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line/80 bg-white px-4 py-3.5">
                   <div className="flex items-center gap-3">
-                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-paper text-berry">
+                    <span className="grid h-10 w-10 place-items-center rounded-xl bg-paper text-brand">
                       <Landmark className="h-5 w-5" />
                     </span>
                     <div>
@@ -885,7 +885,7 @@ function ProofUploadForm({
   return (
     <div className="mt-6 rounded-xl border border-line bg-paper p-4 sm:p-5">
       <p className="flex items-center gap-2 text-sm font-medium text-ink">
-        <Upload className="h-4 w-4 text-berry" />
+        <Upload className="h-4 w-4 text-brand" />
         Unggah bukti pembayaran
       </p>
       <p className="mt-1 text-xs leading-relaxed text-muted">
@@ -900,7 +900,7 @@ function ProofUploadForm({
             type="button"
             onClick={() => setMethod(m)}
             className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm font-medium transition ${
-              method === m ? "border-berry bg-blush/40 text-ink" : "border-line bg-white text-muted hover:border-line-strong"
+              method === m ? "border-brand bg-brand-soft/40 text-ink" : "border-line bg-white text-muted hover:border-line-strong"
             }`}
           >
             {m === "transfer" ? <Landmark className="h-4 w-4" /> : <QrCode className="h-4 w-4" />}
@@ -922,14 +922,14 @@ function ProofUploadForm({
           />
           <label
             htmlFor="proof-file"
-            className="flex min-h-[7.5rem] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-line-strong bg-white px-4 py-4 text-center transition-colors hover:border-berry hover:bg-blush/40"
+            className="flex min-h-[7.5rem] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-line-strong bg-white px-4 py-4 text-center transition-colors hover:border-brand hover:bg-brand-soft/40"
           >
             {preview ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={preview} alt="Pratinjau bukti pembayaran" className="max-h-32 rounded-lg object-contain" />
             ) : (
               <>
-                <Upload className="h-5 w-5 text-berry" />
+                <Upload className="h-5 w-5 text-brand" />
                 <span className="text-sm font-medium text-ink">Ketuk untuk pilih gambar</span>
                 <span className="text-xs text-muted">JPG, PNG, atau WebP. Otomatis dikompres ke WebP.</span>
               </>

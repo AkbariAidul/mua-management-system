@@ -137,7 +137,7 @@ export function PaymentReviewModal({ paymentId, onClose }: { paymentId: string |
           <div className="grid gap-3 rounded-xl border border-line bg-paper p-4 sm:grid-cols-3">
             <div>
               <p className="text-xs font-medium text-muted">Nominal</p>
-              <p className="mt-1 font-display text-2xl leading-none font-medium text-ink">{formatIDR(payment.amount)}</p>
+              <p className="mt-1 font-display text-2xl leading-none text-ink">{formatIDR(payment.amount)}</p>
               <p className="mt-1.5 text-xs text-muted">
                 {payment.kind === "dp" ? "DP" : payment.kind === "settlement" ? "Pelunasan" : "Pembayaran lunas"} ·{" "}
                 {METHOD_OPTIONS.find((m) => m.value === payment.method)?.label}
@@ -177,13 +177,13 @@ export function PaymentReviewModal({ paymentId, onClose }: { paymentId: string |
                 </div>
               )}
               {payment.proofUrl ? (
-                <a href={payment.proofUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs font-medium text-berry hover:underline">
+                <a href={payment.proofUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs font-medium text-brand hover:underline">
                   Buka ukuran penuh
                 </a>
               ) : null}
             </div>
             <div className="space-y-3 sm:col-span-3">
-              <div className="rounded-xl border border-line bg-white p-3.5 text-xs leading-relaxed">
+              <div className="rounded-2xl border border-line bg-white shadow-card p-3.5 text-xs leading-relaxed">
                 <p className="font-medium text-ink">Keterangan dari klien</p>
                 <p className="mt-1 text-muted">{payment.proofNote || "—"}</p>
                 <p className="mt-2 text-xs text-muted">
@@ -214,7 +214,7 @@ export function PaymentReviewModal({ paymentId, onClose }: { paymentId: string |
                     </Select>
                   </Field>
                   {selectedAccount && creditAccount ? (
-                    <div className="rounded-xl border border-line bg-blush/40 p-3.5 text-xs leading-relaxed text-ink-2">
+                    <div className="rounded-xl border border-line bg-brand-soft/40 p-3.5 text-xs leading-relaxed text-ink-2">
                       <p className="font-medium text-ink">Jurnal otomatis saat diverifikasi</p>
                       <p className="mt-1 font-sans tabular-nums text-xs">
                         Dr {selectedAccount.name} {formatIDR(payment.amount)}
@@ -419,14 +419,14 @@ export function RecordPaymentModal({ bookingId, onClose }: { bookingId: string |
           <div>
             <p className="label">Lampiran bukti (opsional)</p>
             <input id="record-proof" type="file" accept="image/*" className="sr-only" onChange={(e) => pickFile(e.target.files?.[0] ?? null)} />
-            <label htmlFor="record-proof" className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-dashed border-line bg-white px-4 py-3 text-xs font-medium text-ink-2 transition hover:border-berry">
-              <Upload className="h-4 w-4 text-berry" />
+            <label htmlFor="record-proof" className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-dashed border-line bg-white px-4 py-3 text-xs font-medium text-ink-2 transition hover:border-brand">
+              <Upload className="h-4 w-4 text-brand" />
               {file ? `${file.name}${fileInfo ? ` · ${fileInfo}` : ""}` : "Pilih foto bukti (dikompres ke WebP)"}
             </label>
           </div>
 
-          <div className="flex items-start gap-2.5 rounded-xl border border-line bg-blush/40 px-4 py-3 text-xs leading-relaxed text-ink-2">
-            <ReceiptText className="mt-0.5 h-4 w-4 shrink-0 text-berry" />
+          <div className="flex items-start gap-2.5 rounded-xl border border-line bg-brand-soft/40 px-4 py-3 text-xs leading-relaxed text-ink-2">
+            <ReceiptText className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
             <span>
               {accounted
                 ? "Booking sudah selesai: pembayaran ini melunasi piutang usaha. Jurnal dibuat Dr kas/bank, Cr Piutang Usaha."
@@ -476,7 +476,7 @@ export function CompleteBookingModal({ bookingId, onClose }: { bookingId: string
           <Button variant="ghost" onClick={onClose} disabled={busy !== null}>
             Batal
           </Button>
-          <Button variant="dark" loading={busy === "complete"} onClick={submit} disabled={!booking || booking.status !== "confirmed"}>
+          <Button variant="primary" loading={busy === "complete"} onClick={submit} disabled={!booking || booking.status !== "confirmed"}>
             <CheckIcon className="h-4 w-4" />
             Tandai Selesai
           </Button>
@@ -603,8 +603,8 @@ export function CancelBookingModal({ bookingId, onClose }: { bookingId: string |
                 dikembalikan sekarang atau belum.
               </p>
               <div className="mt-3 space-y-2">
-                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-line bg-white p-3">
-                  <input type="radio" checked={refund} onChange={() => setRefund(true)} className="mt-0.5 accent-berry" />
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-line bg-white shadow-card p-3">
+                  <input type="radio" checked={refund} onChange={() => setRefund(true)} className="mt-0.5 accent-brand" />
                   <span>
                     <span className="block text-sm font-medium text-ink">Kembalikan dana ke klien</span>
                     <span className="mt-0.5 block text-xs text-muted">
@@ -612,8 +612,8 @@ export function CancelBookingModal({ bookingId, onClose }: { bookingId: string |
                     </span>
                   </span>
                 </label>
-                <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-line bg-white p-3">
-                  <input type="radio" checked={!refund} onChange={() => setRefund(false)} className="mt-0.5 accent-berry" />
+                <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-line bg-white shadow-card p-3">
+                  <input type="radio" checked={!refund} onChange={() => setRefund(false)} className="mt-0.5 accent-brand" />
                   <span>
                     <span className="block text-sm font-medium text-ink">Belum dikembalikan</span>
                     <span className="mt-0.5 block text-xs text-muted">
@@ -655,9 +655,9 @@ export function PaymentSummaryRow({ paymentId, onOpen }: { paymentId: string; on
   const payment = snapshot?.payments.find((p) => p.id === paymentId);
   if (!payment) return null;
   return (
-    <button type="button" onClick={onOpen} className="flex w-full items-center justify-between gap-3 rounded-xl border border-line bg-white px-4 py-3 text-left transition hover:border-berry">
+    <button type="button" onClick={onOpen} className="flex w-full items-center justify-between gap-3 rounded-2xl border border-line bg-white shadow-card px-4 py-3 text-left transition hover:border-brand">
       <span className="flex items-center gap-2 text-sm font-medium text-ink">
-        <RotateCcw className="h-4 w-4 text-berry" />
+        <RotateCcw className="h-4 w-4 text-brand" />
         {formatIDR(payment.amount)}
       </span>
       <Badge tone="sun">Perlu dicek</Badge>

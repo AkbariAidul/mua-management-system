@@ -94,7 +94,7 @@ export default function GeneralJournalPage() {
         actions={
           <>
             <CsvButton filename={`jurnal-umum-${range.from}-${range.to}.csv`} rows={exportRows} />
-            <Button size="sm" variant="dark" onClick={() => setFormOpen(true)}>
+            <Button size="sm" variant="primary" onClick={() => setFormOpen(true)}>
               <Plus className="h-4 w-4" />
               Jurnal manual
             </Button>
@@ -261,7 +261,7 @@ export default function GeneralJournalPage() {
               Batal
             </Button>
             <Button
-              variant="dark"
+              variant="primary"
               loading={busy === "reverse"}
               onClick={async () => {
                 if (!reversing) return;
@@ -408,7 +408,7 @@ function ManualJournalModal({ onClose, onSaved }: { onClose: () => void; onSaved
             Batal
           </Button>
           <Button
-            variant="dark"
+            variant="primary"
             loading={busy === "saveJournal"}
             onClick={submit}
             disabled={closed || totals.debit === 0 || totals.debit !== totals.credit}
@@ -515,7 +515,7 @@ function ManualJournalModal({ onClose, onSaved }: { onClose: () => void; onSaved
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-white px-4 py-3 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-white shadow-card px-4 py-3 text-sm">
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
             <span>
               <span className="text-xs text-muted">Total debit </span>

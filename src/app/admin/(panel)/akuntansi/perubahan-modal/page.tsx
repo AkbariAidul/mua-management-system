@@ -52,7 +52,7 @@ export default function EquityStatementPage() {
         <Card className="overflow-hidden lg:col-span-8">
           <div className="border-b border-line/70 px-5 py-4 sm:px-6">
             <p className="eyebrow">Perubahan modal</p>
-            <h2 className="mt-1.5 font-display text-xl font-medium text-ink">
+            <h2 className="mt-1.5 font-display text-xl text-ink">
               Periode {formatDateID(range.from)} – {formatDateID(range.to)}
             </h2>
           </div>
@@ -75,7 +75,7 @@ export default function EquityStatementPage() {
             <div className="mt-4 flex items-center justify-between gap-4 rounded-xl bg-ink px-4 py-4 text-white sm:px-5">
               <div>
                 <p className="text-xs font-medium text-white/60">Modal akhir</p>
-                <p className="mt-1 font-display text-2xl leading-none font-medium sm:text-[1.7rem]">
+                <p className="mt-1 font-display text-2xl leading-none sm:text-[1.7rem]">
                   {formatIDR(report.computedEndingEquity)}
                 </p>
               </div>

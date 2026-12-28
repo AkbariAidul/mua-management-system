@@ -41,7 +41,7 @@ export default function AdminMorePage() {
       />
 
       <Card className="flex items-center gap-3.5 bg-ink p-4 text-white sm:p-5">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-white/10 font-display text-lg font-medium text-white">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-white/10 font-display text-lg text-white">
           {(snapshot.settings.brandName || "A").slice(0, 1).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
@@ -130,7 +130,7 @@ function Row({
 }) {
   return (
     <Link href={href} className="flex items-center gap-3 px-4 py-3.5 transition hover:bg-paper">
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-paper text-berry">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-paper text-brand">
         <Icon className="h-4.5 w-4.5" />
       </span>
       <span className="min-w-0 flex-1">

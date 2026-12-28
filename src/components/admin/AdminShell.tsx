@@ -41,9 +41,14 @@ function normalize(path: string): string {
 
 function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
-    <Link href="/admin" className="flex flex-col">
-      <span className="font-display text-lg leading-none font-medium tracking-tight text-ink">Aliyya MakeUp</span>
-      {!compact ? <span className="mt-1 text-xs text-muted">Panel admin</span> : null}
+    <Link href="/admin" className="flex items-center gap-2.5">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand text-sm font-bold text-white shadow-[0_6px_16px_rgba(36,71,249,0.28)]">
+        A
+      </span>
+      <span className="flex flex-col">
+        <span className="font-display text-[0.95rem] leading-none text-ink">Aliyya MakeUp</span>
+        {!compact ? <span className="mt-1 text-xs text-muted">Panel admin</span> : null}
+      </span>
     </Link>
   );
 }
@@ -55,17 +60,17 @@ function SidebarLink({ item, pathname, badge }: { item: NavItem; pathname: strin
     <Link
       href={item.href}
       className={cn(
-        "group flex items-center gap-2.5 rounded-lg px-3 py-2 text-[0.82rem] font-medium transition-colors",
-        active ? "bg-ink text-white" : "text-ink-2 hover:bg-paper hover:text-ink",
+        "group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[0.82rem] font-medium transition-colors",
+        active ? "bg-brand-soft font-semibold text-brand-deep" : "text-ink-2 hover:bg-paper hover:text-ink",
       )}
     >
-      <Icon className={cn("h-4 w-4 shrink-0", active ? "text-white/70" : "text-muted group-hover:text-berry")} />
+      <Icon className={cn("h-4 w-4 shrink-0", active ? "text-brand" : "text-muted group-hover:text-brand")} />
       <span className="truncate">{item.label}</span>
       {badge ? (
         <span
           className={cn(
-            "ml-auto rounded-full px-1.5 py-0.5 text-xs font-medium tabular-nums",
-            active ? "bg-white/15 text-white" : "bg-danger-soft text-danger",
+            "ml-auto rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums",
+            active ? "bg-brand text-white" : "bg-danger-soft text-danger",
           )}
         >
           {badge}
@@ -78,7 +83,7 @@ function SidebarLink({ item, pathname, badge }: { item: NavItem; pathname: strin
 function SidebarSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <p className="mb-1.5 px-3 text-xs font-medium text-muted">{title}</p>
+      <p className="mb-1.5 px-3 text-xs font-semibold text-muted">{title}</p>
       <div className="space-y-0.5">{children}</div>
     </div>
   );
@@ -233,8 +238,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
           </nav>
 
           <div className="border-t border-line p-3">
-            <div className="flex items-center gap-2.5 rounded-lg bg-paper px-3 py-2.5">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-ink text-xs font-medium text-white">
+            <div className="flex items-center gap-2.5 rounded-xl bg-paper px-3 py-2.5">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-brand-deep">
                 {(session.email[0] ?? "A").toUpperCase()}
               </span>
               <div className="min-w-0 flex-1">
@@ -277,7 +282,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Buka menu admin"
-              className="grid h-9 w-9 place-items-center rounded-md border border-line-strong bg-white text-ink transition-colors hover:border-ink"
+              className="grid h-9 w-9 place-items-center rounded-full border border-line-strong bg-white text-ink transition-colors hover:border-brand hover:text-brand"
             >
               <Menu className="h-4 w-4" />
             </button>
@@ -291,7 +296,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <div className="absolute inset-y-0 right-0 flex w-[84%] max-w-xs flex-col border-l border-line bg-white">
               <div className="flex h-16 items-center justify-between border-b border-line px-4">
                 <div>
-                  <p className="font-display text-lg font-medium text-ink">Menu admin</p>
+                  <p className="font-display text-lg text-ink">Menu admin</p>
                   <p className="mt-0.5 truncate text-xs text-muted">{session.email}</p>
                 </div>
                 <button
@@ -392,10 +397,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   href={tab.href}
                   className={cn(
                     "flex flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-xs font-medium transition-colors",
-                    active ? "text-ink" : "text-muted",
+                    active ? "text-brand-deep" : "text-muted",
                   )}
                 >
-                  <span className={cn("grid h-7 w-10 place-items-center rounded-md transition-colors", active ? "bg-blush text-berry-deep" : "text-muted")}>
+                  <span className={cn("grid h-7 w-10 place-items-center rounded-full transition-colors", active ? "bg-brand-soft text-brand" : "text-muted")}>
                     <Icon className="h-4 w-4" />
                   </span>
                   {tab.label}

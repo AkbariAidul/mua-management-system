@@ -43,23 +43,23 @@ export function StatCard({
   className?: string;
 }) {
   const tones: Record<string, string> = {
-    sky: "bg-blush text-berry-deep",
+    sky: "bg-brand-soft text-brand-deep",
     sun: "bg-ochre-soft text-ochre",
     mint: "bg-moss-soft text-moss",
     rose: "bg-danger-soft text-danger",
     ink: "bg-paper text-ink",
   };
   const inner = (
-    <Card className={cn("h-full p-4 transition-colors sm:p-5", href && "hover:border-line-strong", className)}>
+    <Card className={cn("h-full p-4 transition-all sm:p-5", href && "hover:-translate-y-0.5 hover:border-brand-soft-deep hover:shadow-lift", className)}>
       <div className="flex items-start justify-between gap-3">
         <p className="text-xs font-medium text-muted">{label}</p>
         {Icon ? (
-          <span className={cn("grid h-8 w-8 shrink-0 place-items-center rounded-md", tones[tone])}>
+          <span className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-xl", tones[tone])}>
             <Icon className="h-4 w-4" />
           </span>
         ) : null}
       </div>
-      <p className="mt-3 font-sans text-[1.55rem] leading-none font-medium tracking-tight text-ink tabular-nums sm:text-[1.7rem]">
+      <p className="mt-3 font-sans text-[1.55rem] leading-none font-semibold tracking-tight text-ink tabular-nums sm:text-[1.7rem]">
         {value}
       </p>
       {hint ? <p className="mt-2 text-xs leading-relaxed text-muted">{hint}</p> : null}
@@ -96,7 +96,7 @@ export function PeriodBar({
     <Card className="p-3.5 sm:p-4">
       <div className="flex flex-wrap items-center gap-2">
         <span className="mr-1 inline-flex items-center gap-1.5 text-xs font-medium text-ink-2">
-          <CalendarRange className="h-4 w-4 text-berry" />
+          <CalendarRange className="h-4 w-4 text-brand" />
           Periode
         </span>
         {presets.map((preset) => (
@@ -105,8 +105,8 @@ export function PeriodBar({
             type="button"
             onClick={() => onChange(preset.range)}
             className={cn(
-              "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
-              isSame(preset.range) ? "bg-ink text-white" : "border border-line bg-white text-ink-2 hover:border-ink",
+              "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
+              isSame(preset.range) ? "bg-brand text-white shadow-[0_6px_16px_rgba(36,71,249,0.22)]" : "border border-line bg-white text-ink-2 hover:border-brand hover:text-brand",
             )}
           >
             {preset.label}
@@ -184,7 +184,7 @@ export function HintBanner({
 
 export function SeeAllLink({ href, children }: { href: string; children: ReactNode }) {
   return (
-    <Link href={href} className="inline-flex items-center gap-1 text-xs font-medium text-berry-deep hover:underline">
+    <Link href={href} className="inline-flex items-center gap-1 text-xs font-medium text-brand-deep hover:underline">
       {children}
       <ChevronRight className="h-3.5 w-3.5" />
     </Link>
@@ -205,11 +205,29 @@ export function ReportCard({
   return (
     <Card className={cn("overflow-hidden", className)}>
       <div className="border-b border-line px-5 py-4 sm:px-6">
-        <h2 className="font-display text-xl font-medium text-ink">{title}</h2>
+        <h2 className="font-display text-xl text-ink">{title}</h2>
         {subtitle ? <p className="mt-1 text-xs leading-relaxed text-muted sm:text-sm">{subtitle}</p> : null}
       </div>
       {children}
     </Card>
+  );
+}
+
+export function TableShell({
+  children,
+  minWidth = "min-w-[48rem]",
+  className,
+}: {
+  children: ReactNode;
+  minWidth?: string;
+  className?: string;
+}) {
+  return (
+    <div className={cn("table-shell", className)}>
+      <div className="table-scroll">
+        <table className={cn("data-table", minWidth)}>{children}</table>
+      </div>
+    </div>
   );
 }
 

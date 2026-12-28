@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ChevronDown, Clock, MessageCircle } from "lucide-react";
+import { ArrowRight, CalendarCheck, Check as CheckIcon, ChevronDown, Clock, MessageCircle, Sparkles, WalletCards } from "lucide-react";
 import { PublicShell, usePublicData } from "@/components/public/PublicShell";
 import { SmartImage } from "@/components/SmartImage";
 import { Button, LoadingBlock, SectionTitle } from "@/components/ui";
@@ -102,72 +102,98 @@ function HomeContent() {
   return (
     <>
       {/* ---------------------------------- Hero --------------------------------- */}
-      <section className="mx-auto max-w-6xl px-4 pt-10 pb-12 sm:px-6 sm:pt-16 sm:pb-16 lg:pt-20">
-        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
-          <div className="lg:col-span-6">
-            <p className="eyebrow">Makeup artist di {city}</p>
+      <section className="relative overflow-hidden">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[30rem] bg-gradient-to-b from-brand-soft via-brand-soft/50 to-transparent" />
+        <div className="relative mx-auto max-w-6xl px-4 pt-12 pb-10 sm:px-6 sm:pt-16 lg:pb-14">
+          <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
+            <div className="lg:col-span-6">
+              <p className="eyebrow">
+                <Sparkles className="h-3.5 w-3.5" />
+                Makeup artist di {city}
+              </p>
 
-            <h1 className="mt-4 font-display text-[2.75rem] leading-[1.04] font-medium tracking-[-0.02em] text-ink sm:text-[3.8rem] lg:text-[4.35rem]">
-              Riasan yang membuatmu percaya diri di setiap momen.
-            </h1>
+              <h1 className="mt-5 font-display text-[2.4rem] leading-[1.14] text-ink sm:text-[3rem] lg:text-[3.45rem]">
+                Riasan yang bikin kamu <span className="text-brand">percaya diri</span> di setiap momen.
+              </h1>
 
-            <p className="mt-6 max-w-xl text-[0.98rem] leading-relaxed text-muted sm:text-lg">
-              Dari wisuda sampai hari pernikahan, {settings?.brandName || "Aliyya MakeUp"} bantu temukan look yang
-              paling kamu. Konsultasi dulu via WhatsApp, lalu pilih jadwal dan bayar DP langsung dari web.
-            </p>
+              <p className="mt-5 max-w-xl text-[0.98rem] leading-relaxed text-muted sm:text-[1.05rem]">
+                Dari wisuda sampai hari pernikahan, {settings?.brandName || "Aliyya MakeUp"} bantu temukan look yang
+                paling kamu. Konsultasi dulu via WhatsApp, lalu pilih jadwal dan bayar DP langsung dari web.
+              </p>
 
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Link href="/booking" className="sm:w-auto">
-                <Button size="lg" className="w-full sm:w-auto">
-                  Booking sekarang
-                </Button>
-              </Link>
-              <a href={waHref} target="_blank" rel="noopener noreferrer" className="sm:w-auto">
-                <Button variant="outline" size="lg" className="w-full sm:w-auto">
-                  <MessageCircle className="h-4 w-4" />
-                  Konsultasi via WhatsApp
-                </Button>
-              </a>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+                <Link href="/booking" className="sm:w-auto">
+                  <Button size="lg" className="w-full sm:w-auto">
+                    Booking sekarang
+                    <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+                <a href={waHref} target="_blank" rel="noopener noreferrer" className="sm:w-auto">
+                  <Button variant="outline" size="lg" className="w-full bg-white sm:w-auto">
+                    <MessageCircle className="h-4 w-4" />
+                    Konsultasi via WhatsApp
+                  </Button>
+                </a>
+              </div>
+
+              <dl className="mt-9 grid gap-3 sm:grid-cols-3">
+                {[
+                  { icon: CalendarCheck, title: "Tanpa daftar akun", text: "Cukup nama & WhatsApp" },
+                  { icon: WalletCards, title: "DP atau lunas", text: "QRIS atau transfer bank" },
+                  { icon: Clock, title: "Jadwal real-time", text: "Slot langsung terlihat" },
+                ].map(({ icon: Icon, title, text }) => (
+                  <div key={title} className="rounded-2xl border border-line bg-white/85 p-3.5">
+                    <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-soft text-brand">
+                      <Icon className="h-4 w-4" />
+                    </span>
+                    <dt className="mt-2.5 text-xs font-semibold text-ink">{title}</dt>
+                    <dd className="mt-0.5 text-xs leading-relaxed text-muted">{text}</dd>
+                  </div>
+                ))}
+              </dl>
             </div>
 
-            <dl className="mt-10 grid grid-cols-3 gap-3 border-t border-line pt-5 text-sm">
-              {[
-                ["Tanpa daftar akun", "Cukup nama & WhatsApp"],
-                ["DP atau lunas", "QRIS atau transfer bank"],
-                ["Jadwal real-time", "Slot langsung terlihat"],
-              ].map(([title, text]) => (
-                <div key={title}>
-                  <dt className="font-medium text-ink">{title}</dt>
-                  <dd className="mt-1 text-xs leading-relaxed text-muted">{text}</dd>
+            <div className="lg:col-span-6">
+              <figure className="relative mx-auto w-full max-w-md pb-4 lg:ml-auto">
+                <div className="rounded-[2rem] bg-brand-soft p-2.5">
+                  <div className="overflow-hidden rounded-[1.6rem] bg-white">
+                    <SmartImage
+                      src={heroImage}
+                      alt="Makeup artist tersenyum sambil memegang kuas makeup"
+                      priority
+                      sizes="(max-width: 1024px) 90vw, 440px"
+                      className="aspect-[4/5] w-full object-cover object-top"
+                    />
+                  </div>
                 </div>
-              ))}
-            </dl>
+                <div className="absolute -bottom-1 -left-2 flex items-center gap-3 rounded-2xl border border-line bg-white px-4 py-3 shadow-lift sm:-left-6">
+                  <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand text-white">
+                    <WalletCards className="h-4 w-4" />
+                  </span>
+                  <div>
+                    <p className="text-xs font-semibold text-ink">DP {dpPercent}%</p>
+                    <p className="text-xs text-muted">QRIS atau transfer bank</p>
+                  </div>
+                </div>
+                <span className="absolute top-4 -right-1 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-brand-deep shadow-card sm:-right-4">
+                  <span className="h-1.5 w-1.5 rounded-full bg-moss" />
+                  Slot real-time
+                </span>
+              </figure>
+            </div>
           </div>
 
-          <div className="lg:col-span-6">
-            <figure className="mx-auto max-w-md lg:ml-auto">
-              <div className="overflow-hidden rounded-xl border border-line bg-white">
-                <SmartImage
-                  src={heroImage}
-                  alt="Makeup artist tersenyum sambil memegang kuas makeup"
-                  priority
-                  sizes="(max-width: 1024px) 90vw, 440px"
-                  className="aspect-[4/5] w-full object-cover object-top"
-                />
-              </div>
-              <figcaption className="mt-3 flex items-start justify-between gap-4 text-xs text-muted">
-                <span>Look disesuaikan dengan acara dan kepribadianmu.</span>
-                <span className="shrink-0 text-right">DP {dpPercent}% · per jam atau sesi</span>
-              </figcaption>
-            </figure>
-          </div>
+          <ul className="mt-12 flex flex-wrap gap-2 sm:mt-14">
+            {MOMENTS.map((item) => (
+              <li
+                key={item}
+                className="rounded-full border border-line bg-white px-4 py-2 text-xs font-medium text-ink-2"
+              >
+                {item}
+              </li>
+            ))}
+          </ul>
         </div>
-
-        <ul className="mt-12 flex flex-wrap gap-x-7 gap-y-2 border-y border-line py-4 text-sm text-muted sm:mt-16">
-          {MOMENTS.map((item) => (
-            <li key={item}>{item}</li>
-          ))}
-        </ul>
       </section>
 
       {/* -------------------------------- Services ------------------------------- */}
@@ -180,14 +206,15 @@ function HomeContent() {
           />
           <Link
             href="/layanan"
-            className="border-b border-ink pb-1 text-sm font-medium text-ink transition-colors hover:border-berry hover:text-berry"
+            className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-white px-4 py-2 text-sm font-semibold text-ink-2 transition-colors hover:border-brand hover:text-brand"
           >
             Lihat semua layanan
+            <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 
         {services.length === 0 ? (
-          <p className="mt-10 rounded-xl border border-dashed border-line-strong bg-white p-10 text-center text-sm text-muted">
+          <p className="mt-10 rounded-2xl border border-dashed border-line-strong bg-white p-10 text-center text-sm text-muted">
             Daftar layanan sedang disiapkan. Silakan hubungi kami via WhatsApp.
           </p>
         ) : (
@@ -195,19 +222,21 @@ function HomeContent() {
             {services.slice(0, 3).map((service) => (
               <article
                 key={service.id}
-                className="flex flex-col overflow-hidden rounded-xl border border-line bg-white transition-colors hover:border-line-strong"
+                className="group flex flex-col overflow-hidden rounded-2xl border border-line bg-white shadow-card transition-all hover:-translate-y-1 hover:shadow-lift"
               >
                 <div className="aspect-[4/3] overflow-hidden bg-paper">
                   <SmartImage
                     src={service.coverUrl}
                     alt={service.name}
                     sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
-                    className="h-full w-full object-cover"
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
                 </div>
                 <div className="flex flex-1 flex-col p-5">
-                  <p className="text-xs font-medium text-berry">{service.category}</p>
-                  <h3 className="mt-2 font-display text-[1.35rem] leading-snug font-medium text-ink">{service.name}</h3>
+                  <span className="inline-flex w-fit rounded-full bg-brand-soft px-2.5 py-1 text-xs font-semibold text-brand-deep">
+                    {service.category}
+                  </span>
+                  <h3 className="mt-3 font-display text-[1.2rem] leading-snug text-ink">{service.name}</h3>
                   <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted">{service.description}</p>
                   <p className="mt-4 flex items-center gap-1.5 text-xs text-muted">
                     <Clock className="h-3.5 w-3.5" aria-hidden />
@@ -218,7 +247,7 @@ function HomeContent() {
                       <span className="block text-xs text-muted">
                         {service.mode === "hourly" ? "Mulai dari" : "Harga"}
                       </span>
-                      <span className="mt-0.5 block font-display text-[1.4rem] font-medium text-ink">
+                      <span className="mt-0.5 block font-display text-[1.35rem] text-brand">
                         {formatIDR(service.price)}
                         <span className="ml-1 font-sans text-xs font-normal text-muted">
                           / {service.mode === "hourly" ? "jam" : "sesi"}
@@ -226,7 +255,7 @@ function HomeContent() {
                       </span>
                     </div>
                     <Link href={`/booking?layanan=${service.slug}`}>
-                      <Button size="sm" variant="outline">
+                      <Button size="sm" variant="secondary">
                         Booking
                       </Button>
                     </Link>
@@ -239,8 +268,8 @@ function HomeContent() {
       </section>
 
       {/* ---------------------------------- Steps -------------------------------- */}
-      <section className="mt-16 border-y border-line bg-white sm:mt-24">
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16">
+      <section className="mt-16 bg-paper py-14 sm:mt-24 sm:py-20">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6">
           <div className="flex flex-wrap items-end justify-between gap-6">
             <SectionTitle eyebrow="Cara booking" title="Empat langkah, tanpa ribet." />
             <p className="max-w-sm text-sm leading-relaxed text-muted">
@@ -248,17 +277,19 @@ function HomeContent() {
             </p>
           </div>
 
-          <ol className="mt-10 grid gap-7 sm:grid-cols-2 lg:grid-cols-4">
+          <ol className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((step, index) => (
-              <li key={step.title} className="border-t border-line pt-4 lg:border-t-0 lg:border-l lg:pt-0 lg:pl-5">
-                <p className="text-xs font-medium text-berry">Langkah {index + 1}</p>
-                <h3 className="mt-2 text-[0.98rem] font-medium text-ink">{step.title}</h3>
+              <li key={step.title} className="rounded-2xl border border-line bg-white p-5 shadow-card">
+                <span className="grid h-10 w-10 place-items-center rounded-xl bg-brand-soft font-display text-sm text-brand-deep">
+                  {index + 1}
+                </span>
+                <h3 className="mt-4 text-[0.98rem] font-semibold text-ink">{step.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted">{step.text}</p>
               </li>
             ))}
           </ol>
 
-          <p className="mt-9 border-t border-line pt-5 text-sm leading-relaxed text-muted">
+          <p className="mt-9 text-sm leading-relaxed text-muted">
             Layanan custom atau permintaan khusus di luar katalog? Konsultasi dulu via WhatsApp, lalu owner mengirim
             link penawaran khusus untuk kamu.
           </p>
@@ -275,15 +306,16 @@ function HomeContent() {
           />
           <Link
             href="/galeri"
-            className="border-b border-ink pb-1 text-sm font-medium text-ink transition-colors hover:border-berry hover:text-berry"
+            className="inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-white px-4 py-2 text-sm font-semibold text-ink-2 transition-colors hover:border-brand hover:text-brand"
           >
             Buka galeri lengkap
+            <ArrowRight className="h-4 w-4" />
           </Link>
         </div>
 
         {galleryCategories.length > 0 ? (
           <>
-            <div className="no-scrollbar mt-8 flex gap-6 overflow-x-auto border-b border-line pb-0">
+            <div className="no-scrollbar mt-8 flex gap-2 overflow-x-auto pb-1">
               {galleryCategories.map((cat) => {
                 const active = activeCategory === cat.id;
                 return (
@@ -291,10 +323,10 @@ function HomeContent() {
                     key={cat.id}
                     type="button"
                     onClick={() => setCategoryId(cat.id)}
-                    className={`shrink-0 border-b-2 pb-2.5 text-sm transition-colors ${
+                    className={`shrink-0 rounded-full px-4 py-2 text-sm transition-colors ${
                       active
-                        ? "border-berry font-medium text-ink"
-                        : "border-transparent text-muted hover:text-ink"
+                        ? "bg-brand font-semibold text-white shadow-[0_6px_16px_rgba(36,71,249,0.22)]"
+                        : "border border-line bg-white font-medium text-ink-2 hover:border-brand hover:text-brand"
                     }`}
                   >
                     {cat.name}
@@ -307,15 +339,15 @@ function HomeContent() {
               <div className="mt-6 grid gap-5 lg:grid-cols-2">
                 {primaryItem ? (
                   <Link href="/galeri" className="group block">
-                    <div className="overflow-hidden rounded-xl border border-line bg-white">
+                    <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
                       <SmartImage
                         src={primaryItem.imageUrl}
                         alt={primaryItem.altText}
                         sizes="(max-width: 1024px) 100vw, 50vw"
-                        className="aspect-[4/5] w-full object-cover"
+                        className="aspect-[4/5] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                       />
                     </div>
-                    <p className="mt-2.5 text-sm text-ink">
+                    <p className="mt-2.5 text-sm font-medium text-ink">
                       {primaryItem.caption || galleryCategories.find((c) => c.id === primaryItem.categoryId)?.name}
                     </p>
                   </Link>
@@ -323,12 +355,12 @@ function HomeContent() {
                 <div className="grid content-start gap-5 sm:grid-cols-2">
                   {secondaryItems.map((item) => (
                     <Link key={item.id} href="/galeri" className="group block">
-                      <div className="overflow-hidden rounded-xl border border-line bg-white">
+                      <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card">
                         <SmartImage
                           src={item.thumbUrl}
                           alt={item.altText}
                           sizes="(max-width: 1024px) 50vw, 25vw"
-                          className="aspect-[4/5] w-full object-cover"
+                          className="aspect-[4/5] w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
                         />
                       </div>
                       <p className="mt-2 text-xs leading-relaxed text-muted">
@@ -355,15 +387,17 @@ function HomeContent() {
       <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
         <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-14">
           <figure className="mx-auto w-full max-w-md lg:col-span-5">
-            <div className="overflow-hidden rounded-xl border border-line bg-white">
-              <SmartImage
-                src={aboutImage}
-                alt="Makeup artist menyiapkan palet dan kuas makeup"
-                sizes="(max-width: 1024px) 90vw, 420px"
-                className="aspect-[4/5] w-full object-cover"
-              />
+            <div className="rounded-[2rem] bg-brand-soft p-2.5">
+              <div className="overflow-hidden rounded-[1.6rem] bg-white">
+                <SmartImage
+                  src={aboutImage}
+                  alt="Makeup artist menyiapkan palet dan kuas makeup"
+                  sizes="(max-width: 1024px) 90vw, 420px"
+                  className="aspect-[4/5] w-full object-cover"
+                />
+              </div>
             </div>
-            <figcaption className="mt-3 text-xs text-muted">
+            <figcaption className="mt-3 text-center text-xs text-muted">
               Konsultasi dulu, baru tentukan jadwal.
             </figcaption>
           </figure>
@@ -378,18 +412,23 @@ function HomeContent() {
                 "Aliyya MakeUp percaya bahwa riasan yang tepat membuat kamu merasa nyaman dan percaya diri. Setiap look dibicarakan dulu lewat WhatsApp, lalu dijadwalkan dengan rapi lewat sistem booking online."}
             </p>
 
-            <dl className="mt-7 divide-y divide-line border-y border-line">
+            <dl className="mt-7 grid gap-3">
               {PRINCIPLES.map((item) => (
-                <div key={item.title} className="grid gap-1 py-3.5 sm:grid-cols-[10rem_1fr] sm:gap-4">
-                  <dt className="text-sm font-medium text-ink">{item.title}</dt>
-                  <dd className="text-sm leading-relaxed text-muted">{item.text}</dd>
+                <div key={item.title} className="flex items-start gap-3 rounded-2xl bg-paper p-4">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-soft text-brand">
+                    <CheckIcon className="h-4 w-4" strokeWidth={2.5} />
+                  </span>
+                  <div>
+                    <dt className="text-sm font-semibold text-ink">{item.title}</dt>
+                    <dd className="mt-0.5 text-sm leading-relaxed text-muted">{item.text}</dd>
+                  </div>
                 </div>
               ))}
             </dl>
 
             <div className="mt-7">
               <a href={waHref} target="_blank" rel="noopener noreferrer">
-                <Button variant="outline">
+                <Button variant="outline" className="bg-white">
                   <MessageCircle className="h-4 w-4" />
                   Tanya-tanya dulu via WhatsApp
                 </Button>
@@ -409,30 +448,37 @@ function HomeContent() {
               description="Beberapa pertanyaan yang paling sering muncul. Kalau belum terjawab, langsung chat kami saja."
             />
             <a href={waHref} target="_blank" rel="noopener noreferrer" className="mt-6 inline-block">
-              <Button variant="outline">
+              <Button variant="outline" className="bg-white">
                 <MessageCircle className="h-4 w-4" />
                 Tanya via WhatsApp
               </Button>
             </a>
           </div>
-          <div className="border-t border-line lg:col-span-8">
+          <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-card lg:col-span-8">
             {FAQS.map((faq, index) => {
               const open = openFaq === index;
               return (
-                <div key={faq.q} className="border-b border-line">
+                <div key={faq.q} className="border-b border-line last:border-b-0">
                   <button
                     type="button"
                     onClick={() => setOpenFaq(open ? null : index)}
                     aria-expanded={open}
-                    className="flex w-full items-center justify-between gap-4 py-5 text-left"
+                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left sm:px-6 sm:py-5"
                   >
-                    <span className="text-sm font-medium text-ink sm:text-[0.95rem]">{faq.q}</span>
-                    <ChevronDown
-                      className={`h-4 w-4 shrink-0 text-muted transition-transform ${open ? "rotate-180" : ""}`}
-                      aria-hidden
-                    />
+                    <span className={`text-sm font-semibold sm:text-[0.95rem] ${open ? "text-brand" : "text-ink"}`}>
+                      {faq.q}
+                    </span>
+                    <span
+                      className={`grid h-7 w-7 shrink-0 place-items-center rounded-full transition-colors ${
+                        open ? "bg-brand-soft text-brand" : "bg-paper text-muted"
+                      }`}
+                    >
+                      <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
+                    </span>
                   </button>
-                  {open ? <p className="max-w-2xl pb-5 text-sm leading-relaxed text-muted">{faq.a}</p> : null}
+                  {open ? (
+                    <p className="max-w-2xl px-5 pb-5 text-sm leading-relaxed text-muted sm:px-6">{faq.a}</p>
+                  ) : null}
                 </div>
               );
             })}
@@ -442,27 +488,39 @@ function HomeContent() {
 
       {/* -------------------------------- Final CTA ------------------------------- */}
       <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
-        <div className="rounded-xl border border-line bg-white px-6 py-14 text-center sm:px-10 sm:py-16">
-          <p className="eyebrow">Slot terbatas per hari</p>
-          <h2 className="mx-auto mt-3 max-w-2xl font-display text-3xl leading-[1.12] font-medium tracking-tight text-ink sm:text-[2.7rem]">
-            Siap tampil memukau di momen spesialmu?
-          </h2>
-          <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-muted sm:text-base">
-            Pilih layanan dan jam yang pas sekarang. Slot ditahan sementara selama {settings?.holdMinutes ?? 60} menit
-            sampai kamu menyelesaikan pembayaran.
-          </p>
-          <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link href="/booking" className="w-full sm:w-auto">
-              <Button size="lg" className="w-full sm:w-auto">
-                Booking sekarang
-              </Button>
-            </Link>
-            <a href={waHref} target="_blank" rel="noopener noreferrer" className="w-full sm:w-auto">
-              <Button size="lg" variant="outline" className="w-full sm:w-auto">
-                <MessageCircle className="h-4 w-4" />
-                Konsultasi dulu
-              </Button>
-            </a>
+        <div className="relative overflow-hidden rounded-[2rem] bg-brand px-6 py-14 text-center text-white sm:px-10 sm:py-16">
+          <div className="pointer-events-none absolute -top-24 -right-20 h-64 w-64 rounded-full bg-white/10" />
+          <div className="pointer-events-none absolute -bottom-28 -left-16 h-64 w-64 rounded-full bg-white/10" />
+          <div className="relative">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3.5 py-1.5 text-xs font-semibold">
+              <Sparkles className="h-3.5 w-3.5" />
+              Slot terbatas per hari
+            </span>
+            <h2 className="mx-auto mt-4 max-w-2xl font-display text-3xl leading-[1.18] text-white sm:text-[2.6rem]">
+              Siap tampil memukau di momen spesialmu?
+            </h2>
+            <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-white/80 sm:text-base">
+              Pilih layanan dan jam yang pas sekarang. Slot ditahan sementara selama {settings?.holdMinutes ?? 60} menit
+              sampai kamu menyelesaikan pembayaran.
+            </p>
+            <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Link href="/booking" className="w-full sm:w-auto">
+                <Button size="lg" className="w-full bg-white text-brand-deep shadow-none hover:bg-brand-soft sm:w-auto">
+                  Booking sekarang
+                  <ArrowRight className="h-4 w-4" />
+                </Button>
+              </Link>
+              <a href={waHref} target="_blank" rel="noopener noreferrer" className="w-full sm:w-auto">
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="w-full border-white/40 bg-transparent text-white hover:border-white hover:bg-white/10 hover:text-white sm:w-auto"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                  Konsultasi dulu
+                </Button>
+              </a>
+            </div>
           </div>
         </div>
       </section>

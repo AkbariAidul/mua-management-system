@@ -59,8 +59,7 @@ Setiap foto di atas dikonversi ke WebP dalam tiga lebar (`480`, `960`, `1440` px
 
 | Font | Penggunaan | Lisensi | Sumber |
 | --- | --- | --- | --- |
-| Instrument Sans (variable) | Teks isi dan antarmuka | SIL Open Font License 1.1 | `@fontsource-variable/instrument-sans` |
-| Bodoni Moda (variable) | Judul dan angka tampilan | SIL Open Font License 1.1 | `@fontsource-variable/bodoni-moda` |
+| Poppins (400, 500, 600, 700) | Judul, teks isi, dan antarmuka | SIL Open Font License 1.1 | `@fontsource/poppins` |
 
 Font di-host sendiri lewat paket Fontsource, tanpa permintaan ke server pihak ketiga.
 

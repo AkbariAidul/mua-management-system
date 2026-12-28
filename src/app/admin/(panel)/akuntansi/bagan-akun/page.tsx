@@ -36,7 +36,7 @@ export default function ChartOfAccountsPage() {
         title="Bagan akun"
         description="Daftar akun buku besar beserta tipe dan saldo normalnya. Akun sistem dipakai otomatis oleh transaksi booking dan pembayaran."
         actions={
-          <Button size="sm" variant="dark" onClick={() => setEditing("new")}>
+          <Button size="sm" variant="primary" onClick={() => setEditing("new")}>
             <Plus className="h-4 w-4" />
             Tambah akun
           </Button>
@@ -120,7 +120,7 @@ function AccountRow({ account, onEdit }: { account: Account; onEdit: () => void 
       <td className="px-4 py-3 text-xs">{normalBalanceLabel(account.normalBalance)}</td>
       <td className="px-4 py-3 text-xs">
         {account.isCash ? (
-          <span className="inline-flex items-center gap-1 font-medium text-berry">
+          <span className="inline-flex items-center gap-1 font-medium text-brand">
             <Landmark className="h-3.5 w-3.5" />
             Kas
           </span>
@@ -221,7 +221,7 @@ function AccountModal({ account, onClose }: { account: Account | null; onClose: 
           <Button variant="ghost" onClick={onClose}>
             Batal
           </Button>
-          <Button variant="dark" onClick={submit}>
+          <Button variant="primary" onClick={submit}>
             Simpan akun
           </Button>
         </>
@@ -268,13 +268,13 @@ function AccountModal({ account, onClose }: { account: Account | null; onClose: 
             </Select>
           </Field>
         </div>
-        <label className={`flex items-start gap-2.5 rounded-xl border border-line bg-white p-3.5 ${isSystem ? "opacity-70" : "cursor-pointer"}`}>
+        <label className={`flex items-start gap-2.5 rounded-2xl border border-line bg-white shadow-card p-3.5 ${isSystem ? "opacity-70" : "cursor-pointer"}`}>
           <input
             type="checkbox"
             checked={isCash}
             disabled={isSystem}
             onChange={(e) => setIsCash(e.target.checked)}
-            className="mt-0.5 h-4 w-4 accent-berry"
+            className="mt-0.5 h-4 w-4 accent-brand"
           />
           <span>
             <span className="block text-sm font-medium text-ink">Akun kas / bank</span>

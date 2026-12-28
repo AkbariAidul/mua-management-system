@@ -1,6 +1,6 @@
 
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="112" fill="#a3213e"/>
-  <circle cx="256" cy="256" r="168" fill="none" stroke="#faf8f5" stroke-opacity="0.3" stroke-width="2"/>
-  <text x="256" y="336" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="500" font-size="256" fill="#faf8f5">A</text>
+  <rect width="512" height="512" rx="112" fill="#2447f9"/>
+  <circle cx="256" cy="256" r="168" fill="none" stroke="#ffffff" stroke-opacity="0.25" stroke-width="2"/>
+  <text x="256" y="332" text-anchor="middle" font-family="Poppins, 'Segoe UI', Arial, sans-serif" font-weight="600" font-size="248" fill="#ffffff">A</text>
 </svg>

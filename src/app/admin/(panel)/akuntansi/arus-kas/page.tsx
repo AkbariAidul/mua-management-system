@@ -64,7 +64,7 @@ export default function CashFlowPage() {
         <Card className="overflow-hidden lg:col-span-8">
           <div className="border-b border-line/70 px-5 py-4 sm:px-6">
             <p className="eyebrow">Arus kas</p>
-            <h2 className="mt-1.5 font-display text-xl font-medium text-ink">
+            <h2 className="mt-1.5 font-display text-xl text-ink">
               Periode {formatDateID(range.from)} – {formatDateID(range.to)}
             </h2>
           </div>
@@ -131,7 +131,7 @@ export default function CashFlowPage() {
         <div className="space-y-4 lg:col-span-4">
           <Card className="p-5">
             <p className="text-xs font-medium text-muted">Kas buku per {formatDateID(range.to)}</p>
-            <p className="mt-2 font-display text-[1.8rem] leading-none font-medium text-ink">{formatIDR(report.endingCash)}</p>
+            <p className="mt-2 font-display text-[1.8rem] leading-none text-ink">{formatIDR(report.endingCash)}</p>
             <div className={`mt-3 flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-xs leading-relaxed ${report.balanced ? "bg-moss-soft text-moss" : "bg-danger-soft text-danger"}`}>
               {report.balanced ? (
                 <CheckIcon className="mt-0.5 h-4 w-4 shrink-0" />

@@ -67,7 +67,7 @@ function GaleriContent() {
     <div className="mx-auto max-w-6xl px-4 pt-10 pb-4 sm:px-6 sm:pt-16">
       <div className="max-w-2xl">
         <p className="eyebrow">Galeri</p>
-        <h1 className="mt-3 font-display text-[2.4rem] leading-[1.06] font-medium tracking-tight text-ink sm:text-5xl">
+        <h1 className="mt-4 font-display text-[2.3rem] leading-[1.12] text-ink sm:text-5xl">
           Dokumentasi setiap momen.
         </h1>
         <p className="mt-4 text-sm leading-relaxed text-muted sm:text-base">
@@ -79,15 +79,17 @@ function GaleriContent() {
         </p>
       </div>
 
-      <div className="no-scrollbar mt-8 flex gap-6 overflow-x-auto border-b border-line">
+      <div className="no-scrollbar mt-8 flex gap-2 overflow-x-auto pb-1">
         <button
           type="button"
           onClick={() => {
             setCategoryId("all");
             setActiveIndex(null);
           }}
-          className={`shrink-0 border-b-2 pb-2.5 text-sm transition-colors ${
-            categoryId === "all" ? "border-berry font-medium text-ink" : "border-transparent text-muted hover:text-ink"
+          className={`shrink-0 rounded-full px-4 py-2 text-sm transition-colors ${
+            categoryId === "all"
+              ? "bg-brand font-semibold text-white shadow-[0_6px_16px_rgba(36,71,249,0.22)]"
+              : "border border-line bg-white font-medium text-ink-2 hover:border-brand hover:text-brand"
           }`}
         >
           Semua
@@ -100,8 +102,10 @@ function GaleriContent() {
               setCategoryId(cat.id);
               setActiveIndex(null);
             }}
-            className={`shrink-0 border-b-2 pb-2.5 text-sm transition-colors ${
-              categoryId === cat.id ? "border-berry font-medium text-ink" : "border-transparent text-muted hover:text-ink"
+            className={`shrink-0 rounded-full px-4 py-2 text-sm transition-colors ${
+              categoryId === cat.id
+                ? "bg-brand font-semibold text-white shadow-[0_6px_16px_rgba(36,71,249,0.22)]"
+                : "border border-line bg-white font-medium text-ink-2 hover:border-brand hover:text-brand"
             }`}
           >
             {cat.name}
@@ -116,7 +120,7 @@ function GaleriContent() {
       ) : null}
 
       {filtered.length === 0 ? (
-        <div className="mt-8 rounded-xl border border-dashed border-line-strong bg-white p-12 text-center text-sm text-muted">
+        <div className="mt-8 rounded-2xl border border-dashed border-line-strong bg-white p-12 text-center text-sm text-muted">
           Belum ada foto di kategori ini.
         </div>
       ) : (
@@ -131,7 +135,7 @@ function GaleriContent() {
                 className="group block w-full text-left"
                 aria-label={`Perbesar foto: ${item.altText}`}
               >
-                <span className="relative block overflow-hidden rounded-lg border border-line bg-white">
+                <span className="relative block overflow-hidden rounded-2xl border border-line bg-white shadow-card">
                   <SmartImage
                     src={item.imageUrl}
                     alt={item.altText}
@@ -143,7 +147,7 @@ function GaleriContent() {
                   </span>
                 </span>
                 <span className="mt-2 block">
-                  <span className="block text-xs font-medium text-berry">{cat?.name}</span>
+                  <span className="block text-xs font-semibold text-brand">{cat?.name}</span>
                   <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-ink-2">
                     {item.caption || item.altText}
                   </span>

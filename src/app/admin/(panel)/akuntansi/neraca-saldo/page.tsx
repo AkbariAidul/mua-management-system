@@ -111,7 +111,7 @@ export default function TrialBalancePage() {
               <tr className="border-t-2 border-line bg-ink font-medium text-white">
                 <td className="px-4 py-3 text-xs sm:px-5" colSpan={3}>
                   <span className="inline-flex items-center gap-1.5">
-                    <Scale className="h-3.5 w-3.5 text-berry" />
+                    <Scale className="h-3.5 w-3.5 text-brand" />
                     Total
                   </span>
                 </td>

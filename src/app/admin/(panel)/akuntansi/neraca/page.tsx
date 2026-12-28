@@ -153,7 +153,7 @@ export default function BalanceSheetPage() {
       <Card className="flex flex-wrap items-center justify-between gap-3 bg-ink px-5 py-4 text-white sm:px-6">
         <div>
           <p className="text-xs font-medium text-white/60">Total liabilitas dan ekuitas</p>
-          <p className="mt-1 font-display text-xl font-medium sm:text-2xl">{formatIDR(report.totalLiabilitiesAndEquity)}</p>
+          <p className="mt-1 font-display text-xl sm:text-2xl">{formatIDR(report.totalLiabilitiesAndEquity)}</p>
         </div>
         <p className="text-xs text-white/65">Per {formatDateID(asOf, { day: "numeric", month: "long", year: "numeric" })} · Total aset {formatIDR(report.totalAssets)}</p>
       </Card>

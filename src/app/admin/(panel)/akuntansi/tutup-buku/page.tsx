@@ -79,7 +79,7 @@ export default function ClosingPage() {
               <LockKeyhole className="h-3.5 w-3.5" />
               Kunci periode
             </p>
-            <h2 className="mt-1.5 font-display text-xl font-medium text-ink">Tutup satu bulan</h2>
+            <h2 className="mt-1.5 font-display text-xl text-ink">Tutup satu bulan</h2>
           </div>
           <div className="space-y-4 p-5 sm:p-6">
             <div>
@@ -120,11 +120,11 @@ export default function ClosingPage() {
 
             <ul className="space-y-2 text-xs leading-relaxed text-ink-2">
               <li className="flex items-start gap-2">
-                <ClipboardCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-berry" />
+                <ClipboardCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
                 <span>{preview.journalCount} jurnal tercatat pada periode {monthLabel(candidate)}. Total aset per akhir periode {formatIDR(preview.bs.totalAssets)}.</span>
               </li>
               <li className="flex items-start gap-2">
-                <ClipboardCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-berry" />
+                <ClipboardCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
                 <span>Sebelum menutup, pastikan semua pembayaran, pelunasan, beban, dan penyesuaian bulan itu sudah tercatat.</span>
               </li>
             </ul>
@@ -140,7 +140,7 @@ export default function ClosingPage() {
                 Bulan berjalan belum bisa ditutup
               </div>
             ) : (
-              <Button variant="dark" onClick={() => setConfirming(true)}>
+              <Button variant="primary" onClick={() => setConfirming(true)}>
                 <LockKeyhole className="h-4 w-4" />
                 Tutup periode {monthLabel(candidate)}
               </Button>
@@ -161,7 +161,7 @@ export default function ClosingPage() {
 
           <Card className="p-5">
             <p className="inline-flex items-center gap-1.5 text-sm font-medium text-ink">
-              <RotateCcw className="h-4 w-4 text-berry" />
+              <RotateCcw className="h-4 w-4 text-brand" />
               Sudah ditutup
             </p>
             {closed.length === 0 ? (

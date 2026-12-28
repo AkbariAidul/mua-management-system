@@ -271,11 +271,14 @@ function BookingFlow() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow">Booking online</p>
-          <h1 className="mt-2 font-display text-[2rem] leading-tight font-medium tracking-tight text-ink sm:text-4xl">
+          <h1 className="mt-2 font-display text-[2rem] leading-tight tracking-tight text-ink sm:text-4xl">
             Booking jadwal makeup
           </h1>
         </div>
-        <Link href="/booking/status" className="border-b border-ink pb-1 text-sm font-medium text-ink transition-colors hover:border-berry hover:text-berry">
+        <Link
+          href="/booking/status"
+          className="inline-flex items-center rounded-full border border-line-strong bg-white px-4 py-2 text-sm font-semibold text-ink-2 transition-colors hover:border-brand hover:text-brand"
+        >
           Sudah booking? Cek status
         </Link>
       </div>
@@ -289,7 +292,7 @@ function BookingFlow() {
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <a href={waLink(waNumber, "Halo Aliyya MakeUp! Link penawaran khusus saya tidak aktif. Boleh minta link baru?")} target="_blank" rel="noopener noreferrer">
-              <Button variant="dark">
+              <Button variant="primary">
                 <MessageCircle className="h-4 w-4" />
                 Hubungi via WhatsApp
               </Button>
@@ -318,7 +321,7 @@ function BookingFlow() {
                         state === "current"
                           ? "bg-ink text-white"
                           : state === "done"
-                            ? "border border-blush-deep bg-blush text-berry-deep"
+                            ? "border border-brand-soft-deep bg-brand-soft text-brand-deep"
                             : "border border-line bg-white text-muted"
                       }`}
                     >
@@ -334,7 +337,7 @@ function BookingFlow() {
                     </span>
                   </button>
                   {index < steps.length - 1 ? (
-                    <span className={`h-px flex-1 ${step > s.id ? "bg-berry" : "bg-line"}`} aria-hidden />
+                    <span className={`h-px flex-1 ${step > s.id ? "bg-brand" : "bg-line"}`} aria-hidden />
                   ) : null}
                 </li>
               );
@@ -349,7 +352,7 @@ function BookingFlow() {
                   <div>
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <h2 className="font-display text-2xl font-medium text-ink">Mau riasan apa?</h2>
+                        <h2 className="font-display text-2xl text-ink">Mau riasan apa?</h2>
                         <p className="mt-1.5 text-sm text-muted">
                           {lockedByQuote
                             ? "Layanan khusus ini disiapkan berdasarkan kesepakatan via WhatsApp."
@@ -383,8 +386,8 @@ function BookingFlow() {
                               disabled={lockedByQuote}
                               className={`flex items-center gap-4 rounded-xl border p-3 text-left transition-colors sm:p-4 ${
                                 active
-                                  ? "border-berry bg-blush/40"
-                                  : "border-line bg-white hover:border-berry/70 hover:bg-paper"
+                                  ? "border-brand bg-brand-soft/40"
+                                  : "border-line bg-white hover:border-brand/70 hover:bg-paper"
                               } ${lockedByQuote ? "cursor-default" : ""}`}
                             >
                               <div className="relative h-18 w-18 shrink-0 overflow-hidden rounded-xl bg-paper sm:h-20 sm:w-20">
@@ -409,7 +412,7 @@ function BookingFlow() {
                               </div>
                               <span
                                 className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 transition ${
-                                  active ? "border-berry bg-berry text-white" : "border-line-strong bg-white text-transparent"
+                                  active ? "border-brand bg-brand text-white" : "border-line-strong bg-white text-transparent"
                                 }`}
                                 aria-hidden
                               >
@@ -435,7 +438,7 @@ function BookingFlow() {
                   <div>
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <h2 className="font-display text-2xl font-medium text-ink">Pilih tanggal & jam</h2>
+                        <h2 className="font-display text-2xl text-ink">Pilih tanggal & jam</h2>
                         <p className="mt-1.5 text-sm text-muted">
                           Jam kosong di bawah sudah memperhitungkan booking lain dan jadwal pribadi owner.
                         </p>
@@ -455,7 +458,7 @@ function BookingFlow() {
                               className={`rounded-md px-3.5 py-2 text-sm font-medium transition ${
                                 hours === h
                                   ? "bg-ink text-white"
-                                  : "border border-line bg-white text-ink-2 hover:border-berry"
+                                  : "border border-line bg-white text-ink-2 hover:border-brand"
                               }`}
                             >
                               {h} jam
@@ -471,7 +474,7 @@ function BookingFlow() {
                     <div className="mt-5">
                       <div className="flex items-center justify-between">
                         <p className="label mb-0 flex items-center gap-1.5">
-                          <CalendarDays className="h-4 w-4 text-berry" />
+                          <CalendarDays className="h-4 w-4 text-brand" />
                           Pilih tanggal
                         </p>
                         <span className="text-xs font-medium text-muted">14 hari ke depan</span>
@@ -495,11 +498,11 @@ function BookingFlow() {
                                   ? "border-ink bg-ink text-white"
                                   : closed
                                     ? "border-line bg-paper text-muted/50"
-                                    : "border-line bg-white text-ink hover:border-berry hover:bg-blush/40"
+                                    : "border-line bg-white text-ink hover:border-brand hover:bg-brand-soft/40"
                               }`}
                             >
                               <span className={`text-xs font-medium ${active ? "text-white/60" : "text-muted"}`}>{weekday}</span>
-                              <span className="font-display text-xl leading-tight font-medium">{dayNum}</span>
+                              <span className="font-display text-xl leading-tight">{dayNum}</span>
                               <span className={`text-xs font-medium ${active ? "text-white/65" : "text-muted"}`}>{month}</span>
                               <span
                                 className={`mt-1.5 h-1.5 w-1.5 rounded-full ${
@@ -515,7 +518,7 @@ function BookingFlow() {
 
                     <div className="mt-5">
                       <p className="label flex items-center gap-1.5">
-                        <Clock className="h-4 w-4 text-berry" />
+                        <Clock className="h-4 w-4 text-brand" />
                         Jam mulai {dateKey ? `· ${formatDateID(dateKey, { weekday: "long", day: "numeric", month: "long" })}` : ""}
                         <span className="ml-auto text-xs font-medium text-muted normal-case">WITA (UTC+8)</span>
                       </p>
@@ -527,7 +530,7 @@ function BookingFlow() {
                       ) : availLoading ? (
                         <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                           {Array.from({ length: 8 }, (_, i) => (
-                            <div key={i} className="h-14 animate-pulse rounded-xl bg-blush/40" />
+                            <div key={i} className="h-14 animate-pulse rounded-xl bg-brand-soft/40" />
                           ))}
                         </div>
                       ) : !selectedDay || !selectedDay.isOpen ? (
@@ -550,7 +553,7 @@ function BookingFlow() {
                                 className={`rounded-lg border px-2 py-2.5 text-center transition-colors ${
                                   active
                                     ? "border-ink bg-ink text-white"
-                                    : "border-line bg-white text-ink hover:border-berry hover:bg-blush/40"
+                                    : "border-line bg-white text-ink hover:border-brand hover:bg-brand-soft/40"
                                 }`}
                               >
                                 <span className="block text-sm font-medium">{slot.label}</span>
@@ -587,7 +590,7 @@ function BookingFlow() {
                   <div>
                     <div className="flex items-start justify-between gap-4">
                       <div>
-                        <h2 className="font-display text-2xl font-medium text-ink">Data diri & pembayaran</h2>
+                        <h2 className="font-display text-2xl text-ink">Data diri & pembayaran</h2>
                         <p className="mt-1.5 text-sm text-muted">
                           Tidak perlu daftar akun. Nomor WhatsApp dipakai untuk konfirmasi dan link status booking.
                         </p>
@@ -635,15 +638,15 @@ function BookingFlow() {
                             onClick={() => setPaymentOption("dp")}
                             className={`rounded-xl border p-4 text-left transition ${
                               effectiveOption === "dp"
-                                ? "border-berry bg-blush/40"
-                                : "border-line bg-white hover:border-berry/70"
+                                ? "border-brand bg-brand-soft/40"
+                                : "border-line bg-white hover:border-brand/70"
                             }`}
                           >
                             <div className="flex items-center justify-between">
                               <span className="text-sm font-medium text-ink">Bayar DP {Math.min(99, Math.max(1, Math.round(dpPercent)))}%</span>
-                              <WalletCards className="h-4 w-4 text-berry" />
+                              <WalletCards className="h-4 w-4 text-brand" />
                             </div>
-                            <p className="mt-2 font-display text-2xl font-medium text-ink">
+                            <p className="mt-2 font-display text-2xl text-ink">
                               {formatIDR(calculateDue(total, "dp", true, dpPercent).due)}
                             </p>
                             <p className="mt-1 text-xs text-muted">
@@ -656,22 +659,22 @@ function BookingFlow() {
                           onClick={() => setPaymentOption("full")}
                           className={`rounded-xl border p-4 text-left transition ${
                             effectiveOption === "full"
-                              ? "border-berry bg-blush/40"
-                              : "border-line bg-white hover:border-berry/70"
+                              ? "border-brand bg-brand-soft/40"
+                              : "border-line bg-white hover:border-brand/70"
                           }`}
                         >
                           <div className="flex items-center justify-between">
                             <span className="text-sm font-medium text-ink">Bayar lunas</span>
-                            <ShieldCheck className="h-4 w-4 text-berry" />
+                            <ShieldCheck className="h-4 w-4 text-brand" />
                           </div>
-                          <p className="mt-2 font-display text-2xl font-medium text-ink">{formatIDR(total)}</p>
+                          <p className="mt-2 font-display text-2xl text-ink">{formatIDR(total)}</p>
                           <p className="mt-1 text-xs text-muted">Sekali bayar, selesai. Slot langsung menunggu verifikasi.</p>
                         </button>
                       </div>
                     </div>
 
                     <div className="mt-5 flex items-start gap-2.5 rounded-xl border border-line bg-paper px-4 py-3 text-xs leading-relaxed text-muted sm:text-[0.8rem]">
-                      <Info className="mt-0.5 h-4 w-4 shrink-0 text-berry" />
+                      <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
                       <span>
                         Setelah menekan tombol booking, slot ditahan <strong className="font-medium text-ink">{holdMinutes} menit</strong>.
                         Kamu langsung diarahkan ke halaman pembayaran untuk melihat QRIS / rekening dan mengunggah bukti
@@ -704,10 +707,10 @@ function BookingFlow() {
               </Card>
 
               <div className="mt-4 flex flex-wrap items-center justify-between gap-3 px-1 text-xs text-muted">
-                <Link href="/layanan" className="font-medium text-ink-2 hover:text-berry">
+                <Link href="/layanan" className="font-medium text-ink-2 hover:text-brand">
                   ← Lihat katalog layanan lengkap
                 </Link>
-                <a href={waLink(waNumber, waMessage)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-medium text-berry-deep hover:underline">
+                <a href={waLink(waNumber, waMessage)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-medium text-brand-deep hover:underline">
                   <MessageCircle className="h-3.5 w-3.5" />
                   Bingung? Tanya via WhatsApp
                 </a>
@@ -724,8 +727,8 @@ function BookingFlow() {
                     </div>
                     <div className="space-y-3 p-5 text-sm">
                       <div>
-                        <p className="text-xs font-medium text-berry">{selectedService.category}</p>
-                        <p className="mt-1 font-display text-xl leading-tight font-medium text-ink">{selectedService.name}</p>
+                        <p className="text-xs font-medium text-brand">{selectedService.category}</p>
+                        <p className="mt-1 font-display text-xl leading-tight text-ink">{selectedService.name}</p>
                       </div>
                       <div className="flex items-start justify-between gap-3">
                         <span className="text-muted">Tanggal</span>
@@ -750,11 +753,11 @@ function BookingFlow() {
                           <span className="text-muted">Total</span>
                           <span className="font-medium text-ink">{formatIDR(total)}</span>
                         </div>
-                        <div className="mt-2 flex items-center justify-between rounded-xl bg-blush/40 px-3 py-2.5">
+                        <div className="mt-2 flex items-center justify-between rounded-xl bg-brand-soft/40 px-3 py-2.5">
                           <span className="text-xs font-medium text-ink">
                             {effectiveOption === "dp" ? `Bayar DP ${dueInfo?.appliedDpPercent ?? dpPercent}%` : "Bayar lunas"}
                           </span>
-                          <span className="font-display text-lg font-medium text-ink">{formatIDR(dueInfo?.due ?? total)}</span>
+                          <span className="font-display text-lg text-ink">{formatIDR(dueInfo?.due ?? total)}</span>
                         </div>
                         {effectiveOption === "dp" && dueInfo ? (
                           <p className="mt-2 text-right text-xs text-muted">Sisa pelunasan {formatIDR(dueInfo.remaining)}</p>
@@ -762,7 +765,7 @@ function BookingFlow() {
                       </div>
                       <div className="rounded-lg border border-line bg-paper px-3 py-3 text-xs leading-relaxed text-muted">
                         <span className="flex items-center gap-1.5 font-medium text-ink">
-                          <UserRound className="h-3.5 w-3.5 text-berry" />
+                          <UserRound className="h-3.5 w-3.5 text-brand" />
                           Tanpa akun, aman
                         </span>
                         <span className="mt-1.5 block">
@@ -775,7 +778,7 @@ function BookingFlow() {
                 ) : (
                   <div className="p-5">
                     <div className="flex items-center gap-2 text-sm font-medium text-ink">
-                      <WalletCards className="h-4 w-4 text-berry" />
+                      <WalletCards className="h-4 w-4 text-brand" />
                       Ringkasan booking
                     </div>
                     <p className="mt-2 text-sm leading-relaxed text-muted">
@@ -789,7 +792,7 @@ function BookingFlow() {
                         "Diverifikasi langsung oleh owner",
                       ].map((item) => (
                         <li key={item} className="flex items-start gap-2">
-                          <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-berry" strokeWidth={3} />
+                          <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" strokeWidth={3} />
                           {item}
                         </li>
                       ))}

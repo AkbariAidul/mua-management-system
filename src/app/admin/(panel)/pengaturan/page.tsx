@@ -186,7 +186,7 @@ export default function AdminSettingsPage() {
         title="Pengaturan"
         description="Profil usaha, jam operasional, pembayaran, Google Calendar, dan blokir jadwal."
         actions={
-          <Button size="sm" variant="dark" onClick={saveAll} loading={busy === "saveAll"}>
+          <Button size="sm" variant="primary" onClick={saveAll} loading={busy === "saveAll"}>
             <Save className="h-4 w-4" />
             Simpan semua
           </Button>
@@ -217,7 +217,7 @@ export default function AdminSettingsPage() {
       {/* Profil & kontak */}
       <Card id="profil" className="scroll-mt-24 p-5 sm:p-6">
         <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-paper text-berry">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-paper text-brand">
             <UserRound className="h-5 w-5" />
           </span>
           <div>
@@ -289,7 +289,7 @@ export default function AdminSettingsPage() {
                     type="checkbox"
                     checked={day.isOpen}
                     onChange={(e) => updateHour(weekday, { isOpen: e.target.checked })}
-                    className="h-4 w-4 accent-berry"
+                    className="h-4 w-4 accent-brand"
                   />
                   <span className="text-sm font-medium text-ink">{DAY_NAMES[weekday]}</span>
                 </label>
@@ -336,12 +336,12 @@ export default function AdminSettingsPage() {
         </div>
 
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-line bg-white p-3.5">
+          <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-line bg-white shadow-card p-3.5">
             <input
               type="checkbox"
               checked={form.dpEnabled}
               onChange={(e) => set("dpEnabled", e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-berry"
+              className="mt-0.5 h-4 w-4 accent-brand"
             />
             <span>
               <span className="block text-sm font-medium text-ink">Izinkan DP</span>
@@ -378,7 +378,7 @@ export default function AdminSettingsPage() {
               <img
                 src={form.qrisImageUrl}
                 alt="Pratinjau QRIS"
-                className="h-36 w-36 shrink-0 self-start rounded-xl border border-line bg-white object-contain p-1.5"
+                className="h-36 w-36 shrink-0 self-start rounded-2xl border border-line bg-white shadow-card object-contain p-1.5"
               />
             ) : (
               <div className="grid h-36 w-36 shrink-0 place-items-center self-start rounded-xl border border-dashed border-line bg-white text-xs text-muted">
@@ -403,9 +403,9 @@ export default function AdminSettingsPage() {
                 />
                 <label
                   htmlFor="qris-file"
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-line bg-white px-3 py-2 text-xs font-medium text-ink transition hover:border-berry"
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-2xl border border-line bg-white shadow-card px-3 py-2 text-xs font-medium text-ink transition hover:border-brand"
                 >
-                  <ImagePlus className="h-3.5 w-3.5 text-berry" />
+                  <ImagePlus className="h-3.5 w-3.5 text-brand" />
                   {qrisUploading ? "Mengunggah…" : "Unggah gambar QRIS (WebP)"}
                 </label>
                 <span className="text-xs text-muted">Ganti gambar contoh dengan QRIS asli sebelum menerima pembayaran.</span>
@@ -496,7 +496,7 @@ export default function AdminSettingsPage() {
                           type="checkbox"
                           checked={bank.isActive}
                           onChange={(e) => updateBank(bank.id, { isActive: e.target.checked })}
-                          className="h-3.5 w-3.5 accent-berry"
+                          className="h-3.5 w-3.5 accent-brand"
                         />
                         Aktif ditampilkan ke klien
                       </label>
@@ -583,7 +583,7 @@ export default function AdminSettingsPage() {
       {/* Google Calendar */}
       <Card id="google" className="scroll-mt-24 p-5 sm:p-6">
         <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-paper text-berry">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-paper text-brand">
             <Settings className="h-5 w-5" />
           </span>
           <div>
@@ -651,7 +651,7 @@ export default function AdminSettingsPage() {
           </div>
           <div className="rounded-xl border border-line bg-paper p-4">
             <p className="inline-flex items-center gap-1.5 text-sm font-medium text-ink">
-              <Banknote className="h-4 w-4 text-berry" />
+              <Banknote className="h-4 w-4 text-brand" />
               Akuntansi
             </p>
             <p className="mt-1 text-xs leading-relaxed text-muted">
@@ -660,7 +660,7 @@ export default function AdminSettingsPage() {
             <p className="mt-2 text-xs text-ink-2">
               {cashAccounts.length} akun kas aktif · DP {form.dpEnabled ? `${form.dpPercent}%` : "tidak diaktifkan"} · hold {form.holdMinutes} menit
             </p>
-            <Link href="/admin/akuntansi" className="mt-2 inline-block text-xs font-medium text-berry hover:underline">
+            <Link href="/admin/akuntansi" className="mt-2 inline-block text-xs font-medium text-brand hover:underline">
               Buka ringkasan akuntansi
             </Link>
           </div>
@@ -668,7 +668,7 @@ export default function AdminSettingsPage() {
       </Card>
 
       <div className="sticky bottom-20 z-10 flex justify-end md:bottom-4">
-        <Button variant="dark" onClick={saveAll} loading={busy === "saveAll"}>
+        <Button variant="primary" onClick={saveAll} loading={busy === "saveAll"}>
           <Save className="h-4 w-4" />
           Simpan semua pengaturan
         </Button>
@@ -812,7 +812,7 @@ function BlockModal({
           <Button variant="ghost" onClick={onClose}>
             Batal
           </Button>
-          <Button variant="dark" loading={false} onClick={submit}>
+          <Button variant="primary" loading={false} onClick={submit}>
             <Save className="h-4 w-4" />
             Simpan blokir
           </Button>

@@ -3,8 +3,8 @@
 import { useMemo, useRef, useState } from "react";
 import { Camera, Plus, ReceiptText, RotateCcw, Trash2, Upload } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminShell";
-import { HintBanner, StatCard } from "@/components/admin/AdminKit";
-import { Badge, Button, Card, EmptyState, Field, Input, Modal, PageHeader, Select, Textarea, useAction, useToast } from "@/components/ui";
+import { HintBanner, StatCard, TableShell } from "@/components/admin/AdminKit";
+import { Badge, Button, EmptyState, Field, Input, Modal, PageHeader, Select, Textarea, useAction, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
 import { compressImage } from "@/lib/image";
 import { formatDateID, formatDateTimeID, todayDateKey } from "@/lib/time";
@@ -37,7 +37,7 @@ export default function AdminExpensesPage() {
         title="Beban operasional"
         description="Catat pengeluaran usaha. Setiap beban otomatis membuat jurnal: Dr akun beban / Cr kas atau bank."
         actions={
-          <Button size="sm" variant="dark" onClick={() => setFormOpen(true)}>
+          <Button size="sm" variant="primary" onClick={() => setFormOpen(true)}>
             <Plus className="h-4 w-4" />
             Catat beban
           </Button>
@@ -70,56 +70,84 @@ export default function AdminExpensesPage() {
           }
         />
       ) : (
-        <div className="space-y-2.5">
-          {expenses.map((expense) => {
-            const journal = journalMap.get(expense.journalId);
-            const expenseAccount = accountMap.get(expense.expenseAccountId);
-            const paymentAccount = accountMap.get(expense.paymentAccountId);
-            return (
-              <Card key={expense.id} className={`p-4 ${expense.status === "void" ? "opacity-70" : ""}`}>
-                <div className="flex flex-wrap items-start gap-4">
-                  {expense.receiptUrl ? (
-                    <a href={expense.receiptUrl} target="_blank" rel="noopener noreferrer" className="block h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-line bg-paper">
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img src={expense.receiptUrl} alt="Struk beban" className="h-full w-full object-cover" />
-                    </a>
-                  ) : (
-                    <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-paper text-muted">
-                      <ReceiptText className="h-5 w-5" />
-                    </span>
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className={`text-sm font-medium ${expense.status === "void" ? "text-muted line-through" : "text-ink"}`}>
+        <TableShell minWidth="min-w-[64rem]">
+          <thead>
+            <tr>
+              <th>Tanggal</th>
+              <th>Deskripsi</th>
+              <th>Akun beban</th>
+              <th>Sumber kas</th>
+              <th>Nominal</th>
+              <th>Jurnal</th>
+              <th>Status</th>
+              <th className="text-right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {expenses.map((expense) => {
+              const journal = journalMap.get(expense.journalId);
+              const expenseAccount = accountMap.get(expense.expenseAccountId);
+              const paymentAccount = accountMap.get(expense.paymentAccountId);
+              const isVoid = expense.status === "void";
+              return (
+                <tr key={expense.id} className={isVoid ? "opacity-70" : undefined}>
+                  <td className="whitespace-nowrap text-xs text-ink-2">
+                    <p className="font-medium">{formatDateID(expense.date)}</p>
+                    <p className="mt-0.5 text-muted">{formatDateTimeID(expense.createdAt)}</p>
+                  </td>
+                  <td>
+                    <div className="flex items-center gap-2.5">
+                      {expense.receiptUrl ? (
+                        <a
+                          href={expense.receiptUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-line bg-paper"
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img src={expense.receiptUrl} alt="Struk beban" className="h-full w-full object-cover" />
+                        </a>
+                      ) : (
+                        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-paper text-muted">
+                          <ReceiptText className="h-4 w-4" />
+                        </span>
+                      )}
+                      <p className={`max-w-[15rem] text-sm font-medium ${isVoid ? "text-muted line-through" : "text-ink"}`}>
                         {expense.description}
                       </p>
-                      {expense.status === "void" ? <Badge tone="rose">Dibatalkan</Badge> : <Badge tone="mint">Tercatat</Badge>}
                     </div>
-                    <p className="mt-1 text-sm font-medium text-ink">{formatIDR(expense.amount)}</p>
-                    <p className="mt-1 text-xs text-muted">
-                      {formatDateID(expense.date)} · Beban: {expenseAccount ? `${expenseAccount.code} ${expenseAccount.name}` : "—"} · Dibayar dari:{" "}
-                      {paymentAccount ? `${paymentAccount.code} ${paymentAccount.name}` : "—"}
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted">
-                      Jurnal {journal?.number ?? "—"} · dibuat {formatDateTimeID(expense.createdAt)}
-                    </p>
-                  </div>
-                  {expense.status === "posted" ? (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="text-danger hover:bg-danger-soft"
-                      onClick={() => setVoiding(expense)}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Batalkan
-                    </Button>
-                  ) : null}
-                </div>
-              </Card>
-            );
-          })}
-        </div>
+                  </td>
+                  <td className="text-xs text-ink-2">
+                    {expenseAccount ? `${expenseAccount.code} ${expenseAccount.name}` : "—"}
+                  </td>
+                  <td className="text-xs text-ink-2">
+                    {paymentAccount ? `${paymentAccount.code} ${paymentAccount.name}` : "—"}
+                  </td>
+                  <td className="text-sm font-semibold whitespace-nowrap text-ink tabular-nums">
+                    {formatIDR(expense.amount)}
+                  </td>
+                  <td className="text-xs whitespace-nowrap text-muted tabular-nums">{journal?.number ?? "—"}</td>
+                  <td>{isVoid ? <Badge tone="rose">Dibatalkan</Badge> : <Badge tone="mint">Tercatat</Badge>}</td>
+                  <td className="text-right">
+                    {expense.status === "posted" ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-danger hover:bg-danger-soft"
+                        onClick={() => setVoiding(expense)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        Batalkan
+                      </Button>
+                    ) : (
+                      <span className="text-xs text-muted">—</span>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </TableShell>
       )}
 
       {formOpen ? (
@@ -273,7 +301,7 @@ function ExpenseFormModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
           <Button variant="ghost" onClick={onClose}>
             Batal
           </Button>
-          <Button variant="dark" onClick={submit} disabled={uploading}>
+          <Button variant="primary" onClick={submit} disabled={uploading}>
             <Plus className="h-4 w-4" />
             Simpan Beban
           </Button>
@@ -329,8 +357,8 @@ function ExpenseFormModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
         </div>
 
         {expenseAccount && paymentAccount && amount > 0 ? (
-          <div className="rounded-xl border border-line bg-blush/40 p-3.5 tabular-nums text-xs leading-relaxed text-ink-2">
-            <p className="mb-1.5 font-sans text-xs font-medium text-berry-deep">Pratinjau jurnal</p>
+          <div className="rounded-xl border border-line bg-brand-soft/40 p-3.5 tabular-nums text-xs leading-relaxed text-ink-2">
+            <p className="mb-1.5 font-sans text-xs font-medium text-brand-deep">Pratinjau jurnal</p>
             <p>Dr {expenseAccount.name} — {formatIDR(amount)}</p>
             <p>Cr {paymentAccount.name} — {formatIDR(amount)}</p>
           </div>
@@ -348,7 +376,7 @@ function ExpenseFormModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
           />
           <label
             htmlFor="expense-receipt"
-            className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-dashed border-line bg-white px-4 py-3 text-xs font-medium text-ink-2 transition hover:border-berry"
+            className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-dashed border-line bg-white px-4 py-3 text-xs font-medium text-ink-2 transition hover:border-brand"
           >
             {expenseFileIcon(file)}
             <span className="min-w-0 flex-1 truncate">
@@ -363,5 +391,5 @@ function ExpenseFormModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
 }
 
 function expenseFileIcon(file: Blob | null) {
-  return file ? <Camera className="h-4 w-4 shrink-0 text-berry" /> : <Upload className="h-4 w-4 shrink-0 text-berry" />;
+  return file ? <Camera className="h-4 w-4 shrink-0 text-brand" /> : <Upload className="h-4 w-4 shrink-0 text-brand" />;
 }
