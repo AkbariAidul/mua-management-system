@@ -847,7 +847,7 @@ begin
     perform public._cash_account((v_bank ->> 'accountingAccountId')::uuid);
   end loop;
 
-  delete from public.bank_accounts;
+  delete from public.bank_accounts where id is not null;
   for v_bank in select value from jsonb_array_elements(coalesce(p_banks, '[]'::jsonb)) loop
     insert into public.bank_accounts (id, bank_name, account_number, account_holder, accounting_account_id, is_active, sort_order)
     values (
