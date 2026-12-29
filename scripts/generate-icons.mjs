@@ -13,7 +13,7 @@ await fs.mkdir(imagesDir, { recursive: true });
 // Monogram in white on brand blue, matching DESIGN.md tokens.
 const iconSvg = (size, rounded = true) => `
 <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="${rounded ? 112 : 0}" fill="#2447f9"/>
+  <rect width="512" height="512" rx="${rounded ? 112 : 0}" fill="#7a241b"/>
   <circle cx="256" cy="256" r="168" fill="none" stroke="#ffffff" stroke-opacity="0.25" stroke-width="2"/>
   <text x="256" y="332" text-anchor="middle" font-family="Poppins, 'Segoe UI', Arial, sans-serif" font-weight="600" font-size="248" fill="#ffffff">A</text>
 </svg>`;
@@ -40,15 +40,15 @@ try {
   <svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="g" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="#080d23" stop-opacity="0.94"/>
-        <stop offset="0.62" stop-color="#080d23" stop-opacity="0.72"/>
-        <stop offset="1" stop-color="#080d23" stop-opacity="0.08"/>
+        <stop offset="0" stop-color="#1b1213" stop-opacity="0.94"/>
+        <stop offset="0.62" stop-color="#1b1213" stop-opacity="0.72"/>
+        <stop offset="1" stop-color="#1b1213" stop-opacity="0.08"/>
       </linearGradient>
     </defs>
     <rect width="1200" height="630" fill="url(#g)"/>
     <text x="72" y="272" font-family="Poppins, 'Segoe UI', Arial, sans-serif" font-size="80" font-weight="600" fill="#ffffff">Aliyya MakeUp</text>
-    <text x="76" y="334" font-family="Poppins, 'Segoe UI', Arial, sans-serif" font-size="28" fill="#dbe3ff">Riasan yang bikin kamu percaya diri</text>
-    <rect x="76" y="378" width="292" height="64" rx="32" fill="#2447f9"/>
+    <text x="76" y="334" font-family="Poppins, 'Segoe UI', Arial, sans-serif" font-size="28" fill="#efd5cf">Riasan yang bikin kamu percaya diri</text>
+    <rect x="76" y="378" width="292" height="64" rx="32" fill="#7a241b"/>
     <text x="222" y="418" text-anchor="middle" font-family="Poppins, 'Segoe UI', Arial, sans-serif" font-size="24" font-weight="600" fill="#ffffff">Booking online</text>
   </svg>`);
   await sharp(base)

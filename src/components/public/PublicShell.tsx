@@ -47,7 +47,7 @@ function Logo({ name, tone = "dark" }: { name: string; tone?: "dark" | "light" }
         className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm font-bold ${
           tone === "light"
             ? "bg-white text-brand"
-            : "bg-brand text-white shadow-[0_6px_16px_rgba(36,71,249,0.28)]"
+            : "bg-brand text-white shadow-[0_6px_16px_rgba(122,36,27,0.28)]"
         }`}
       >
         A

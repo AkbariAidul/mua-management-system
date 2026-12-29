@@ -42,7 +42,7 @@ function normalize(path: string): string {
 function BrandMark({ compact = false }: { compact?: boolean }) {
   return (
     <Link href="/admin" className="flex items-center gap-2.5">
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand text-sm font-bold text-white shadow-[0_6px_16px_rgba(36,71,249,0.28)]">
+      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand text-sm font-bold text-white shadow-[0_6px_16px_rgba(122,36,27,0.28)]">
         A
       </span>
       <span className="flex flex-col">

@@ -106,7 +106,7 @@ export function PeriodBar({
             onClick={() => onChange(preset.range)}
             className={cn(
               "rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors",
-              isSame(preset.range) ? "bg-brand text-white shadow-[0_6px_16px_rgba(36,71,249,0.22)]" : "border border-line bg-white text-ink-2 hover:border-brand hover:text-brand",
+              isSame(preset.range) ? "bg-brand text-white shadow-[0_6px_16px_rgba(122,36,27,0.22)]" : "border border-line bg-white text-ink-2 hover:border-brand hover:text-brand",
             )}
           >
             {preset.label}
