@@ -37,6 +37,32 @@ const NAV = [
 ];
 
 const DEFAULT_BRAND = "RiasFlow";
+const PUBLIC_CACHE_PREFIX = "riasflow.public.v1";
+
+function publicCacheKey(): string {
+  return `${PUBLIC_CACHE_PREFIX}:${backend.isDemo ? "demo" : "live"}`;
+}
+
+function readPublicCache(): PublicData | null {
+  try {
+    const raw = window.localStorage.getItem(publicCacheKey());
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as PublicData;
+    return parsed && parsed.settings && Array.isArray(parsed.services) && Array.isArray(parsed.galleryItems)
+      ? parsed
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+function writePublicCache(data: PublicData): void {
+  try {
+    window.localStorage.setItem(publicCacheKey(), JSON.stringify(data));
+  } catch {
+    // Storage full or unavailable; live data still works without cache.
+  }
+}
 
 function normalize(path: string): string {
   return path.length > 1 ? path.replace(/\/+$/, "") : path;
@@ -54,7 +80,14 @@ function breadcrumbFor(pathname: string): BreadcrumbItem[] | null {
 
 export function PublicShell({ children }: { children: ReactNode }) {
   const pathname = normalize(usePathname() || "/");
-  const { data, error, loading, reload } = useAsync(() => backend.getPublicData(), []);
+  const { data, error, loading, reload, setData } = useAsync(
+    async () => {
+      const fresh = await backend.getPublicData();
+      writePublicCache(fresh);
+      return fresh;
+    },
+    [],
+  );
   const [menuOpen, setMenuOpen] = useState(false);
   const settings = data?.settings;
   const brandName = settings?.brandName || DEFAULT_BRAND;
@@ -67,6 +100,11 @@ export function PublicShell({ children }: { children: ReactNode }) {
 
   // Public profile, services, gallery, settings, and reviews refresh in realtime.
   useRealtimeRefresh(reload);
+
+  useEffect(() => {
+    const cached = readPublicCache();
+    if (cached) setData(cached);
+  }, [setData]);
 
   useEffect(() => {
     setMenuOpen(false);
