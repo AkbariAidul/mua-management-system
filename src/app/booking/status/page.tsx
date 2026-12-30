@@ -438,8 +438,8 @@ function StatusContent({
         ) : null}
 
         {/* Payment area */}
-        <div className="grid gap-6 p-5 sm:p-7 lg:grid-cols-12">
-          <div className="lg:col-span-7">
+        <div className="grid grid-cols-1 gap-6 p-5 sm:p-7 lg:grid-cols-12">
+          <div className="min-w-0 lg:col-span-7">
             {needsPayment && holdActive ? (
               <>
                 <div className="flex items-end justify-between gap-4 rounded-xl border border-brand/50 bg-brand-soft/40 px-4 py-4">
@@ -610,7 +610,7 @@ function StatusContent({
             ) : null}
           </div>
 
-          <aside className="space-y-4 lg:col-span-5">
+          <aside className="min-w-0 space-y-4 lg:col-span-5">
             <div className="rounded-xl border border-line/80 bg-white p-4">
               <p className="text-sm font-medium text-ink">Detail booking</p>
               <dl className="mt-3 space-y-2.5 text-sm">

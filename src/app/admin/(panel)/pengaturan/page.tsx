@@ -657,7 +657,7 @@ export default function AdminSettingsPage() {
         </div>
       </Card>
 
-      <div className="sticky bottom-20 z-10 flex justify-end md:bottom-4">
+      <div className="flex justify-end">
         <Button variant="primary" onClick={saveAll} loading={busy === "saveAll"}>
           <Save className="h-4 w-4" />
           Simpan semua pengaturan
