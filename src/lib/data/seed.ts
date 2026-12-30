@@ -1,4 +1,4 @@
-import { addDays, addMinutes, localDateTimeToIso, toDateKey } from "@/lib/time";
+import { addDays, addMinutes, localDateTimeToIso, previousPeriod, toDateKey } from "@/lib/time";
 import { calculateDue, defaultWeekdayHours, serviceDurationMinutes, SLOT_STEP_MINUTES } from "@/lib/booking";
 import type {
   Account,
@@ -14,6 +14,7 @@ import type {
   JournalLine,
   JournalSource,
   Payment,
+  Review,
   Service,
   TimeBlock,
 } from "@/lib/types";
@@ -27,6 +28,8 @@ const paymentId = (n: number) => `60000000-0000-4000-8000-${String(n).padStart(1
 const journalId = (n: number) => `70000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const lineId = (n: number) => `80000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const expenseId = (n: number) => `90000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const blockId = (n: number) => `a0000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+const reviewId = (n: number) => `b0000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
 export const STOCK = {
   hero: "/images/stock/hero-960.webp",
@@ -336,6 +339,7 @@ export function createSeedState(now: Date = new Date()): AdminData {
     memo: string;
     source: JournalSource;
     sourceId?: string | null;
+    reversalOf?: string | null;
     lines: Array<{ accountId: string; debit: number; credit: number; memo?: string }>;
   }): Journal => {
     journalCounter += 1;
@@ -348,7 +352,7 @@ export function createSeedState(now: Date = new Date()): AdminData {
       memo: params.memo,
       source: params.source,
       sourceId: params.sourceId ?? null,
-      reversalOf: null,
+      reversalOf: params.reversalOf ?? null,
       createdAt: new Date(`${params.date}T10:00:00+08:00`).toISOString(),
       createdBy: "Seed Demo",
     };
@@ -368,6 +372,7 @@ export function createSeedState(now: Date = new Date()): AdminData {
   };
 
   const addExpense = (params: {
+    id: string;
     date: string;
     description: string;
     amount: number;
@@ -375,7 +380,7 @@ export function createSeedState(now: Date = new Date()): AdminData {
     paymentAccountId: string;
     journal: Journal;
   }): Expense => ({
-    id: expenseId(1),
+    id: params.id,
     date: params.date,
     description: params.description,
     amount: params.amount,
@@ -430,6 +435,7 @@ export function createSeedState(now: Date = new Date()): AdminData {
   });
   const expenses: Expense[] = [
     addExpense({
+      id: expenseId(1),
       date: dExpense,
       description: "Iklan Instagram Ads",
       amount: 200000,
@@ -438,6 +444,87 @@ export function createSeedState(now: Date = new Date()): AdminData {
       journal: expJournal,
     }),
   ];
+
+  const addPostedExpense = (params: {
+    id: string;
+    date: string;
+    description: string;
+    amount: number;
+    expenseAccountId: string;
+    paymentAccountId: string;
+  }) => {
+    const journal = addJournal({
+      date: params.date,
+      memo: `Beban: ${params.description}`,
+      source: "expense",
+      sourceId: params.id,
+      lines: [
+        { accountId: params.expenseAccountId, debit: params.amount, credit: 0 },
+        { accountId: params.paymentAccountId, debit: 0, credit: params.amount },
+      ],
+    });
+    expenses.push(addExpense({ ...params, journal }));
+  };
+
+  addPostedExpense({
+    id: expenseId(2),
+    date: addDays(today, -7),
+    description: "Transportasi ke lokasi klien",
+    amount: 75000,
+    expenseAccountId: DEMO_ACCOUNT_IDS.transportExpense,
+    paymentAccountId: DEMO_ACCOUNT_IDS.bank,
+  });
+  addPostedExpense({
+    id: expenseId(3),
+    date: addDays(today, -4),
+    description: "Beli perlengkapan makeup habis pakai",
+    amount: 150000,
+    expenseAccountId: DEMO_ACCOUNT_IDS.suppliesExpense,
+    paymentAccountId: DEMO_ACCOUNT_IDS.bank,
+  });
+  addPostedExpense({
+    id: expenseId(4),
+    date: addDays(today, -2),
+    description: "Fee asisten untuk acara wisuda",
+    amount: 100000,
+    expenseAccountId: DEMO_ACCOUNT_IDS.assistantExpense,
+    paymentAccountId: DEMO_ACCOUNT_IDS.bank,
+  });
+
+  // 5) Beban dibatalkan: contoh jurnal balik, efek bersih ke laporan nol.
+  const voidedJournal = addJournal({
+    date: addDays(today, -6),
+    memo: "Beban: Pembelian palet makeup (dibatalkan)",
+    source: "expense",
+    sourceId: expenseId(5),
+    lines: [
+      { accountId: DEMO_ACCOUNT_IDS.suppliesExpense, debit: 80000, credit: 0 },
+      { accountId: DEMO_ACCOUNT_IDS.bank, debit: 0, credit: 80000 },
+    ],
+  });
+  addJournal({
+    date: addDays(today, -5),
+    memo: "Pembatalan beban: Pembelian palet makeup (dibatalkan)",
+    source: "reversal",
+    sourceId: expenseId(5),
+    reversalOf: voidedJournal.id,
+    lines: [
+      { accountId: DEMO_ACCOUNT_IDS.bank, debit: 80000, credit: 0 },
+      { accountId: DEMO_ACCOUNT_IDS.suppliesExpense, debit: 0, credit: 80000 },
+    ],
+  });
+  expenses.push({
+    ...addExpense({
+      id: expenseId(5),
+      date: addDays(today, -6),
+      description: "Pembelian palet makeup (dibatalkan)",
+      amount: 80000,
+      expenseAccountId: DEMO_ACCOUNT_IDS.suppliesExpense,
+      paymentAccountId: DEMO_ACCOUNT_IDS.bank,
+      journal: voidedJournal,
+    }),
+    status: "void",
+  });
 
   // Booking 3: Photoshoot, completed 2 days ago; DP via QRIS 8 days ago, pelunasan via bank kemarin.
   const b3Date = addDays(today, -2);
@@ -676,6 +763,46 @@ export function createSeedState(now: Date = new Date()): AdminData {
       holdExpiresAt: addMinutes(nowIso, 30),
       createdAt: addMinutes(nowIso, -30),
     }),
+    mkBooking({
+      id: bookingId(7),
+      code: "ALY-DEMO-0007",
+      serviceId: svcId(3),
+      serviceName: SEED_SERVICES[2].name,
+      serviceMode: "session",
+      startAt: localDateTimeToIso(addDays(today, 8), "11:00"),
+      totalAmount: 650000,
+      paymentOption: "dp",
+      dpPercent: 30,
+      amountDue: 195000,
+      amountPaid: 0,
+      status: "cancelled",
+      paymentStatus: "unpaid",
+      customerName: "Intan Permatasari",
+      customerPhone: "6281234567807",
+      notes: "Dibatalkan klien karena jadwal bentrok.",
+      holdExpiresAt: null,
+      createdAt: addMinutes(nowIso, -4 * 1440),
+    }),
+    mkBooking({
+      id: bookingId(8),
+      code: "ALY-DEMO-0008",
+      serviceId: svcId(4),
+      serviceName: SEED_SERVICES[3].name,
+      serviceMode: "session",
+      startAt: localDateTimeToIso(addDays(today, 3), "14:00"),
+      totalAmount: 400000,
+      paymentOption: "dp",
+      dpPercent: 30,
+      amountDue: 120000,
+      amountPaid: 0,
+      status: "expired",
+      paymentStatus: "unpaid",
+      customerName: "Maya Anggraini",
+      customerPhone: "6281234567808",
+      notes: "Batas waktu pembayaran habis.",
+      holdExpiresAt: addMinutes(nowIso, -60),
+      createdAt: addMinutes(nowIso, -80),
+    }),
   ];
 
   const payments: Payment[] = [
@@ -784,10 +911,101 @@ export function createSeedState(now: Date = new Date()): AdminData {
       verifiedAt: null,
       createdAt: addMinutes(nowIso, -30),
     },
+    {
+      id: paymentId(8),
+      bookingId: bookingId(7),
+      kind: "dp",
+      amount: 195000,
+      method: "transfer",
+      accountingAccountId: DEMO_ACCOUNT_IDS.bank,
+      proofUrl: "/images/demo/proof-sample.webp",
+      proofPath: null,
+      proofNote: "DP via BCA (data demo)",
+      status: "rejected",
+      rejectionReason: "Dibatalkan klien sebelum verifikasi.",
+      verifiedAt: null,
+      createdAt: addMinutes(nowIso, -3 * 1440),
+    },
+    {
+      id: paymentId(9),
+      bookingId: bookingId(8),
+      kind: "dp",
+      amount: 120000,
+      method: "qris",
+      accountingAccountId: DEMO_ACCOUNT_IDS.qris,
+      proofUrl: "/images/demo/proof-sample.webp",
+      proofPath: null,
+      proofNote: "DP via QRIS (data demo)",
+      status: "rejected",
+      rejectionReason: "Kedaluwarsa: batas waktu pembayaran habis.",
+      verifiedAt: null,
+      createdAt: addMinutes(nowIso, -90),
+    },
   ];
 
-  const timeBlocks: TimeBlock[] = [];
-  const closedPeriods: ClosedPeriod[] = [];
+  const timeBlocks: TimeBlock[] = [
+    {
+      id: blockId(1),
+      startAt: localDateTimeToIso(addDays(today, 1), "12:00"),
+      endAt: localDateTimeToIso(addDays(today, 1), "13:00"),
+      reason: "Istirahat & makan siang",
+    },
+    {
+      id: blockId(2),
+      startAt: localDateTimeToIso(addDays(today, 5), "10:00"),
+      endAt: localDateTimeToIso(addDays(today, 5), "11:00"),
+      reason: "Konsultasi klien",
+    },
+  ];
+  const closedPeriods: ClosedPeriod[] = [
+    {
+      period: previousPeriod(previousPeriod(today.slice(0, 7))),
+      closedAt: nowIso,
+      closedBy: "Seed Demo",
+    },
+  ];
+  const reviews: Review[] = [
+    {
+      id: reviewId(1),
+      name: "Ayu Lestari",
+      rating: 5,
+      comment: "Riasan wisuda tahan lama dan hasilnya sesuai referensi. Proses booking lewat web juga mudah.",
+      serviceName: "Makeup Wisuda",
+      isPublished: true,
+      createdAt: addMinutes(nowIso, -180),
+      updatedAt: addMinutes(nowIso, -180),
+    },
+    {
+      id: reviewId(2),
+      name: "Fitri Handayani",
+      rating: 4,
+      comment: "Suka banget sama look natural untuk kondangan. Komunikasi via WhatsApp enak.",
+      serviceName: "Makeup Pesta & Kondangan",
+      isPublished: false,
+      createdAt: addMinutes(nowIso, -420),
+      updatedAt: addMinutes(nowIso, -420),
+    },
+    {
+      id: reviewId(3),
+      name: "Dinda Maharani",
+      rating: 5,
+      comment: "Persiapan photoshoot jadi lebih percaya diri. Detail eye makeup rapi.",
+      serviceName: "Makeup Photoshoot",
+      isPublished: true,
+      createdAt: addMinutes(nowIso, -1440),
+      updatedAt: addMinutes(nowIso, -1440),
+    },
+    {
+      id: reviewId(4),
+      name: "Rina Oktaviani",
+      rating: 4,
+      comment: "Paket engagement sesuai janji, on time saat hari acara.",
+      serviceName: "Makeup Engagement",
+      isPublished: false,
+      createdAt: addMinutes(nowIso, -2880),
+      updatedAt: addMinutes(nowIso, -2880),
+    },
+  ];
 
   return {
     settings,
@@ -803,7 +1021,7 @@ export function createSeedState(now: Date = new Date()): AdminData {
     journalLines,
     closedPeriods,
     expenses,
-    reviews: [],
+    reviews,
   };
 }
 

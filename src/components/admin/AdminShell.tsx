@@ -18,6 +18,7 @@ import {
   PRIMARY_NAV,
   SETTINGS_NAV,
   isNavActive,
+  sidebarCounts,
   type NavItem,
 } from "./nav";
 
@@ -54,11 +55,11 @@ function SidebarLink({ item, pathname, badge }: { item: NavItem; pathname: strin
     >
       <Icon className={cn("h-4 w-4 shrink-0", active ? "text-brand" : "text-muted group-hover:text-brand")} />
       <span className="truncate">{item.label}</span>
-      {badge ? (
+      {badge !== undefined ? (
         <span
           className={cn(
             "ml-auto rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums",
-            active ? "bg-brand text-white" : "bg-danger-soft text-danger",
+            active ? "bg-brand text-white" : "bg-paper text-ink-2",
           )}
         >
           {badge}
@@ -157,7 +158,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     if (pathname.startsWith("/admin/akuntansi")) setAccountingOpen(true);
   }, [pathname]);
 
-  const pendingVerification = snapshot?.payments.filter((p) => p.status === "pending" && (p.proofUrl || p.proofNote)).length ?? 0;
+  const counts = snapshot ? sidebarCounts(snapshot) : {};
 
   const logout = async () => {
     await backend.logout().catch(() => undefined);
@@ -193,13 +194,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <nav className="no-scrollbar flex-1 space-y-5 overflow-y-auto px-3 py-4">
             <SidebarSection title="Utama">
               {PRIMARY_NAV.map((item) => (
-                <SidebarLink key={item.href} item={item} pathname={pathname} badge={item.href === "/admin/pembayaran" ? pendingVerification : undefined} />
+                <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
               ))}
             </SidebarSection>
 
             <SidebarSection title="Konten">
               {CONTENT_NAV.map((item) => (
-                <SidebarLink key={item.href} item={item} pathname={pathname} />
+                <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
               ))}
             </SidebarSection>
 
@@ -219,7 +220,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               {accountingOpen ? (
                 <div className="space-y-0.5 border-l border-line pl-2">
                   {ACCOUNTING_NAV.map((item) => (
-                    <SidebarLink key={item.href} item={item} pathname={pathname} />
+                    <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
                   ))}
                 </div>
               ) : null}
@@ -227,7 +228,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
             <SidebarSection title="Lainnya">
               {[...FINANCE_EXTRA_NAV, SETTINGS_NAV].map((item) => (
-                <SidebarLink key={item.href} item={item} pathname={pathname} />
+                <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
               ))}
             </SidebarSection>
           </nav>
@@ -275,22 +276,22 @@ export function AdminShell({ children }: { children: ReactNode }) {
               <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
                 <SidebarSection title="Utama">
                   {PRIMARY_NAV.map((item) => (
-                    <SidebarLink key={item.href} item={item} pathname={pathname} badge={item.href === "/admin/pembayaran" ? pendingVerification : undefined} />
+                    <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
                   ))}
                 </SidebarSection>
                 <SidebarSection title="Konten">
                   {CONTENT_NAV.map((item) => (
-                    <SidebarLink key={item.href} item={item} pathname={pathname} />
+                    <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
                   ))}
                 </SidebarSection>
                 <SidebarSection title="Akuntansi">
                   {ACCOUNTING_NAV.map((item) => (
-                    <SidebarLink key={item.href} item={item} pathname={pathname} />
+                    <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
                   ))}
                 </SidebarSection>
                 <SidebarSection title="Lainnya">
                   {[...FINANCE_EXTRA_NAV, SETTINGS_NAV].map((item) => (
-                    <SidebarLink key={item.href} item={item} pathname={pathname} />
+                    <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
                   ))}
                 </SidebarSection>
               </nav>

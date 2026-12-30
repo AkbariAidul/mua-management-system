@@ -36,19 +36,19 @@ describe("demo bookkeeping seed", () => {
   it("computes income statement for seeded period", () => {
     const report = incomeStatement(accounts, journals, journalLines, addDays(TODAY, -20), TODAY);
     expect(report.totalRevenue).toBe(2650000);
-    expect(report.totalExpense).toBe(200000);
-    expect(report.netIncome).toBe(2450000);
+    expect(report.totalExpense).toBe(525000);
+    expect(report.netIncome).toBe(2125000);
   });
 
   it("computes a balanced balance sheet with unclosed earnings", () => {
     const bs = balanceSheet(accounts, journals, journalLines, TODAY);
     expect(bs.balanced).toBe(true);
-    expect(bs.totalAssets).toBe(7555000);
+    expect(bs.totalAssets).toBe(7230000);
     expect(bs.totalLiabilities).toBe(105000);
     expect(bs.totalEquityAccounts).toBe(5000000);
-    expect(bs.unclosedEarnings).toBe(2450000);
-    expect(bs.totalEquity).toBe(7450000);
-    expect(bs.totalLiabilitiesAndEquity).toBe(7555000);
+    expect(bs.unclosedEarnings).toBe(2125000);
+    expect(bs.totalEquity).toBe(7125000);
+    expect(bs.totalLiabilitiesAndEquity).toBe(7230000);
 
     const receivable = accounts.find((a) => a.systemKey === "accounts_receivable")!;
     expect(accountMovement(receivable.id, journals, journalLines, { asOf: TODAY }).raw).toBe(1050000);
@@ -56,7 +56,7 @@ describe("demo bookkeeping seed", () => {
     const bank = accounts.find((a) => a.systemKey === "bank")!;
     const qris = accounts.find((a) => a.systemKey === "qris")!;
     expect(accountMovement(cash.id, journals, journalLines, { asOf: TODAY }).raw).toBe(0);
-    expect(accountMovement(bank.id, journals, journalLines, { asOf: TODAY }).raw).toBe(6280000);
+    expect(accountMovement(bank.id, journals, journalLines, { asOf: TODAY }).raw).toBe(5955000);
     expect(accountMovement(qris.id, journals, journalLines, { asOf: TODAY }).raw).toBe(225000);
   });
 
@@ -65,20 +65,20 @@ describe("demo bookkeeping seed", () => {
     expect(eq.beginningEquity).toBe(0);
     expect(eq.contributions).toBe(5000000);
     expect(eq.drawings).toBe(0);
-    expect(eq.netIncome).toBe(2450000);
-    expect(eq.endingEquity).toBe(7450000);
+    expect(eq.netIncome).toBe(2125000);
+    expect(eq.endingEquity).toBe(7125000);
     expect(eq.balanced).toBe(true);
   });
 
   it("reconciles cash flow with cash balances", () => {
     const cf = cashFlowStatement(accounts, journals, journalLines, addDays(TODAY, -20), TODAY);
     expect(cf.beginningCash).toBe(0);
-    expect(cf.endingCash).toBe(6505000);
-    expect(cf.netChange).toBe(6505000);
+    expect(cf.endingCash).toBe(6180000);
+    expect(cf.netChange).toBe(6180000);
     expect(cf.balanced).toBe(true);
     expect(cf.categories.financing.total).toBe(5000000);
     expect(cf.categories.investing.total).toBe(0);
-    expect(cf.categories.operating.total).toBe(1505000);
+    expect(cf.categories.operating.total).toBe(1180000);
   });
 });
 
@@ -112,7 +112,7 @@ describe("journal validation and ledger", () => {
     const bank = SEED_ACCOUNTS.find((a) => a.systemKey === "bank")!;
     const ledger = accountLedger(bank, journals, journalLines);
     expect(ledger.opening).toBe(0);
-    expect(ledger.closing).toBe(6280000);
+    expect(ledger.closing).toBe(5955000);
     expect(ledger.rows.length).toBeGreaterThan(0);
   });
 

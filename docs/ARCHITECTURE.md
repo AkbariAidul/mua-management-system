@@ -52,7 +52,7 @@ docs/                        SETUP, ASSETS, ARCHITECTURE
 
 `src/lib/data/index.ts` mengekspor satu objek `backend` bertipe `Backend` (`src/lib/backend.ts`). Semua halaman memanggil `backend.*`; tidak ada halaman yang mengimpor Supabase langsung.
 
-- `demoBackend`: state di `localStorage` (`aliyya.demo.state.v2`), sesi admin palsu di `aliyya.demo.session.v1` (email valid + password minimal 6 karakter). Data seed tanggal relatif terhadap hari ini. Dipakai untuk pratinjau dan pengujian UI tanpa akun Supabase.
+- `demoBackend`: state di `localStorage` (`aliyya.demo.state.v2`), sesi admin palsu di `aliyya.demo.session.v1` (email valid + password minimal 6 karakter). Data seed tanggal relatif terhadap hari ini dan mencakup semua modul admin (booking, pembayaran, konten, ulasan, blokir jadwal, beban, akuntansi, dan periode ditutup). Sidebar menampilkan badge total data per menu. Dipakai untuk pratinjau dan pengujian UI tanpa akun Supabase.
 - `supabaseBackend`: membaca/menulis tabel langsung untuk operasi admin (dijaga RLS), dan memanggil Edge Function untuk operasi publik tanpa login.
 
 Perbedaan yang disengaja antar-adapter dijaga seminimal mungkin; logika bisnis murni (slot, harga, jurnal) tinggal di `src/lib/booking.ts` dan `src/lib/accounting.ts` dan diuji Vitest.

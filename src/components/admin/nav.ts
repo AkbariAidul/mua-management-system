@@ -21,6 +21,8 @@ import {
   Waves,
   type LucideIcon,
 } from "lucide-react";
+import { holdsSlot } from "@/lib/booking";
+import type { AdminData } from "@/lib/types";
 
 export interface NavItem {
   href: string;
@@ -72,4 +74,36 @@ export function isNavActive(pathname: string, href: string): boolean {
   if (href === "/admin") return pathname === "/admin";
   if (href === "/admin/akuntansi") return pathname === "/admin/akuntansi";
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+type SidebarData = Pick<
+  AdminData,
+  | "bookings"
+  | "payments"
+  | "timeBlocks"
+  | "services"
+  | "galleryItems"
+  | "reviews"
+  | "accounts"
+  | "journals"
+  | "journalLines"
+  | "closedPeriods"
+  | "expenses"
+>;
+
+/** Total badge per sidebar menu; laporan/ringkasan tidak punya koleksi sendiri. */
+export function sidebarCounts(data: SidebarData, nowIso: string = new Date().toISOString()): Record<string, number> {
+  return {
+    "/admin/booking": data.bookings.length,
+    "/admin/kalender": data.bookings.filter((b) => holdsSlot(b, nowIso)).length + data.timeBlocks.length,
+    "/admin/pembayaran": data.payments.length,
+    "/admin/layanan": data.services.length,
+    "/admin/galeri": data.galleryItems.length,
+    "/admin/ulasan": data.reviews.length,
+    "/admin/akuntansi/bagan-akun": data.accounts.length,
+    "/admin/akuntansi/jurnal": data.journals.length,
+    "/admin/akuntansi/buku-besar": data.journalLines.length,
+    "/admin/akuntansi/tutup-buku": data.closedPeriods.length,
+    "/admin/beban": data.expenses.length,
+  };
 }
