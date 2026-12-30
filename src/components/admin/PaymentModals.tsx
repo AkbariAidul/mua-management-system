@@ -186,7 +186,7 @@ export function PaymentReviewModal({ paymentId, onClose }: { paymentId: string |
             <div className="space-y-3 sm:col-span-3">
               <div className="rounded-2xl border border-line bg-white shadow-card p-3.5 text-xs leading-relaxed">
                 <p className="font-medium text-ink">Keterangan dari klien</p>
-                <p className="mt-1 text-muted">{payment.proofNote || "—"}</p>
+                <p className="mt-1 text-muted">{payment.proofNote || "Tidak ada catatan"}</p>
                 <p className="mt-2 text-xs text-muted">
                   Dibuat {formatDateTimeID(payment.createdAt)} · status saat ini:{" "}
                   <PaymentRecordBadge status={payment.status} />
@@ -197,7 +197,7 @@ export function PaymentReviewModal({ paymentId, onClose }: { paymentId: string |
                 <>
                   <Field label="Uang masuk ke akun" hint="Pilih akun kas/bank sesuai tempat dana diterima.">
                     <Select value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-                      <option value="">— Pilih akun —</option>
+                      <option value="">Pilih akun</option>
                       {accounts.map((acc) => (
                         <option key={acc.id} value={acc.id}>
                           {acc.code} · {acc.name}
@@ -396,7 +396,7 @@ export function RecordPaymentModal({ bookingId, onClose }: { bookingId: string |
 
           <Field label="Masuk ke akun kas/bank" hint="Jurnal: Dr akun ini / Cr Uang Muka Pelanggan (atau Piutang Usaha bila booking sudah selesai).">
             <Select value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-              <option value="">— Pilih akun —</option>
+              <option value="">Pilih akun</option>
               {accounts.map((acc) => (
                 <option key={acc.id} value={acc.id}>
                   {acc.code} · {acc.name}
@@ -626,7 +626,7 @@ export function CancelBookingModal({ bookingId, onClose }: { bookingId: string |
               {refund ? (
                 <Field label="Refund dari akun" className="mt-3">
                   <Select value={accountId} onChange={(e) => setAccountId(e.target.value)}>
-                    <option value="">— Pilih akun —</option>
+                    <option value="">Pilih akun</option>
                     {accounts.map((acc) => (
                       <option key={acc.id} value={acc.id}>
                         {acc.code} · {acc.name}

@@ -89,8 +89,8 @@ function LoginView() {
             <ul className="mt-8 border-t border-white/20 text-sm text-white/70">
               {[
                 "Verifikasi pembayaran DP atau lunas dan sinkron kalender",
-                "Jadwal real-time dengan jam kosong dan blok waktu",
-                "Akuntansi double-entry: jurnal, buku besar, laporan keuangan",
+                "Jadwal real time dengan jam kosong dan blok waktu",
+                "Akuntansi double entry: jurnal, buku besar, laporan keuangan",
               ].map((item) => (
                 <li key={item} className="border-b border-white/15 py-3">
                   {item}

@@ -262,7 +262,7 @@ function PublicFooter({
   const footerTagline =
     tagline && tagline !== "Riasan yang bikin kamu percaya diri di setiap momen."
       ? tagline
-      : "Riasan yang bikin kamu percaya diri di setiap momen — dari wisuda, pernikahan, engagement, pesta, hingga photoshoot.";
+      : "Riasan yang bikin kamu percaya diri di setiap momen, dari wisuda, pernikahan, engagement, pesta, hingga photoshoot.";
   const year = new Date().getFullYear();
   const instagram = settings?.instagram?.replace(/^@/, "");
   const tiktok = settings?.tiktok?.replace(/^@/, "");

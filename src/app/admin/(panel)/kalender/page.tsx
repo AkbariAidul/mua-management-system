@@ -473,7 +473,7 @@ function DayPanel({
           ) : (
             <Badge tone="mint">
               <Clock className="h-3 w-3" />
-              Buka {schedule.openTime}–{schedule.closeTime} WITA
+              Buka {schedule.openTime} sampai {schedule.closeTime} WITA
             </Badge>
           )}
           {busyLoading ? <span className="text-muted">Memuat jadwal Google…</span> : null}
@@ -493,7 +493,7 @@ function DayPanel({
             <div className="mt-2 flex flex-wrap gap-1.5">
               {freeWindows.map((w) => (
                 <span key={`${w.start}-${w.end}`} className="rounded-md bg-moss-soft px-2.5 py-1 text-xs font-medium text-moss">
-                  {w.start}–{w.end}
+                  {w.start} sampai {w.end}
                 </span>
               ))}
             </div>
@@ -538,7 +538,7 @@ function DayPanel({
               <li key={`g-${index}`} className="flex items-center gap-2.5 px-4 py-2.5 text-xs">
                 <span className="h-2 w-2 shrink-0 rounded-full bg-line-strong" />
                 <span className="w-[6.6rem] shrink-0 tabular-nums text-xs font-medium text-muted">
-                  {toTimeKey(event.startAt)}–{toTimeKey(event.endAt)}
+                  {toTimeKey(event.startAt)} sampai {toTimeKey(event.endAt)}
                 </span>
                 <span className="min-w-0 flex-1 truncate font-medium text-ink-2">Google: {event.title || "Sibuk"}</span>
               </li>
@@ -574,7 +574,7 @@ function BookingLine({ booking }: { booking: Booking }) {
         <span className="mt-1 h-2 w-2 shrink-0 rounded-full" style={{ background: STATUS_COLOR[booking.status] ?? "#7a241b" }} />
         <span className="min-w-0 flex-1">
           <span className="block text-xs font-medium text-ink">
-            {toTimeKey(booking.startAt)}–{toTimeKey(booking.endAt)} · {booking.customerName}
+            {toTimeKey(booking.startAt)} sampai {toTimeKey(booking.endAt)} · {booking.customerName}
           </span>
           <span className="mt-0.5 block truncate text-xs text-muted">
             {booking.serviceName} · {booking.code}
@@ -622,7 +622,7 @@ function BlockLine({ block }: { block: TimeBlock }) {
       <span className="mt-1 h-2 w-2 shrink-0 rounded-full bg-muted" />
       <span className="min-w-0 flex-1">
         <span className="block font-medium text-ink">
-          {toTimeKey(block.startAt)}–{toTimeKey(block.endAt)} · Blokir
+          {toTimeKey(block.startAt)} sampai {toTimeKey(block.endAt)} · Blokir
         </span>
         <span className="mt-0.5 block truncate text-xs text-muted">{block.reason || "Jadwal pribadi"}</span>
       </span>

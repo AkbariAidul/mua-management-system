@@ -93,7 +93,7 @@ export default function AdminGalleryPage() {
                           {category.name}
                         </span>
                         <span className="mt-0.5 line-clamp-1 block max-w-xs text-xs text-muted">
-                          {category.description || "—"}
+                          {category.description || "Belum ada deskripsi"}
                         </span>
                       </button>
                     </td>
@@ -580,7 +580,7 @@ function ItemModal({
           <Input
             value={caption}
             onChange={(e) => setCaption(e.target.value)}
-            placeholder="Contoh: Wisuda Salsabila — look soft glam"
+            placeholder="Contoh: Wisuda Salsabila dengan look soft glam"
             maxLength={120}
           />
         </Field>

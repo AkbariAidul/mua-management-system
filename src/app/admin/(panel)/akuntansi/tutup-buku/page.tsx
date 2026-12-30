@@ -91,7 +91,7 @@ export default function ClosingPage() {
                   return (
                     <option key={period} value={period}>
                       {monthLabel(period)}
-                      {isCurrent ? " (bulan berjalan)" : isClosed ? " — sudah ditutup" : ""}
+                      {isCurrent ? " (bulan berjalan)" : isClosed ? " (sudah ditutup)" : ""}
                     </option>
                   );
                 })}
@@ -152,7 +152,7 @@ export default function ClosingPage() {
           <Card className="p-5">
             <p className="text-sm font-medium text-ink">Aturan penting</p>
             <ul className="mt-3 space-y-2.5 text-xs leading-relaxed text-muted">
-              <li>• <strong className="text-ink-2">Tidak bisa dibuka kembali.</strong> Pastikan periode benar-benar siap sebelum ditutup.</li>
+              <li>• <strong className="text-ink-2">Tidak bisa dibuka kembali.</strong> Pastikan periode sudah siap sebelum ditutup.</li>
               <li>• <strong className="text-ink-2">Salah catat di periode tertutup?</strong> Buat jurnal balik atau jurnal koreksi di periode berjalan. Jurnal balik selalu bertanggal hari ini (WITA).</li>
               <li>• Pembayaran yang diverifikasi hari ini selalu masuk jurnal bertanggal hari ini, bukan tanggal periode tertutup.</li>
               <li>• Laporan periode tertutup akan menampilkan angka final yang tidak berubah lagi.</li>

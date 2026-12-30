@@ -17,11 +17,11 @@ const MOMENTS = ["Wisuda", "Pernikahan", "Engagement", "Pesta & kondangan", "Pho
 const STEPS = [
   {
     title: "Konsultasi via WhatsApp",
-    text: "Ceritakan acara, outfit, dan look yang kamu suka. Termasuk layanan custom — semua dibicarakan dulu tanpa biaya.",
+    text: "Ceritakan acara, outfit, dan look yang kamu suka. Termasuk layanan custom, semuanya dibicarakan dulu tanpa biaya.",
   },
   {
     title: "Pilih layanan & jadwal",
-    text: "Buka halaman booking, pilih layanan, lalu lihat jam kosong yang tersedia secara real-time. Tanpa perlu daftar akun.",
+    text: "Buka halaman booking, pilih layanan, lalu lihat jam kosong yang tersedia secara real time. Tanpa perlu daftar akun.",
   },
   {
     title: "Bayar DP atau lunas",
@@ -117,7 +117,7 @@ function HomeContent() {
 
               <p className="mt-5 max-w-xl text-[0.98rem] leading-relaxed text-muted sm:text-[1.05rem]">
                 Ceritakan acara, outfit, dan look yang kamu bayangkan lewat WhatsApp. Setelah cocok, pilih jadwal yang
-                tersedia dan bayar DP langsung dari web — tanpa perlu daftar akun.
+                tersedia dan bayar DP langsung dari web tanpa perlu daftar akun.
               </p>
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -139,7 +139,7 @@ function HomeContent() {
                 {[
                   { icon: CalendarCheck, title: "Tanpa daftar akun", text: "Cukup nama & WhatsApp" },
                   { icon: WalletCards, title: "DP atau lunas", text: "QRIS atau transfer bank" },
-                  { icon: Clock, title: "Jadwal real-time", text: "Slot langsung terlihat" },
+                  { icon: Clock, title: "Jadwal real time", text: "Slot langsung terlihat" },
                 ].map(({ icon: Icon, title, text }) => (
                   <div key={title} className="rounded-2xl border border-line bg-white/85 p-3.5">
                     <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-soft text-brand">
@@ -176,7 +176,7 @@ function HomeContent() {
                 </div>
                 <span className="absolute top-4 -right-1 inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-brand-deep shadow-card sm:-right-4">
                   <span className="h-1.5 w-1.5 rounded-full bg-moss" />
-                  Slot real-time
+                  Slot real time
                 </span>
               </figure>
             </div>
@@ -429,7 +429,7 @@ function HomeContent() {
               <a href={waHref} target="_blank" rel="noopener noreferrer">
                 <Button variant="outline" className="bg-white">
                   <WhatsAppIcon className="h-4 w-4" />
-                  Tanya-tanya dulu via WhatsApp
+                  Tanya dulu via WhatsApp
                 </Button>
               </a>
             </div>

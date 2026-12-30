@@ -48,7 +48,7 @@ export default function AdminServicesPage() {
     <div className="space-y-5">
       <PageHeader
         title="Layanan"
-        description="Kelola katalog layanan, harga, durasi, dan layanan custom non-publik dengan link penawaran khusus."
+        description="Kelola katalog layanan, harga, durasi, dan layanan custom nonpublik dengan link penawaran khusus."
         actions={
           <Button size="sm" variant="primary" onClick={() => setEditing("new")}>
             <Plus className="h-4 w-4" />
@@ -97,7 +97,7 @@ export default function AdminServicesPage() {
                         <Badge tone="neutral">{service.category}</Badge>
                         {!service.isActive ? <Badge tone="rose">Nonaktif</Badge> : null}
                       </div>
-                      <p className="mt-1 line-clamp-1 max-w-[18rem] text-xs text-muted">{service.description || "—"}</p>
+                      <p className="mt-1 line-clamp-1 max-w-[18rem] text-xs text-muted">{service.description || "Belum ada deskripsi"}</p>
                       {!service.isPublic && service.quoteToken ? (
                         <div className="mt-2 flex max-w-[18rem] items-center gap-1.5 rounded-lg border border-brand-soft-deep bg-brand-soft/60 px-2.5 py-1.5">
                           <Link2 className="h-3.5 w-3.5 shrink-0 text-brand-deep" />
@@ -328,7 +328,7 @@ function ServiceFormModal({
       open
       onClose={onClose}
       title={service ? "Edit layanan" : "Tambah layanan"}
-      description="Layanan custom non-publik hanya bisa dibooking lewat link penawaran dengan token unik."
+      description="Layanan custom nonpublik hanya bisa dibooking lewat link penawaran dengan token unik."
       size="xl"
       footer={
         <>
@@ -406,7 +406,7 @@ function ServiceFormModal({
           <Textarea
             value={featuresText}
             onChange={(e) => setFeaturesText(e.target.value)}
-            placeholder={"Termasuk lashes\nTouch-up sampai selesai\nKonsultasi look via WhatsApp"}
+            placeholder={"Termasuk lashes\nTouch up sampai selesai\nKonsultasi look via WhatsApp"}
             rows={3}
             maxLength={800}
           />
@@ -443,7 +443,7 @@ function ServiceFormModal({
               </Select>
             </Field>
           ) : (
-            <Field label="Minimal jam" hint={`1–${MAX_HOURLY_HOURS} jam`}>
+            <Field label="Minimal jam" hint={`1 sampai ${MAX_HOURLY_HOURS} jam`}>
               <Select value={form.minHours} onChange={(e) => set("minHours", Number(e.target.value))}>
                 {Array.from({ length: MAX_HOURLY_HOURS }, (_, i) => i + 1).map((h) => (
                   <option key={h} value={h}>
@@ -456,7 +456,7 @@ function ServiceFormModal({
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Jeda bersih setelah sesi (menit)" hint="Waktu bersih-bersih sebelum sesi berikutnya">
+          <Field label="Jeda bersih setelah sesi (menit)" hint="Waktu membersihkan alat sebelum sesi berikutnya">
             <Select value={form.bufferMinutes} onChange={(e) => set("bufferMinutes", Number(e.target.value))}>
               {[0, 30, 60, 90, 120].map((m) => (
                 <option key={m} value={m}>
@@ -531,7 +531,7 @@ function ServiceFormModal({
 
         {!form.isPublic ? (
           <HintBanner tone="sun">
-            Layanan non-publik tidak muncul di katalog atau booking biasa. Bagikan link{" "}
+            Layanan nonpublik tidak muncul di katalog atau booking biasa. Bagikan link{" "}
             <span className="tabular-nums">/booking/?quote=TOKEN</span> hanya ke klien yang sudah sepakat harga via
             WhatsApp.
           </HintBanner>

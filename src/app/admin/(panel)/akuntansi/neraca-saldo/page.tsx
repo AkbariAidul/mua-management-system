@@ -92,10 +92,10 @@ export default function TrialBalancePage() {
                   </td>
                   <td className="px-4 py-2.5 text-xs text-muted">{ACCOUNT_TYPE_LABEL[row.account.type]}</td>
                   <td className="px-4 py-2.5 text-right tabular-nums text-xs text-ink">
-                    {row.debit !== 0 ? formatIDR(row.debit) : "—"}
+                    {row.debit !== 0 ? formatIDR(row.debit) : "0"}
                   </td>
                   <td className="px-4 py-2.5 text-right tabular-nums text-xs text-ink sm:px-5">
-                    {row.credit !== 0 ? formatIDR(row.credit) : "—"}
+                    {row.credit !== 0 ? formatIDR(row.credit) : "0"}
                   </td>
                 </tr>
               ))}

@@ -22,7 +22,7 @@ export function BrandLogo({
     <Link
       href={href}
       className={cn("flex min-w-0 shrink-0 items-center gap-2.5", className)}
-      aria-label={`${name} — Beranda`}
+      aria-label={`${name}, kembali ke beranda`}
     >
       <img
         src="/images/logo.webp"

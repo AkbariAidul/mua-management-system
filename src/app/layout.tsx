@@ -12,7 +12,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://aliyya-makeup.pages
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "RiasFlow — Riasan yang bikin kamu percaya diri",
+    default: "RiasFlow: Riasan yang bikin kamu percaya diri",
     template: "%s · RiasFlow",
   },
   description:
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     locale: "id_ID",
     url: "/",
     siteName: "RiasFlow",
-    title: "RiasFlow — Riasan yang bikin kamu percaya diri",
+    title: "RiasFlow: Riasan yang bikin kamu percaya diri",
     description: "Lihat layanan, galeri, dan booking jadwal makeup online di RiasFlow.",
     images: [{ url: "/images/og-cover.webp", width: 1200, height: 630, alt: "RiasFlow" }],
   },

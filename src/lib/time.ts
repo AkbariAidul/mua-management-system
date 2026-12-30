@@ -100,7 +100,7 @@ export function formatDateTimeID(iso: string): string {
 }
 
 export function formatTimeRange(startIso: string, endIso: string): string {
-  return `${toTimeKey(startIso)}–${toTimeKey(endIso)} ${TZ_LABEL}`;
+  return `${toTimeKey(startIso)} sampai ${toTimeKey(endIso)} ${TZ_LABEL}`;
 }
 
 export function formatDateRangeLong(startIso: string, endIso: string): string {

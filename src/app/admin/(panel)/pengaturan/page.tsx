@@ -210,7 +210,7 @@ export default function AdminSettingsPage() {
             { href: "#pembayaran", label: "Pembayaran" },
             { href: "#blokir", label: "Blokir jadwal" },
             { href: "#google", label: "Google Calendar" },
-            { href: "#lain", label: "Lain-lain" },
+            { href: "#lain", label: "Lainnya" },
           ].map((item) => (
             <a
               key={item.href}
@@ -369,7 +369,7 @@ export default function AdminSettingsPage() {
               <span className="mt-0.5 block text-xs text-muted">Klien bisa memilih bayar sebagian di awal.</span>
             </span>
           </label>
-          <Field label="Persentase DP (%)" hint="1–99">
+          <Field label="Persentase DP (%)" hint="1 sampai 99">
             <Input
               type="number"
               min={1}
@@ -379,7 +379,7 @@ export default function AdminSettingsPage() {
               className="h-11"
             />
           </Field>
-          <Field label="Batas waktu bayar (menit)" hint="5–1440. Slot ditahan selama klien belum upload bukti.">
+          <Field label="Batas waktu bayar (menit)" hint="5 sampai 1440. Slot ditahan selama klien belum upload bukti.">
             <Input
               type="number"
               min={5}
@@ -469,7 +469,7 @@ export default function AdminSettingsPage() {
                           onChange={(e) => updateBank(bank.id, { accountingAccountId: e.target.value })}
                           className="h-10 text-sm"
                         >
-                          {cashAccounts.length === 0 ? <option value="">— Belum ada akun kas —</option> : null}
+                          {cashAccounts.length === 0 ? <option value="">Belum ada akun kas</option> : null}
                           {cashAccounts.map((acc) => (
                             <option key={acc.id} value={acc.id}>
                               {acc.code} · {acc.name}
@@ -597,7 +597,7 @@ export default function AdminSettingsPage() {
             <p className="text-xs font-medium text-ink">Pengingat otomatis di HP owner</p>
             <p className="mt-1 text-xs leading-relaxed text-muted">
               Event yang dibuat berisi pengingat popup 1 hari dan 2 jam sebelum acara:{" "}
-              <span className="font-medium text-ink-2">{form.reminderMinutes.map((m) => (m >= 60 ? `${Math.round(m / 60)} jam` : `${m} menit`)).join(", ") || "—"}</span>.
+              <span className="font-medium text-ink-2">{form.reminderMinutes.map((m) => (m >= 60 ? `${Math.round(m / 60)} jam` : `${m} menit`)).join(", ") || "belum diatur"}</span>.
               Aktifkan notifikasi Google Calendar di HP agar pengingat muncul.
             </p>
           </div>
@@ -842,7 +842,7 @@ function BlockModal({
           />
         </Field>
         <p className="text-xs text-muted">
-          {formatDateID(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} pukul {startTime}–{endTime} WITA.
+          {formatDateID(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} pukul {startTime} sampai {endTime} WITA.
         </p>
       </div>
     </Modal>

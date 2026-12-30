@@ -274,7 +274,7 @@ function ReviewModal({
       open
       onClose={onClose}
       title={review ? "Edit ulasan" : "Tambah ulasan"}
-      description="Ulasan manual sebaiknya berasal dari pesan pelanggan yang benar-benar diterima."
+      description="Ulasan manual sebaiknya berasal dari pesan pelanggan yang memang diterima."
       footer={
         <>
           <Button variant="outline" onClick={onClose}>

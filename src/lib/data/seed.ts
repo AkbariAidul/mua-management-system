@@ -75,7 +75,7 @@ export const SEED_ACCOUNTS: Account[] = [
   { id: accId(11), code: "3100", name: "Prive Pemilik", type: "equity", normalBalance: "debit", isCash: false, systemKey: "owner_drawings", isActive: true },
   { id: accId(12), code: "3200", name: "Laba Ditahan", type: "equity", normalBalance: "credit", isCash: false, systemKey: "retained_earnings", isActive: true },
   { id: accId(13), code: "4000", name: "Pendapatan Jasa Makeup", type: "revenue", normalBalance: "credit", isCash: false, systemKey: "service_revenue", isActive: true },
-  { id: accId(14), code: "4100", name: "Pendapatan Lain-lain", type: "revenue", normalBalance: "credit", isCash: false, systemKey: null, isActive: true },
+  { id: accId(14), code: "4100", name: "Pendapatan Lainnya", type: "revenue", normalBalance: "credit", isCash: false, systemKey: null, isActive: true },
   { id: accId(15), code: "5000", name: "Beban Perlengkapan Makeup", type: "expense", normalBalance: "debit", isCash: false, systemKey: null, isActive: true },
   { id: accId(16), code: "5100", name: "Beban Transportasi", type: "expense", normalBalance: "debit", isCash: false, systemKey: null, isActive: true },
   { id: accId(17), code: "5200", name: "Beban Asisten", type: "expense", normalBalance: "debit", isCash: false, systemKey: null, isActive: true },
@@ -111,7 +111,7 @@ export const SEED_SERVICES: Service[] = [
     category: "Pernikahan",
     description:
       "Paket riasan pengantin untuk akad dan resepsi. Detail look dibicarakan langsung via WhatsApp.",
-    features: ["Konsultasi look & trial via WhatsApp", "Riasan pengantin tahan lama", "Touch-up selama sesi", "Termasuk jasa asisten (sesuai paket)"],
+    features: ["Konsultasi look & trial via WhatsApp", "Riasan pengantin tahan lama", "Touch up selama sesi", "Termasuk jasa asisten (sesuai paket)"],
     mode: "session",
     price: 1500000,
     minHours: 1,
@@ -168,7 +168,7 @@ export const SEED_SERVICES: Service[] = [
     category: "Photoshoot",
     description:
       "Riasan untuk sesi foto, prewedding, atau konten yang membutuhkan tampilan lebih tegas di kamera.",
-    features: ["Riasan camera-ready", "Konsultasi konsep foto", "Look sesuai referensi", "Bisa tambah jam sesuai kebutuhan"],
+    features: ["Riasan siap kamera", "Konsultasi konsep foto", "Look sesuai referensi", "Bisa tambah jam sesuai kebutuhan"],
     mode: "session",
     price: 750000,
     minHours: 1,
@@ -225,7 +225,7 @@ const GALLERY_CATEGORIES: Array<Omit<GalleryCategory, "id">> = [
   { name: "Pernikahan", slug: "pernikahan", description: "Riasan pengantin akad dan resepsi dengan detail lembut.", sortOrder: 2 },
   { name: "Engagement", slug: "engagement", description: "Look manis untuk lamaran dan pertunangan.", sortOrder: 3 },
   { name: "Pesta & Kondangan", slug: "pesta", description: "Riasan glam untuk pesta, undangan, dan acara keluarga.", sortOrder: 4 },
-  { name: "Photoshoot", slug: "photoshoot", description: "Riasan camera-ready untuk sesi foto dan prewedding.", sortOrder: 5 },
+  { name: "Photoshoot", slug: "photoshoot", description: "Riasan siap kamera untuk sesi foto dan prewedding.", sortOrder: 5 },
   { name: "Di Balik Layar", slug: "di-balik-layar", description: "Proses, alat, dan persiapan sebelum klien duduk di kursi makeup.", sortOrder: 6 },
 ];
 
@@ -275,7 +275,7 @@ function buildGallery(): { categories: GalleryCategory[]; items: GalleryItem[] }
 export function createDemoSettings(): AdminSettings {
   return {
     brandName: "RiasFlow",
-    tagline: "Riasan yang bikin kamu percaya diri di setiap momen — dari wisuda, pernikahan, engagement, pesta, hingga photoshoot.",
+    tagline: "Riasan yang bikin kamu percaya diri di setiap momen, dari wisuda, pernikahan, engagement, pesta, hingga photoshoot.",
     whatsapp: "6281234567890",
     email: "hello@riasflow.id",
     address: "Banjarmasin, Kalimantan Selatan",
@@ -413,7 +413,7 @@ export function createSeedState(now: Date = new Date()): AdminData {
 
   addJournal({
     date: addDays(today, -12),
-    memo: "DP Makeup Pernikahan - Rahma Aulia",
+    memo: "DP Makeup Pernikahan · Rahma Aulia",
     source: "payment",
     lines: [
       { accountId: DEMO_ACCOUNT_IDS.bank, debit: b2Due.due, credit: 0 },
@@ -535,7 +535,7 @@ export function createSeedState(now: Date = new Date()): AdminData {
 
   addJournal({
     date: addDays(today, -8),
-    memo: "DP Makeup Photoshoot - Dewi Lestari",
+    memo: "DP Makeup Photoshoot · Dewi Lestari",
     source: "payment",
     lines: [
       { accountId: DEMO_ACCOUNT_IDS.qris, debit: b3Due.due, credit: 0 },
@@ -551,7 +551,7 @@ export function createSeedState(now: Date = new Date()): AdminData {
 
   addJournal({
     date: addDays(today, -6),
-    memo: "Pembayaran lunas Makeup Pesta - Nabila Putri",
+    memo: "Pembayaran lunas Makeup Pesta · Nabila Putri",
     source: "payment",
     lines: [
       { accountId: DEMO_ACCOUNT_IDS.bank, debit: b1Total, credit: 0 },
@@ -560,7 +560,7 @@ export function createSeedState(now: Date = new Date()): AdminData {
   });
   addJournal({
     date: b1Date,
-    memo: "Pengakuan pendapatan Makeup Pesta - Nabila Putri",
+    memo: "Pengakuan pendapatan Makeup Pesta · Nabila Putri",
     source: "revenue",
     lines: [
       { accountId: DEMO_ACCOUNT_IDS.customerDeposit, debit: b1Total, credit: 0 },
@@ -570,7 +570,7 @@ export function createSeedState(now: Date = new Date()): AdminData {
 
   addJournal({
     date: b2Date,
-    memo: "Pengakuan pendapatan Makeup Pernikahan - Rahma Aulia",
+    memo: "Pengakuan pendapatan Makeup Pernikahan · Rahma Aulia",
     source: "revenue",
     lines: [
       { accountId: DEMO_ACCOUNT_IDS.customerDeposit, debit: b2Due.due, credit: 0 },
@@ -581,7 +581,7 @@ export function createSeedState(now: Date = new Date()): AdminData {
 
   addJournal({
     date: b3Date,
-    memo: "Pengakuan pendapatan Makeup Photoshoot - Dewi Lestari",
+    memo: "Pengakuan pendapatan Makeup Photoshoot · Dewi Lestari",
     source: "revenue",
     lines: [
       { accountId: DEMO_ACCOUNT_IDS.customerDeposit, debit: b3Due.due, credit: 0 },
@@ -591,7 +591,7 @@ export function createSeedState(now: Date = new Date()): AdminData {
   });
   addJournal({
     date: addDays(today, -1),
-    memo: "Pelunasan Makeup Photoshoot - Dewi Lestari",
+    memo: "Pelunasan Makeup Photoshoot · Dewi Lestari",
     source: "payment",
     lines: [
       { accountId: DEMO_ACCOUNT_IDS.bank, debit: b3Total - b3Due.due, credit: 0 },
@@ -607,7 +607,7 @@ export function createSeedState(now: Date = new Date()): AdminData {
   const b4Due = calculateDue(b4Total, "dp", true, 30);
   addJournal({
     date: addDays(today, -1),
-    memo: "DP Makeup Wisuda - Salsabila Zahra",
+    memo: "DP Makeup Wisuda · Salsabila Zahra",
     source: "payment",
     lines: [
       { accountId: DEMO_ACCOUNT_IDS.bank, debit: b4Due.due, credit: 0 },

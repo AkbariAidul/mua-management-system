@@ -133,7 +133,7 @@ export default function GeneralJournalPage() {
         <span>
           {journals.length} jurnal · total debit {formatIDR(totalDebitAll)}
         </span>
-        <span>Periode {formatDateID(range.from)} – {formatDateID(range.to)}</span>
+        <span>Periode {formatDateID(range.from)} sampai {formatDateID(range.to)}</span>
       </div>
 
       {journals.length === 0 ? (
@@ -212,12 +212,12 @@ export default function GeneralJournalPage() {
                                 <span className="ml-1.5 text-xs text-muted">({ACCOUNT_TYPE_LABEL[account.type]})</span>
                               ) : null}
                             </td>
-                            <td className="px-4 py-2.5 text-xs text-muted">{line.memo || "—"}</td>
+                            <td className="px-4 py-2.5 text-xs text-muted">{line.memo || "Tanpa memo"}</td>
                             <td className="px-4 py-2.5 text-right tabular-nums text-xs font-medium text-ink">
-                              {line.debit > 0 ? formatIDR(line.debit) : "—"}
+                              {line.debit > 0 ? formatIDR(line.debit) : "0"}
                             </td>
                             <td className="px-4 py-2.5 text-right tabular-nums text-xs font-medium text-ink sm:px-5">
-                              {line.credit > 0 ? formatIDR(line.credit) : "—"}
+                              {line.credit > 0 ? formatIDR(line.credit) : "0"}
                             </td>
                           </tr>
                         );
@@ -302,7 +302,7 @@ export default function GeneralJournalPage() {
             </div>
             <HintBanner tone="sun">
               Jurnal balik selalu bertanggal hari ini (WITA). Jika jurnal asli berada di periode yang sudah ditutup,
-              koreksi masuk ke periode berjalan — itulah cara yang benar.
+              koreksi masuk ke periode berjalan. Itulah cara yang benar.
             </HintBanner>
           </div>
         ) : null}
@@ -458,7 +458,7 @@ function ManualJournalModal({ onClose, onSaved }: { onClose: () => void; onSaved
                     onChange={(e) => updateRow(row.key, { accountId: e.target.value })}
                     aria-label={`Akun baris ${index + 1}`}
                   >
-                    <option value="">— Pilih akun —</option>
+                    <option value="">Pilih akun</option>
                     {groupedAccounts.map((group) =>
                       group.accounts.length > 0 ? (
                         <optgroup key={group.type} label={ACCOUNT_TYPE_LABEL[group.type]}>

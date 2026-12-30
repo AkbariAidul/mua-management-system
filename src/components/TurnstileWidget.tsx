@@ -24,7 +24,7 @@ function loadScript(): Promise<void> {
       script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
       script.async = true;
       script.onload = () => resolve();
-      script.onerror = () => reject(new Error("Gagal memuat verifikasi anti-spam."));
+      script.onerror = () => reject(new Error("Gagal memuat verifikasi keamanan."));
       document.head.appendChild(script);
     });
   }
@@ -69,7 +69,7 @@ export function TurnstileWidget({ onToken }: { onToken: (token: string | null) =
     <div>
       <div ref={containerRef} />
       {failed ? (
-        <p className="text-xs font-medium text-danger">Verifikasi anti-spam gagal dimuat. Muat ulang halaman.</p>
+        <p className="text-xs font-medium text-danger">Verifikasi keamanan gagal dimuat. Muat ulang halaman.</p>
       ) : null}
     </div>
   );

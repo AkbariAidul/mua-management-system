@@ -790,7 +790,7 @@ export const demoBackend: Backend = {
     const label = isSettlement ? "Pelunasan" : payment.kind === "dp" ? "DP" : "Pembayaran";
     pushJournal(state, {
       date,
-      memo: `${label} ${booking.serviceName} - ${booking.customerName} (${booking.code})`,
+      memo: `${label} ${booking.serviceName} · ${booking.customerName} (${booking.code})`,
       source: "payment",
       sourceId: payment.id,
       createdBy: session.email,
@@ -895,7 +895,7 @@ export const demoBackend: Backend = {
 
     pushJournal(state, {
       date,
-      memo: `${completed ? "Pelunasan" : kind === "full" ? "Pembayaran lunas" : "Pembayaran"} ${booking.serviceName} - ${booking.customerName} (${booking.code})`,
+      memo: `${completed ? "Pelunasan" : kind === "full" ? "Pembayaran lunas" : "Pembayaran"} ${booking.serviceName} · ${booking.customerName} (${booking.code})`,
       source: "payment",
       sourceId: payment.id,
       createdBy: session.email,
@@ -952,7 +952,7 @@ export const demoBackend: Backend = {
 
     pushJournal(state, {
       date,
-      memo: `Pengakuan pendapatan ${booking.serviceName} - ${booking.customerName} (${booking.code})`,
+      memo: `Pengakuan pendapatan ${booking.serviceName} · ${booking.customerName} (${booking.code})`,
       source: "revenue",
       sourceId: booking.id,
       createdBy: session.email,
@@ -981,7 +981,7 @@ export const demoBackend: Backend = {
       const deposit = requireAccountKey(state, "customer_deposit");
       pushJournal(state, {
         date: toDateKey(now),
-        memo: `Refund pembatalan ${booking.serviceName} - ${booking.customerName} (${booking.code})`,
+        memo: `Refund pembatalan ${booking.serviceName} · ${booking.customerName} (${booking.code})`,
         source: "reversal",
         sourceId: booking.id,
         createdBy: session.email,

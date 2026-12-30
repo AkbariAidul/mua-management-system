@@ -13,7 +13,7 @@ import { formatIDR } from "@/lib/utils";
 const CATEGORY_ORDER: CashFlowCategory[] = ["operating", "investing", "financing"];
 
 const CATEGORY_NOTE: Record<CashFlowCategory, string> = {
-  operating: "Penerimaan klien, pelunasan piutang, pembayaran beban, dan setoran modal? Tidak — setoran modal masuk pendanaan.",
+  operating: "Penerimaan klien, pelunasan piutang, pembayaran beban, dan setoran modal? Tidak. Setoran modal masuk pendanaan.",
   investing: "Pembelian atau penjualan aset tetap seperti peralatan makeup.",
   financing: "Setoran modal, prive, dan pinjaman.",
 };
@@ -65,7 +65,7 @@ export default function CashFlowPage() {
           <div className="border-b border-line/70 px-5 py-4 sm:px-6">
             <p className="eyebrow">Arus kas</p>
             <h2 className="mt-1.5 font-display text-xl text-ink">
-              Periode {formatDateID(range.from)} – {formatDateID(range.to)}
+              Periode {formatDateID(range.from)} sampai {formatDateID(range.to)}
             </h2>
           </div>
 
@@ -151,7 +151,7 @@ export default function CashFlowPage() {
               <li>• Hanya jurnal yang menyentuh akun bertanda kas/bank yang masuk laporan ini.</li>
               <li>• Pembayaran klien dan beban operasional masuk aktivitas operasi.</li>
               <li>• {totalItems} jurnal kas tercatat pada periode ini.</li>
-              <li>• Jurnal non-kas seperti pengakuan pendapatan akrual tidak mengubah kas.</li>
+              <li>• Jurnal nonkas seperti pengakuan pendapatan akrual tidak mengubah kas.</li>
             </ul>
           </Card>
         </div>

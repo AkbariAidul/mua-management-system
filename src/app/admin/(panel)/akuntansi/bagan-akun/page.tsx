@@ -125,7 +125,7 @@ function AccountRow({ account, onEdit }: { account: Account; onEdit: () => void 
             Kas
           </span>
         ) : (
-          <span className="text-muted">—</span>
+          <span className="text-muted">Bukan kas</span>
         )}
       </td>
       <td className="px-4 py-3">
@@ -179,7 +179,7 @@ function AccountModal({ account, onClose }: { account: Account | null; onClose: 
   const submit = async () => {
     const trimmedCode = code.trim();
     if (!/^[0-9A-Za-z.\-]{2,12}$/.test(trimmedCode)) {
-      show("Kode akun 2–12 karakter (angka, huruf, titik, atau strip).", "error");
+      show("Kode akun 2 sampai 12 karakter (angka, huruf, titik, atau strip).", "error");
       return;
     }
     if (name.trim().length < 2) {
@@ -229,7 +229,7 @@ function AccountModal({ account, onClose }: { account: Account | null; onClose: 
     >
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Kode akun" hint="Contoh: 6104 atau 1-1040">
+          <Field label="Kode akun" hint="Contoh: 6104 atau 6105">
             <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="6104" maxLength={12} />
           </Field>
           <Field label="Nama akun">

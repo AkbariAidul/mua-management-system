@@ -120,7 +120,7 @@ export default function GeneralLedgerPage() {
             <Card className="p-4">
               <p className="text-xs font-medium text-muted">Total kredit</p>
               <p className="mt-1.5 font-display text-xl text-ink">{formatIDR(totalCredit)}</p>
-              <p className="mt-1 text-xs text-muted">Periode {formatDateID(range.from)} – {formatDateID(range.to)}</p>
+              <p className="mt-1 text-xs text-muted">Periode {formatDateID(range.from)} sampai {formatDateID(range.to)}</p>
             </Card>
             <Card className="border-brand/60 bg-brand-soft/40 p-4">
               <p className="text-xs font-medium text-brand-deep">Saldo akhir</p>
@@ -175,10 +175,10 @@ export default function GeneralLedgerPage() {
                           ) : null}
                         </td>
                         <td className="px-4 py-2.5 text-right tabular-nums text-xs text-ink">
-                          {line.debit > 0 ? formatIDR(line.debit) : "—"}
+                          {line.debit > 0 ? formatIDR(line.debit) : "0"}
                         </td>
                         <td className="px-4 py-2.5 text-right tabular-nums text-xs text-ink">
-                          {line.credit > 0 ? formatIDR(line.credit) : "—"}
+                          {line.credit > 0 ? formatIDR(line.credit) : "0"}
                         </td>
                         <td className="px-4 py-2.5 text-right tabular-nums text-xs font-medium text-ink sm:px-5">
                           {formatIDR(balance)}

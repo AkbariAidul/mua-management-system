@@ -288,7 +288,7 @@ export default function AdminDashboardPage() {
             </div>
             <p className="mt-3 text-xs leading-relaxed text-muted">
               Total aset {formatIDR(bs.totalAssets)} = liabilitas {formatIDR(bs.totalLiabilities)} + ekuitas {formatIDR(bs.totalEquity)}.
-              {bs.balanced ? " Neraca seimbang." : " Neraca belum seimbang — cek jurnal."}
+              {bs.balanced ? " Neraca seimbang." : " Neraca belum seimbang. Cek jurnal."}
             </p>
             {!bs.balanced ? (
               <HintBanner tone="rose" className="mt-3">

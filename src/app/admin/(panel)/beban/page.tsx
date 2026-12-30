@@ -119,15 +119,15 @@ export default function AdminExpensesPage() {
                     </div>
                   </td>
                   <td className="text-xs text-ink-2">
-                    {expenseAccount ? `${expenseAccount.code} ${expenseAccount.name}` : "—"}
+                    {expenseAccount ? `${expenseAccount.code} ${expenseAccount.name}` : "Tidak ditemukan"}
                   </td>
                   <td className="text-xs text-ink-2">
-                    {paymentAccount ? `${paymentAccount.code} ${paymentAccount.name}` : "—"}
+                    {paymentAccount ? `${paymentAccount.code} ${paymentAccount.name}` : "Tidak ditemukan"}
                   </td>
                   <td className="text-sm font-semibold whitespace-nowrap text-ink tabular-nums">
                     {formatIDR(expense.amount)}
                   </td>
-                  <td className="text-xs whitespace-nowrap text-muted tabular-nums">{journal?.number ?? "—"}</td>
+                  <td className="text-xs whitespace-nowrap text-muted tabular-nums">{journal?.number ?? "Belum ada"}</td>
                   <td>{isVoid ? <Badge tone="rose">Dibatalkan</Badge> : <Badge tone="mint">Tercatat</Badge>}</td>
                   <td className="text-right">
                     {expense.status === "posted" ? (
@@ -140,9 +140,7 @@ export default function AdminExpensesPage() {
                         <Trash2 className="h-3.5 w-3.5" />
                         Batalkan
                       </Button>
-                    ) : (
-                      <span className="text-xs text-muted">—</span>
-                    )}
+                    ) : null}
                   </td>
                 </tr>
               );
@@ -352,8 +350,8 @@ function ExpenseFormModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
         {expenseAccount && paymentAccount && amount > 0 ? (
           <div className="rounded-xl border border-line bg-brand-soft/40 p-3.5 tabular-nums text-xs leading-relaxed text-ink-2">
             <p className="mb-1.5 font-sans text-xs font-medium text-brand-deep">Pratinjau jurnal</p>
-            <p>Dr {expenseAccount.name} — {formatIDR(amount)}</p>
-            <p>Cr {paymentAccount.name} — {formatIDR(amount)}</p>
+            <p>Dr {expenseAccount.name} · {formatIDR(amount)}</p>
+            <p>Cr {paymentAccount.name} · {formatIDR(amount)}</p>
           </div>
         ) : null}
 

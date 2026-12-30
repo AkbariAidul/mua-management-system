@@ -197,7 +197,7 @@ function BookingFlow() {
       return;
     }
     if (turnstileEnabled && !turnstileToken) {
-      show("Selesaikan verifikasi anti-spam terlebih dahulu.", "error");
+      show("Selesaikan verifikasi keamanan terlebih dahulu.", "error");
       return;
     }
     setSubmitting(true);

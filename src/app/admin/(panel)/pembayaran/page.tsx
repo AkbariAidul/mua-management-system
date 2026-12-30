@@ -203,9 +203,7 @@ export default function AdminPaymentsPage() {
                       <Button size="sm" variant="primary" onClick={() => setReviewId(payment.id)}>
                         Cek bukti
                       </Button>
-                    ) : (
-                      <span className="text-xs text-muted">—</span>
-                    )}
+                    ) : null}
                   </td>
                 </tr>
               );

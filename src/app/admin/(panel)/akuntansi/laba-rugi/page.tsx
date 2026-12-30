@@ -52,7 +52,7 @@ export default function IncomeStatementPage() {
           <div className="border-b border-line/70 px-5 py-4 sm:px-6">
             <p className="eyebrow">Laba rugi</p>
             <h2 className="mt-1.5 font-display text-xl text-ink">
-              Periode {formatDateID(range.from)} – {formatDateID(range.to)}
+              Periode {formatDateID(range.from)} sampai {formatDateID(range.to)}
             </h2>
           </div>
 

@@ -308,7 +308,7 @@ function StatusContent({
     },
     {
       key: "done",
-      label: booking.status === "completed" ? "Layanan selesai" : "Sampai jumpa di hari-H",
+      label: booking.status === "completed" ? "Layanan selesai" : "Sampai jumpa di hari H",
       done: booking.status === "completed",
       desc: booking.completedAt ? formatDateTimeID(booking.completedAt) : "Datang sesuai jadwal yang dipilih",
     },
@@ -546,7 +546,7 @@ function StatusContent({
                 {remainingBill === 0 ? (
                   <p className="mt-3 flex items-center gap-2 rounded-xl bg-moss-soft px-3 py-2 text-xs font-medium text-moss">
                     <BadgeCheck className="h-4 w-4" />
-                    Lunas — terima kasih! Tidak ada tagihan tersisa.
+                    Lunas, terima kasih! Tidak ada tagihan tersisa.
                   </p>
                 ) : booking.status === "completed" ? (
                   <p className="mt-3 rounded-xl bg-ochre-soft px-3 py-2 text-xs leading-relaxed text-ochre">
@@ -764,7 +764,7 @@ function PaymentInstructions({
                   Scan QRIS
                 </p>
                 <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                  Buka aplikasi e-wallet atau mobile banking yang mendukung QRIS, scan kode di samping, lalu masukkan
+                  Buka aplikasi dompet digital atau mobile banking yang mendukung QRIS, scan kode di samping, lalu masukkan
                   nominal <strong className="font-medium text-ink">{formatIDR(amount)}</strong>.
                 </p>
                 <p className="mt-2 text-xs text-muted">
