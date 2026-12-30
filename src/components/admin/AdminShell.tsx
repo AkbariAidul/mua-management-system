@@ -48,13 +48,11 @@ function SidebarLink({
   pathname,
   badge,
   collapsed = false,
-  merged = false,
 }: {
   item: NavItem;
   pathname: string;
   badge?: number;
   collapsed?: boolean;
-  merged?: boolean;
 }) {
   const active = isNavActive(pathname, item.href);
   const Icon = item.icon;
@@ -65,10 +63,9 @@ function SidebarLink({
       title={collapsed ? label : undefined}
       aria-label={collapsed ? label : undefined}
       className={cn(
-        "group flex items-center gap-2.5 px-3 py-2 text-[0.84rem] font-medium transition-colors",
-        merged ? "rounded-l-full" : "rounded-xl",
-        collapsed && "justify-center rounded-full px-0",
-        active ? "bg-paper font-semibold text-brand-deep" : "text-white/80 hover:bg-white/10 hover:text-white",
+        "group flex items-center gap-2.5 rounded-full px-3 py-2 text-[0.84rem] font-medium transition-colors",
+        collapsed && "justify-center px-0",
+        active ? "bg-white font-semibold text-brand-deep shadow-sm" : "text-white/80 hover:bg-white/10 hover:text-white",
       )}
     >
       <Icon className={cn("h-4 w-4 shrink-0", active ? "text-brand" : "text-white/70 group-hover:text-white")} />
@@ -277,7 +274,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <nav
             className={cn(
               "no-scrollbar flex-1 space-y-5 overflow-y-auto py-4",
-              sidebarCollapsed ? "px-2" : "pl-3 pr-0 -mr-px",
+              sidebarCollapsed ? "px-2" : "px-3",
             )}
           >
             <SidebarSection title="Utama" collapsed={sidebarCollapsed}>
@@ -288,7 +285,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   pathname={pathname}
                   badge={counts[item.href]}
                   collapsed={sidebarCollapsed}
-                  merged={!sidebarCollapsed}
                 />
               ))}
             </SidebarSection>
@@ -301,7 +297,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   pathname={pathname}
                   badge={counts[item.href]}
                   collapsed={sidebarCollapsed}
-                  merged={!sidebarCollapsed}
                 />
               ))}
             </SidebarSection>
@@ -315,7 +310,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   onClick={() => setAccountingOpen((v) => !v)}
                   aria-expanded={accountingOpen}
                   className={cn(
-                    "mb-1.5 flex w-full items-center justify-between rounded-l-full px-3 py-2 text-left transition-colors hover:bg-white/10",
+                    "mb-1.5 flex w-full items-center justify-between rounded-full px-3 py-2 text-left transition-colors hover:bg-white/10",
                     isActiveGroup(ACCOUNTING_NAV) && "bg-white/10",
                   )}
                 >
@@ -332,7 +327,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
                       pathname={pathname}
                       badge={counts[item.href]}
                       collapsed={sidebarCollapsed}
-                      merged={!sidebarCollapsed}
                     />
                   ))}
                 </div>
@@ -347,7 +341,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   pathname={pathname}
                   badge={counts[item.href]}
                   collapsed={sidebarCollapsed}
-                  merged={!sidebarCollapsed}
                 />
               ))}
             </SidebarSection>
