@@ -504,19 +504,15 @@ export const supabaseBackend: Backend = {
     const expenseRows = unwrap(expensesRes) as Row[];
     const reviews = (unwrap(reviewsRes) as Row[]).map(mapReview);
 
-    const signed = await signedUrlMap([
-      ...paymentRows.map((r) => r.proof_path as string | null),
-      ...expenseRows.map((r) => r.receipt_path as string | null),
+    const [signed, googleBusy] = await Promise.all([
+      signedUrlMap([
+        ...paymentRows.map((r) => r.proof_path as string | null),
+        ...expenseRows.map((r) => r.receipt_path as string | null),
+      ]),
+      this.getGoogleBusy(addDays(today, -14), addDays(today, 60)).catch((): GoogleBusyEvent[] => []),
     ]);
     const payments = paymentRows.map((r) => mapPayment(r, r.proof_path ? signed.get(str(r.proof_path)) ?? null : null));
     const expenses = expenseRows.map((r) => mapExpense(r, r.receipt_path ? signed.get(str(r.receipt_path)) ?? null : null));
-
-    let googleBusy: GoogleBusyEvent[] = [];
-    try {
-      googleBusy = await this.getGoogleBusy(addDays(today, -14), addDays(today, 60));
-    } catch {
-      googleBusy = [];
-    }
 
     const data: AdminData = {
       settings,

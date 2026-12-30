@@ -46,6 +46,41 @@ function normalize(path: string): string {
 }
 
 const PROFILE_HREF = "/admin/profil";
+const SNAPSHOT_CACHE_PREFIX = "riasflow.admin.snapshot.v1:";
+
+function snapshotCacheKey(email: string): string {
+  return `${SNAPSHOT_CACHE_PREFIX}${email}`;
+}
+
+function readSnapshotCache(email: string): AdminSnapshot | null {
+  try {
+    const raw = window.sessionStorage.getItem(snapshotCacheKey(email));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as AdminSnapshot;
+    return parsed && Array.isArray(parsed.bookings) && parsed.settings ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeSnapshotCache(email: string, snapshot: AdminSnapshot): void {
+  try {
+    window.sessionStorage.setItem(snapshotCacheKey(email), JSON.stringify(snapshot));
+  } catch {
+    // Storage full or unavailable; live data still works without cache.
+  }
+}
+
+function clearSnapshotCache(): void {
+  try {
+    for (let i = window.sessionStorage.length - 1; i >= 0; i -= 1) {
+      const key = window.sessionStorage.key(i);
+      if (key?.startsWith(SNAPSHOT_CACHE_PREFIX)) window.sessionStorage.removeItem(key);
+    }
+  } catch {
+    // Ignore storage access errors.
+  }
+}
 
 function adminBreadcrumbs(pathname: string): BreadcrumbItem[] {
   const items: BreadcrumbItem[] = [{ label: "Admin", href: "/admin" }];
@@ -142,12 +177,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const sidebarNavRef = useRef<HTMLElement>(null);
   const mobileNavRef = useRef<HTMLElement>(null);
+  const cacheEmailRef = useRef<string | null>(null);
   const reloadingRef = useRef(false);
 
   const fetchSnapshot = useCallback(async () => {
     const snap = await backend.adminSnapshot();
     setSnapshot(snap);
     setError(null);
+    const email = cacheEmailRef.current;
+    if (email && !backend.isDemo) writeSnapshotCache(email, snap);
   }, []);
 
   const reload = useCallback(async () => {
@@ -175,6 +213,16 @@ export function AdminShell({ children }: { children: ReactNode }) {
       .getSession()
       .then((s) => {
         if (cancelled) return;
+        if (s) {
+          cacheEmailRef.current = s.email;
+          if (!backend.isDemo) {
+            const cached = readSnapshotCache(s.email);
+            if (cached) {
+              setSnapshot(cached);
+              setLoading(false);
+            }
+          }
+        }
         setSession(s);
         if (!s) router.replace(`/admin/login/?next=${encodeURIComponent(pathname)}`);
       })
@@ -263,6 +311,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   const logout = async () => {
     await backend.logout().catch(() => undefined);
+    clearSnapshotCache();
     router.replace("/admin/login");
   };
 
