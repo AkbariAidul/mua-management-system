@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Check as CheckIcon, Landmark, ReceiptText, RotateCcw, Upload, XCircle } from "lucide-react";
+import { AlertTriangle, Check as CheckIcon, Landmark, ReceiptText, RotateCcw, XCircle } from "lucide-react";
 import { Badge, Button, Field, Input, Modal, Select, Textarea, useAction, useToast } from "@/components/ui";
+import { ImageDropzone } from "@/components/ImageDropzone";
 import { backend } from "@/lib/data";
 import { formatDateRangeLong, formatDateTimeID } from "@/lib/time";
 import { compressProof } from "@/lib/image";
-import { formatIDR, formatBytes } from "@/lib/utils";
+import { formatIDR } from "@/lib/utils";
 import type { PaymentMethod } from "@/lib/types";
 import { useAdmin } from "./AdminShell";
 import { PaymentRecordBadge } from "./StatusBadges";
@@ -274,7 +275,7 @@ export function RecordPaymentModal({ bookingId, onClose }: { bookingId: string |
   const [accountId, setAccountId] = useState("");
   const [note, setNote] = useState("");
   const [file, setFile] = useState<File | null>(null);
-  const [fileInfo, setFileInfo] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
 
   useEffect(() => {
     if (!booking || !snapshot) return;
@@ -286,7 +287,7 @@ export function RecordPaymentModal({ bookingId, onClose }: { bookingId: string |
     setAccountId(preferred);
     setNote("");
     setFile(null);
-    setFileInfo(null);
+    setPreviewUrl(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookingId]);
 
@@ -301,17 +302,9 @@ export function RecordPaymentModal({ bookingId, onClose }: { bookingId: string |
     parsedAmount <= outstanding &&
     accounts.some((a) => a.id === accountId);
 
-  const pickFile = (selected: File | null) => {
+  const pickFile = (selected: File) => {
     setFile(selected);
-    setFileInfo(null);
-    if (selected) {
-      compressProof(selected)
-        .then((blob) => setFileInfo(formatBytes(blob.size)))
-        .catch(() => {
-          setFile(null);
-          setFileInfo(null);
-        });
-    }
+    setPreviewUrl(URL.createObjectURL(selected));
   };
 
   const submit = async () => {
@@ -416,14 +409,21 @@ export function RecordPaymentModal({ bookingId, onClose }: { bookingId: string |
             <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Contoh: Tunai saat datang, transfer BCA" maxLength={300} />
           </Field>
 
-          <div>
-            <p className="label">Lampiran bukti (opsional)</p>
-            <input id="record-proof" type="file" accept="image/*" className="sr-only" onChange={(e) => pickFile(e.target.files?.[0] ?? null)} />
-            <label htmlFor="record-proof" className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-dashed border-line bg-white px-4 py-3 text-xs font-medium text-ink-2 transition hover:border-brand">
-              <Upload className="h-4 w-4 text-brand" />
-              {file ? `${file.name}${fileInfo ? ` · ${fileInfo}` : ""}` : "Pilih foto bukti (dikompres ke WebP)"}
-            </label>
-          </div>
+          <ImageDropzone
+            label="Lampiran bukti (opsional)"
+            value={previewUrl}
+            onFile={pickFile}
+            onRemove={
+              file
+                ? () => {
+                    setFile(null);
+                    setPreviewUrl(null);
+                  }
+                : undefined
+            }
+            hint="Tarik foto bukti ke sini atau klik untuk memilih"
+            previewClassName="max-h-48"
+          />
 
           <div className="flex items-start gap-2.5 rounded-xl border border-line bg-brand-soft/40 px-4 py-3 text-xs leading-relaxed text-ink-2">
             <ReceiptText className="mt-0.5 h-4 w-4 shrink-0 text-brand" />

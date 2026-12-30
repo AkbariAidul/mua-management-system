@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
@@ -8,7 +9,15 @@ import timeGridPlugin from "@fullcalendar/timegrid";
 import listPlugin from "@fullcalendar/list";
 import interactionPlugin from "@fullcalendar/interaction";
 import type { DateSelectArg, EventClickArg, EventInput } from "@fullcalendar/core";
-import { BellRing, CalendarDays, ChevronLeft, ChevronRight, Clock, RefreshCw } from "lucide-react";
+import {
+  BellRing,
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  MessageCircle,
+  RefreshCw,
+} from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminShell";
 import { BookingStatusBadge } from "@/components/admin/StatusBadges";
 import { HintBanner } from "@/components/admin/AdminKit";
@@ -16,6 +25,7 @@ import { Badge, Button, Card, PageHeader, useAction } from "@/components/ui";
 import { backend } from "@/lib/data";
 import { holdsSlot } from "@/lib/booking";
 import { addMinutes, formatDateID, formatTimeRange, minutesFromTime, timeFromMinutes, toDateKey, toTimeKey, todayDateKey, weekdayOfDate } from "@/lib/time";
+import { waLink } from "@/lib/utils";
 import type { Booking, GoogleBusyEvent, TimeBlock, WeeklyHour } from "@/lib/types";
 
 const STATUS_COLOR: Record<string, string> = {
@@ -28,6 +38,14 @@ const STATUS_COLOR: Record<string, string> = {
   rejected: "#d92d3f",
 };
 
+const FILTERS: Array<{ value: string; label: string }> = [
+  { value: "all", label: "Semua status" },
+  { value: "pending_payment", label: "Menunggu bayar" },
+  { value: "awaiting_verification", label: "Menunggu verifikasi" },
+  { value: "confirmed", label: "Terkonfirmasi" },
+  { value: "completed", label: "Selesai" },
+];
+
 /** Converts an instant to a floating WITA wall-clock string for FullCalendar. */
 function fcWall(iso: string): string {
   return `${toDateKey(iso)}T${toTimeKey(iso)}:00`;
@@ -36,8 +54,6 @@ function fcWall(iso: string): string {
 function byTimeRange(startAt: string, endAt: string): { start: string; end: string; minutes: number } {
   return { start: fcWall(startAt), end: fcWall(endAt), minutes: minutesFromTime(toTimeKey(endAt)) };
 }
-
-const DAY_NAMES = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 
 export default function AdminCalendarPage() {
   const { snapshot, reload } = useAdmin();
@@ -49,11 +65,24 @@ export default function AdminCalendarPage() {
   const [busyLoading, setBusyLoading] = useState(false);
   const [busyError, setBusyError] = useState<string | null>(null);
   const [nowIso, setNowIso] = useState(() => new Date().toISOString());
+  const [statusFilter, setStatusFilter] = useState("all");
 
   useEffect(() => {
     setNowIso(new Date().toISOString());
     if (snapshot) setGoogleBusy(snapshot.googleBusy);
   }, [snapshot]);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNowIso(new Date().toISOString()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  // Mobile opens in agenda list; user can still switch to week/day/month.
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches) {
+      calendarRef.current?.getApi().changeView("listWeek");
+    }
+  }, []);
 
   const fetchBusy = useCallback((fromDate: string, toDate: string) => {
     setBusyLoading(true);
@@ -69,17 +98,30 @@ export default function AdminCalendarPage() {
       .finally(() => setBusyLoading(false));
   }, []);
 
+  const activeBookings = useMemo(
+    () => (snapshot ? snapshot.bookings.filter((booking) => holdsSlot(booking, nowIso)) : []),
+    [snapshot, nowIso],
+  );
+
+  const filterCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: activeBookings.length };
+    for (const [key] of Object.entries(STATUS_COLOR)) {
+      counts[key] = activeBookings.filter((b) => b.status === key).length;
+    }
+    return counts;
+  }, [activeBookings]);
+
   const events: EventInput[] = useMemo(() => {
     if (!snapshot) return [];
     const list: EventInput[] = [];
-    for (const booking of snapshot.bookings) {
-      if (!holdsSlot(booking, nowIso)) continue;
-      const start = byTimeRange(booking.startAt, addMinutes(booking.endAt, booking.bufferMinutes));
+    for (const booking of activeBookings) {
+      if (statusFilter !== "all" && booking.status !== statusFilter) continue;
+      const range = byTimeRange(booking.startAt, addMinutes(booking.endAt, booking.bufferMinutes));
       list.push({
         id: `booking-${booking.id}`,
         title: `${booking.customerName} · ${booking.serviceName}`,
-        start: start.start,
-        end: start.end,
+        start: range.start,
+        end: range.end,
         backgroundColor: STATUS_COLOR[booking.status] ?? "#7a241b",
         textColor: "#ffffff",
         extendedProps: { kind: "booking", bookingId: booking.id, code: booking.code },
@@ -110,7 +152,7 @@ export default function AdminCalendarPage() {
       });
     }
     return list;
-  }, [snapshot, googleBusy, nowIso]);
+  }, [snapshot, activeBookings, statusFilter, googleBusy]);
 
   const businessHours = useMemo(() => {
     const hours: WeeklyHour[] = snapshot?.weeklyHours ?? [];
@@ -159,9 +201,13 @@ export default function AdminCalendarPage() {
 
   if (!snapshot) return null;
 
+  const today = todayDateKey();
+  const todayBookings = activeBookings.filter((b) => toDateKey(b.startAt) === today);
   const pendingSync = snapshot.bookings.filter(
     (b) => (b.status === "confirmed" || b.status === "completed") && b.calendarSyncStatus !== "synced",
   ).length;
+  const awaitingVerification = snapshot.payments.filter((p) => p.status === "pending").length;
+  const waitingPayment = activeBookings.filter((b) => b.status === "pending_payment").length;
 
   const onEventClick = (arg: EventClickArg) => {
     const kind = arg.event.extendedProps.kind as string;
@@ -178,6 +224,16 @@ export default function AdminCalendarPage() {
     calendarRef.current?.getApi().unselect();
   };
 
+  const recenterCalendar = () => {
+    const api = calendarRef.current?.getApi();
+    if (!api) return;
+    api.gotoDate(selectedDate);
+    const start = toDateKey(api.view.activeStart);
+    const end = toDateKey(api.view.activeEnd);
+    fetchBusy(start, end);
+    reload().catch(() => undefined);
+  };
+
   return (
     <div className="space-y-5">
       <PageHeader
@@ -185,20 +241,7 @@ export default function AdminCalendarPage() {
         description="Jadwal terisi dan kosong dalam satu tampilan, termasuk jadwal pribadi dari Google Calendar owner."
         actions={
           <>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                const api = calendarRef.current?.getApi();
-                if (api) {
-                  const start = toDateKey(api.view.activeStart);
-                  const end = toDateKey(api.view.activeEnd);
-                  fetchBusy(start, end);
-                }
-                reload().catch(() => undefined);
-              }}
-              loading={busyLoading}
-            >
+            <Button size="sm" variant="outline" onClick={recenterCalendar} loading={busyLoading}>
               <RefreshCw className="h-3.5 w-3.5" />
               Muat ulang
             </Button>
@@ -210,12 +253,65 @@ export default function AdminCalendarPage() {
         }
       />
 
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Card className="p-4">
+          <p className="text-xs text-muted">Booking hari ini</p>
+          <p className="mt-1 font-display text-2xl leading-none text-ink">{todayBookings.length}</p>
+          <p className="mt-1.5 text-xs text-muted">
+            {todayBookings.filter((b) => b.status === "confirmed" || b.status === "completed").length} terkonfirmasi
+          </p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs text-muted">Menunggu pembayaran</p>
+          <p className="mt-1 font-display text-2xl leading-none text-ochre">{waitingPayment}</p>
+          <p className="mt-1.5 text-xs text-muted">Slot ditahan sementara</p>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs text-muted">Bukti perlu dicek</p>
+          <p className="mt-1 font-display text-2xl leading-none text-danger">{awaitingVerification}</p>
+          <Link href="/admin/pembayaran" className="mt-1.5 inline-block text-xs font-medium text-brand hover:underline">
+            Buka pembayaran
+          </Link>
+        </Card>
+        <Card className="p-4">
+          <p className="text-xs text-muted">Belum tersinkron</p>
+          <p className="mt-1 font-display text-2xl leading-none text-ink">{pendingSync}</p>
+          <p className="mt-1.5 text-xs text-muted">Booking ke Google Calendar</p>
+        </Card>
+      </div>
+
       {busyError ? (
         <HintBanner tone="sun">
           Jadwal sibuk Google Calendar tidak bisa dimuat: {busyError}. Booking dan blokir lokal tetap tampil. Periksa
           pengaturan Google Calendar di menu Pengaturan dan deploy Edge Function sync-calendar.
         </HintBanner>
       ) : null}
+
+      <div className="flex flex-wrap items-center gap-2">
+        {FILTERS.map((item) => (
+          <button
+            key={item.value}
+            type="button"
+            onClick={() => setStatusFilter(item.value)}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
+              statusFilter === item.value
+                ? "bg-brand text-white"
+                : "border border-line bg-white text-ink-2 hover:border-brand hover:text-brand"
+            }`}
+          >
+            {item.value !== "all" ? (
+              <span
+                className="h-2 w-2 rounded-full"
+                style={{ background: statusFilter === item.value ? "#ffffff" : STATUS_COLOR[item.value] }}
+              />
+            ) : null}
+            {item.label}
+            <span className={statusFilter === item.value ? "text-white/75" : "text-muted"}>
+              {filterCounts[item.value] ?? 0}
+            </span>
+          </button>
+        ))}
+      </div>
 
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium text-ink-2">
         <span className="inline-flex items-center gap-1.5"><span className="h-2.5 w-2.5 rounded-full" style={{ background: STATUS_COLOR.pending_payment }} /> Menunggu pembayaran</span>
@@ -383,6 +479,10 @@ function DayPanel({
           {busyLoading ? <span className="text-muted">Memuat jadwal Google…</span> : null}
         </div>
 
+        <p className="mt-2 text-xs text-muted">
+          {dayBookings.length} booking · {dayBlocks.length} blokir · {dayGoogle.length} sibuk Google
+        </p>
+
         <div className="mt-4">
           <p className="text-xs font-medium text-muted">Jam kosong</p>
           {!schedule || !schedule.isOpen ? (
@@ -402,6 +502,21 @@ function DayPanel({
             Jam kosong dihitung dari jam operasional dikurangi booking aktif (termasuk jeda bersih), blokir manual, dan
             jadwal sibuk Google Calendar. Saat klien booking, ketersediaan dihitung per durasi layanan.
           </p>
+        </div>
+
+        <div className="mt-4 flex flex-wrap gap-2 border-t border-line/70 pt-3.5">
+          <Link
+            href="/admin/booking"
+            className="inline-flex items-center rounded-full border border-line-strong bg-white px-3 py-1.5 text-xs font-semibold text-ink-2 transition-colors hover:border-brand hover:text-brand"
+          >
+            Semua booking
+          </Link>
+          <Link
+            href="/admin/pengaturan#blokir"
+            className="inline-flex items-center rounded-full border border-line-strong bg-white px-3 py-1.5 text-xs font-semibold text-ink-2 transition-colors hover:border-brand hover:text-brand"
+          >
+            Tambah blokir jadwal
+          </Link>
         </div>
       </Card>
 
@@ -448,24 +563,55 @@ function DayPanel({
 
 function BookingLine({ booking }: { booking: Booking }) {
   const router = useRouter();
+  const detailHref = `/admin/booking?q=${encodeURIComponent(booking.id)}`;
   return (
-    <li>
+    <li className="px-4 py-3">
       <button
         type="button"
-        onClick={() => router.push(`/admin/booking?q=${encodeURIComponent(booking.id)}`)}
-        className="flex w-full items-start gap-2.5 px-4 py-3 text-left transition hover:bg-paper"
+        onClick={() => router.push(detailHref)}
+        className="flex w-full items-start gap-2.5 text-left"
       >
         <span className="mt-1 h-2 w-2 shrink-0 rounded-full" style={{ background: STATUS_COLOR[booking.status] ?? "#7a241b" }} />
         <span className="min-w-0 flex-1">
           <span className="block text-xs font-medium text-ink">
             {toTimeKey(booking.startAt)}–{toTimeKey(booking.endAt)} · {booking.customerName}
           </span>
-          <span className="mt-0.5 block truncate text-xs text-muted">{booking.serviceName}</span>
+          <span className="mt-0.5 block truncate text-xs text-muted">
+            {booking.serviceName} · {booking.code}
+          </span>
           <span className="mt-1 block">
             <BookingStatusBadge status={booking.status} />
           </span>
         </span>
       </button>
+      <div className="mt-2 flex flex-wrap gap-1.5 pl-4.5">
+        <Link
+          href={detailHref}
+          className="inline-flex items-center rounded-full border border-line bg-white px-2.5 py-1 text-[0.7rem] font-semibold text-ink-2 transition-colors hover:border-brand hover:text-brand"
+        >
+          Detail
+        </Link>
+        <a
+          href={waLink(
+            booking.customerPhone,
+            `Halo ${booking.customerName}, saya dari admin Aliyya Beauty terkait booking ${booking.serviceName} (${booking.code}) pada ${formatDateID(toDateKey(booking.startAt))} pukul ${toTimeKey(booking.startAt)} WITA.`,
+          )}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-2.5 py-1 text-[0.7rem] font-semibold text-moss transition-colors hover:border-moss"
+        >
+          <MessageCircle className="h-3 w-3" />
+          WhatsApp
+        </a>
+        {booking.status === "awaiting_verification" ? (
+          <Link
+            href="/admin/pembayaran"
+            className="inline-flex items-center rounded-full bg-ochre-soft px-2.5 py-1 text-[0.7rem] font-semibold text-ochre transition-colors hover:bg-ochre hover:text-white"
+          >
+            Cek pembayaran
+          </Link>
+        ) : null}
+      </div>
     </li>
   );
 }

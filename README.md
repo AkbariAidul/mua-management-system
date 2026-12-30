@@ -1,6 +1,6 @@
-# Aliyya MakeUp
+# Aliyya Beauty
 
-Platform company profile dan booking jasa Make Up Artist untuk **Aliyya MakeUp**. Situs statis PWA berbahasa Indonesia dengan backend Supabase, pembayaran manual QRIS/transfer bank, sinkronisasi Google Calendar, panel admin, dan pembukuan double-entry.
+Platform company profile dan booking jasa Make Up Artist untuk **Aliyya Beauty**. Situs statis PWA berbahasa Indonesia dengan backend Supabase, pembayaran manual QRIS/transfer bank, sinkronisasi Google Calendar, panel admin, dan pembukuan double-entry.
 
 ## Fitur
 
@@ -10,6 +10,8 @@ Platform company profile dan booking jasa Make Up Artist untuk **Aliyya MakeUp**
 - Konsultasi dan layanan custom via WhatsApp, dengan link penawaran khusus `/booking/?quote=TOKEN`.
 - Pembayaran manual via QRIS atau transfer bank, opsi lunas atau DP. Persentase DP dan batas waktu tahan slot bisa diatur owner.
 - Galeri dokumentasi per kategori (Wisuda, Pernikahan, Engagement, Pesta, Photoshoot, Produk).
+- Ulasan pelanggan di beranda dengan moderasi admin (`/admin/ulasan`).
+- Data publik dan admin menyegarkan otomatis setelah perubahan (Supabase Realtime).
 - Kalender admin (booking terisi + kosong) dan sinkronisasi satu arah ke Google Calendar owner, termasuk pengingat di HP.
 - Panel admin responsif: sidebar di desktop, bottom bar bergaya aplikasi di ponsel.
 - Akuntansi double-entry: bagan akun, jurnal umum, buku besar, neraca saldo, laba rugi, perubahan modal, neraca, arus kas, tutup buku, dan beban operasional.
@@ -59,4 +61,4 @@ Ikuti [docs/SETUP.md](docs/SETUP.md): buat project Supabase (Singapore), jalanka
 
 ## Lisensi
 
-Kode milik proyek Aliyya MakeUp. Foto stok memakai lisensi bebas komersial Pexels; lihat [docs/ASSETS.md](docs/ASSETS.md).
+Kode milik proyek Aliyya Beauty. Foto stok memakai lisensi bebas komersial Pexels; lihat [docs/ASSETS.md](docs/ASSETS.md).

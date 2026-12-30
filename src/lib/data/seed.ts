@@ -271,18 +271,18 @@ function buildGallery(): { categories: GalleryCategory[]; items: GalleryItem[] }
 
 export function createDemoSettings(): AdminSettings {
   return {
-    brandName: "Aliyya MakeUp",
+    brandName: "Aliyya Beauty",
     tagline: "Riasan yang bikin kamu percaya diri di setiap momen.",
     whatsapp: "6281234567890",
-    email: "hello@aliyyamakeup.id",
+    email: "hello@aliyyabeauty.id",
     address: "Banjarmasin, Kalimantan Selatan",
     city: "Banjarmasin",
-    instagram: "@aliyyamakeup",
+    instagram: "@aliyyabeauty",
     tiktok: "",
     heroImage: STOCK.hero,
     aboutImage: STOCK.about,
     aboutText:
-      "Aliyya MakeUp percaya bahwa riasan yang tepat bukan sekadar tampil cantik, tetapi membuat kamu merasa nyaman dan percaya diri. Setiap look dibicarakan dulu lewat WhatsApp, lalu dijadwalkan dengan rapi lewat sistem booking online.",
+      "Aliyya Beauty percaya bahwa riasan yang tepat bukan sekadar tampil cantik, tetapi membuat kamu merasa nyaman dan percaya diri. Setiap look dibicarakan dulu lewat WhatsApp, lalu dijadwalkan dengan rapi lewat sistem booking online.",
     qrisImageUrl: "/images/demo/qris-sample.webp",
     dpEnabled: true,
     dpPercent: 30,
@@ -292,14 +292,14 @@ export function createDemoSettings(): AdminSettings {
         id: DEMO_BANK_ACCOUNT_ID,
         bankName: "BCA",
         accountNumber: "1234567890",
-        accountHolder: "Aliyya MakeUp",
+        accountHolder: "Aliyya Beauty",
         accountingAccountId: DEMO_ACCOUNT_IDS.bank,
         isActive: true,
         sortOrder: 1,
       },
     ],
     reminderMinutes: [1440, 120],
-    googleCalendarId: "calendar-demo@aliyya-makeup.local",
+    googleCalendarId: "calendar-demo@aliyyabeauty.local",
   };
 }
 
@@ -803,6 +803,7 @@ export function createSeedState(now: Date = new Date()): AdminData {
     journalLines,
     closedPeriods,
     expenses,
+    reviews: [],
   };
 }
 

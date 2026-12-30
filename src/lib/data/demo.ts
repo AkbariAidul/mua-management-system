@@ -38,12 +38,16 @@ import type {
   PaymentMethod,
   PublicData,
   RecordPaymentInput,
+  Review,
+  ReviewInput,
   Service,
   ServiceInput,
   SiteSettings,
+  SubmitReviewInput,
   TimeBlock,
   WeeklyHour,
 } from "@/lib/types";
+import { emitChange, onLocalChange } from "./events";
 import { DEMO_ACCOUNT_IDS, SEED_SERVICES, createDemoGoogleBusy, createSeedState } from "./seed";
 
 const STATE_KEY = "aliyya.demo.state.v2";
@@ -82,6 +86,7 @@ function loadState(): AdminData {
     return seeded;
   }
   const state = JSON.parse(raw) as AdminData;
+  if (!Array.isArray(state.reviews)) state.reviews = [];
   sweepExpired(state);
   return state;
 }
@@ -232,7 +237,24 @@ function buildPublicData(state: AdminData): PublicData {
       state.galleryItems.filter((i) => i.isPublished).sort((a, b) => a.sortOrder - b.sortOrder),
     ),
     weeklyHours: clone(state.weeklyHours),
+    reviews: clone(
+      state.reviews
+        .filter((r) => r.isPublished)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    ),
   };
+}
+
+function cleanReview(input: { name: string; rating: number; comment: string; serviceName?: string }) {
+  const name = input.name.trim();
+  const comment = input.comment.trim();
+  const serviceName = (input.serviceName ?? "").trim();
+  const rating = Number(input.rating);
+  if (name.length < 2 || name.length > 80) throw new Error("Nama minimal 2 karakter dan maksimal 80 karakter.");
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) throw new Error("Rating harus 1 sampai 5.");
+  if (comment.length < 5 || comment.length > 1000) throw new Error("Ulasan minimal 5 karakter dan maksimal 1000 karakter.");
+  if (serviceName.length > 80) throw new Error("Nama layanan maksimal 80 karakter.");
+  return { name, comment, serviceName, rating };
 }
 
 function buildAvailability(state: AdminData, input: AvailabilityRequest, now = new Date()): DayAvailability[] {
@@ -424,6 +446,34 @@ export const demoBackend: Backend = {
     saveState(state);
   },
 
+  async submitReview(input: SubmitReviewInput) {
+    const state = loadState();
+    const clean = cleanReview(input);
+    const now = new Date().toISOString();
+    const review: Review = {
+      id: uid(),
+      ...clean,
+      isPublished: false,
+      createdAt: now,
+      updatedAt: now,
+    };
+    state.reviews.push(review);
+    saveState(state);
+  },
+
+  subscribe(listener) {
+    const offLocal = onLocalChange(listener);
+    if (!hasStorage()) return offLocal;
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === STATE_KEY || event.key === GOOGLE_KEY) emitChange();
+    };
+    window.addEventListener("storage", onStorage);
+    return () => {
+      offLocal();
+      window.removeEventListener("storage", onStorage);
+    };
+  },
+
   async getSession() {
     return getSessionSync();
   },
@@ -590,6 +640,38 @@ export const demoBackend: Backend = {
     requireSession();
     const state = loadState();
     state.galleryItems = state.galleryItems.filter((i) => i.id !== id);
+    saveState(state);
+  },
+
+  async saveReview(input: ReviewInput): Promise<Review> {
+    requireSession();
+    const state = loadState();
+    const clean = cleanReview(input);
+    const now = new Date().toISOString();
+    if (input.id) {
+      const existing = state.reviews.find((r) => r.id === input.id);
+      if (!existing) throw new Error("Ulasan tidak ditemukan.");
+      Object.assign(existing, clean, { isPublished: input.isPublished, updatedAt: now });
+      saveState(state);
+      return clone(existing);
+    }
+    const review: Review = {
+      id: uid(),
+      ...clean,
+      isPublished: input.isPublished,
+      createdAt: now,
+      updatedAt: now,
+    };
+    state.reviews.push(review);
+    saveState(state);
+    return clone(review);
+  },
+
+  async deleteReview(id) {
+    requireSession();
+    const state = loadState();
+    if (!state.reviews.some((r) => r.id === id)) throw new Error("Ulasan tidak ditemukan.");
+    state.reviews = state.reviews.filter((r) => r.id !== id);
     saveState(state);
   },
 
@@ -1112,6 +1194,7 @@ export function resetDemoData() {
   if (!hasStorage()) return;
   window.localStorage.removeItem(STATE_KEY);
   window.localStorage.removeItem(GOOGLE_KEY);
+  emitChange();
 }
 
 export function demoDataSummary() {

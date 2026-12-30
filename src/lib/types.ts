@@ -220,6 +220,33 @@ export interface Expense {
   createdAt: string;
 }
 
+export interface Review {
+  id: UUID;
+  name: string;
+  rating: number;
+  comment: string;
+  serviceName: string;
+  isPublished: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ReviewInput {
+  id?: UUID;
+  name: string;
+  rating: number;
+  comment: string;
+  serviceName: string;
+  isPublished: boolean;
+}
+
+export interface SubmitReviewInput {
+  name: string;
+  rating: number;
+  comment: string;
+  serviceName?: string;
+}
+
 export interface AdminData {
   settings: AdminSettings;
   services: Service[];
@@ -234,6 +261,7 @@ export interface AdminData {
   journalLines: JournalLine[];
   closedPeriods: ClosedPeriod[];
   expenses: Expense[];
+  reviews: Review[];
 }
 
 export interface DaySlot {
@@ -350,6 +378,7 @@ export interface PublicData {
   galleryCategories: GalleryCategory[];
   galleryItems: GalleryItem[];
   weeklyHours: WeeklyHour[];
+  reviews: Review[];
 }
 
 export interface AdminSnapshot extends AdminData {

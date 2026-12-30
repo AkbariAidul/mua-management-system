@@ -10,12 +10,19 @@ const imagesDir = path.join(publicDir, "images");
 await fs.mkdir(iconsDir, { recursive: true });
 await fs.mkdir(imagesDir, { recursive: true });
 
-// Monogram in white on brand blue, matching DESIGN.md tokens.
+// Mahogany monogram + sparkle, matching BrandMark in src/components/BrandLogo.tsx.
+const monogram = (scale) => `
+  <g transform="translate(256 256) scale(${scale}) translate(-20.5 -18)">
+    <path d="M10.6 29 18.4 10.6c.4-.9 1.7-.9 2.1 0L28.3 29" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M14.9 22.4h10.2" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round"/>
+    <path d="M29.2 7.4c.25 1.75 1.15 2.65 2.9 2.9-1.75.25-2.65 1.15-2.9 2.9-.25-1.75-1.15-2.65-2.9-2.9 1.75-.25 2.65-1.15 2.9-2.9Z" fill="#ffffff"/>
+  </g>`;
+
 const iconSvg = (size, rounded = true) => `
 <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 512 512">
   <rect width="512" height="512" rx="${rounded ? 112 : 0}" fill="#7a241b"/>
-  <circle cx="256" cy="256" r="168" fill="none" stroke="#ffffff" stroke-opacity="0.25" stroke-width="2"/>
-  <text x="256" y="332" text-anchor="middle" font-family="Poppins, 'Segoe UI', Arial, sans-serif" font-weight="600" font-size="248" fill="#ffffff">A</text>
+  <circle cx="256" cy="256" r="178" fill="none" stroke="#ffffff" stroke-opacity="0.22" stroke-width="2"/>
+  ${monogram(rounded ? 13 : 9)}
 </svg>`;
 
 const svgBuf = Buffer.from(iconSvg(512));
@@ -46,7 +53,7 @@ try {
       </linearGradient>
     </defs>
     <rect width="1200" height="630" fill="url(#g)"/>
-    <text x="72" y="272" font-family="Poppins, 'Segoe UI', Arial, sans-serif" font-size="80" font-weight="600" fill="#ffffff">Aliyya MakeUp</text>
+    <text x="72" y="272" font-family="Poppins, 'Segoe UI', Arial, sans-serif" font-size="80" font-weight="600" fill="#ffffff">Aliyya Beauty</text>
     <text x="76" y="334" font-family="Poppins, 'Segoe UI', Arial, sans-serif" font-size="28" fill="#efd5cf">Riasan yang bikin kamu percaya diri</text>
     <rect x="76" y="378" width="292" height="64" rx="32" fill="#7a241b"/>
     <text x="222" y="418" text-anchor="middle" font-family="Poppins, 'Segoe UI', Arial, sans-serif" font-size="24" font-weight="600" fill="#ffffff">Booking online</text>

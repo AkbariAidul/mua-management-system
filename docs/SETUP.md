@@ -119,7 +119,7 @@ Tujuan: booking berstatus **Terkonfirmasi** atau **Selesai** ditulis ke Google C
 
 ### 5a. Buat service account
 
-1. Buka [Google Cloud Console](https://console.cloud.google.com), buat project baru (mis. `Aliyya MakeUp`).
+1. Buka [Google Cloud Console](https://console.cloud.google.com), buat project baru (mis. `Aliyya Beauty`).
 2. **APIs & Services → Library**, cari **Google Calendar API**, klik **Enable**.
 3. **APIs & Services → Credentials → Create credentials → Service account**.
    - Nama bebas, mis. `aliyya-calendar`. Lanjutkan sampai selesai.
@@ -159,7 +159,7 @@ Penting:
 
 Melindungi formulir booking dari bot.
 
-Widget `Aliyya MakeUp Booking` (mode *Managed*) sudah dibuat di akun Cloudflare untuk hostname `aliyya-makeup.pages.dev`, `localhost`, dan `127.0.0.1`. Site key sudah dipasang di environment variable Cloudflare Pages (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`). Secret key tetap harus dipasang di Supabase Edge Functions (`TURNSTILE_SECRET_KEY`) sebelum produksi; ambil dari Cloudflare Dashboard → Turnstile → widget tersebut.
+Widget `Aliyya Beauty Booking` (mode *Managed*) sudah dibuat di akun Cloudflare untuk hostname `aliyya-makeup.pages.dev`, `localhost`, dan `127.0.0.1`. Site key sudah dipasang di environment variable Cloudflare Pages (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`). Secret key tetap harus dipasang di Supabase Edge Functions (`TURNSTILE_SECRET_KEY`) sebelum produksi; ambil dari Cloudflare Dashboard → Turnstile → widget tersebut.
 
 Jika membuat widget baru dari nol:
 

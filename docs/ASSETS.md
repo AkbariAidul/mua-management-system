@@ -1,6 +1,6 @@
 # Aset dan Lisensi
 
-Semua foto stok di situs ini adalah **ilustrasi sementara** untuk foto portofolio asli Aliyya MakeUp. Ganti dengan dokumentasi asli milik owner sebelum situs dipakai untuk promosi jangka panjang. Situs sudah memberi label "ilustrasi stok" pada halaman beranda, galeri, dan footer.
+Semua foto stok di situs ini adalah **ilustrasi sementara** untuk foto portofolio asli Aliyya Beauty. Ganti dengan dokumentasi asli milik owner sebelum situs dipakai untuk promosi jangka panjang. Situs sudah memberi label "ilustrasi stok" pada halaman beranda, galeri, dan footer.
 
 ## Foto stok (Pexels)
 

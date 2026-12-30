@@ -30,16 +30,17 @@ function LayananContent() {
   const settings = data?.settings;
   const categories = useMemo(() => ["Semua", ...Array.from(new Set(services.map((s) => s.category)))], [services]);
   const filtered = category === "Semua" ? services : services.filter((s) => s.category === category);
+  const brandName = settings?.brandName || "Aliyya Beauty";
   const waHref = waLink(
     settings?.whatsapp ?? "",
-    "Halo Aliyya MakeUp! Saya mau konsultasi layanan makeup. Boleh info lebih lanjut?",
+    `Halo ${brandName}! Saya mau konsultasi layanan makeup. Boleh info lebih lanjut?`,
   );
 
   if (loading && !data) return <LoadingBlock label="Memuat katalog layanan…" />;
   if (error && !data) return null;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-10 pb-4 sm:px-6 sm:pt-16">
+    <div className="mx-auto max-w-6xl px-4 pt-6 pb-4 sm:px-6 sm:pt-8">
       <div className="max-w-2xl">
         <p className="eyebrow">Katalog layanan</p>
         <h1 className="mt-4 font-display text-[2.3rem] leading-[1.12] text-ink sm:text-5xl">
@@ -134,7 +135,7 @@ function LayananContent() {
                     <a
                       href={waLink(
                         settings?.whatsapp ?? "",
-                        `Halo Aliyya MakeUp! Saya mau tanya soal layanan ${service.name}.`,
+                        `Halo ${brandName}! Saya mau tanya soal layanan ${service.name}.`,
                       )}
                       target="_blank"
                       rel="noopener noreferrer"

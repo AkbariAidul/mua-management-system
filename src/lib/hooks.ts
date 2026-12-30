@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { backend } from "./data";
 
 /** Loads async data on mount (and when reload() is called). Safe for static export. */
 export function useAsync<T>(loader: () => Promise<T>, deps: readonly unknown[] = []) {
@@ -38,6 +39,34 @@ export function useAsync<T>(loader: () => Promise<T>, deps: readonly unknown[] =
   const reload = useCallback(() => setNonce((n) => n + 1), []);
   const setDataOptimistic = useCallback((value: T | null) => setData(value), []);
   return { data, error, loading, reload, setData: setDataOptimistic };
+}
+
+/** Refreshes data on backend mutations, Supabase Realtime signals, tab focus, and visibility. */
+export function useRealtimeRefresh(callback: () => void, enabled = true): void {
+  const callbackRef = useRef(callback);
+  useEffect(() => {
+    callbackRef.current = callback;
+  });
+  useEffect(() => {
+    if (!enabled) return;
+    let timer: number | undefined;
+    const schedule = () => {
+      if (timer !== undefined) window.clearTimeout(timer);
+      timer = window.setTimeout(() => callbackRef.current(), 160);
+    };
+    const off = backend.subscribe(schedule);
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") schedule();
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    window.addEventListener("focus", schedule);
+    return () => {
+      off();
+      if (timer !== undefined) window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisibility);
+      window.removeEventListener("focus", schedule);
+    };
+  }, [enabled]);
 }
 
 export function useMediaQuery(query: string): boolean {

@@ -2,7 +2,9 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { AvailabilityRequest, Backend, SyncResult } from "@/lib/backend";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, publicSettings } from "@/lib/backend";
 import { addDays } from "@/lib/time";
+import { imageExtension, imageMime } from "@/lib/image";
 import { slugify, uid } from "@/lib/utils";
+import { emitChange, onLocalChange } from "./events";
 import type {
   Account,
   AccountInput,
@@ -32,9 +34,12 @@ import type {
   PaymentMethod,
   PublicData,
   RecordPaymentInput,
+  Review,
+  ReviewInput,
   Service,
   ServiceInput,
   SiteSettings,
+  SubmitReviewInput,
   TimeBlock,
   WeeklyHour,
 } from "@/lib/types";
@@ -291,6 +296,19 @@ function mapExpense(row: Row, receiptUrl?: string | null): Expense {
   };
 }
 
+function mapReview(row: Row): Review {
+  return {
+    id: str(row.id),
+    name: str(row.name),
+    rating: num(row.rating, 5),
+    comment: str(row.comment),
+    serviceName: str(row.service_name),
+    isPublished: bool(row.is_published),
+    createdAt: str(row.created_at),
+    updatedAt: str(row.updated_at) || str(row.created_at),
+  };
+}
+
 async function signedUrlMap(paths: Array<string | null | undefined>): Promise<Map<string, string>> {
   const unique = Array.from(new Set(paths.filter((p): p is string => !!p)));
   const map = new Map<string, string>();
@@ -303,7 +321,7 @@ async function signedUrlMap(paths: Array<string | null | undefined>): Promise<Ma
 }
 
 async function uploadToBucket(bucket: string, path: string, blob: Blob): Promise<void> {
-  const { error } = await db().storage.from(bucket).upload(path, blob, { contentType: blob.type || "image/webp", upsert: false });
+  const { error } = await db().storage.from(bucket).upload(path, blob, { contentType: imageMime(blob), upsert: false });
   if (error) throw new Error(error.message || "Gagal mengunggah gambar.");
 }
 
@@ -321,13 +339,14 @@ export const supabaseBackend: Backend = {
   isDemo: false,
 
   async getPublicData(): Promise<PublicData> {
-    const [settingsRes, banksRes, servicesRes, catsRes, itemsRes, hoursRes] = await Promise.all([
+    const [settingsRes, banksRes, servicesRes, catsRes, itemsRes, hoursRes, reviewsRes] = await Promise.all([
       db().from("public_settings").select("*").maybeSingle(),
       db().from("bank_accounts").select("*").eq("is_active", true).order("sort_order"),
       db().from("services").select("*").eq("is_active", true).eq("is_public", true).order("sort_order"),
       db().from("gallery_categories").select("*").order("sort_order"),
       db().from("gallery_items").select("*").eq("is_published", true).order("sort_order"),
       db().from("weekly_hours").select("*").order("weekday"),
+      db().from("reviews").select("*").eq("is_published", true).order("created_at", { ascending: false }),
     ]);
     const settingsRow = unwrap(settingsRes, "Pengaturan situs belum tersedia.");
     const banks = (unwrap(banksRes) as Row[]).map(mapBankAccount);
@@ -336,7 +355,8 @@ export const supabaseBackend: Backend = {
     const galleryCategories = (unwrap(catsRes) as Row[]).map(mapCategory);
     const galleryItems = (unwrap(itemsRes) as Row[]).map(mapItem);
     const weeklyHours = (unwrap(hoursRes) as Row[]).map(mapWeeklyHour);
-    return { settings: publicSettings(settings), services, galleryCategories, galleryItems, weeklyHours };
+    const reviews = (unwrap(reviewsRes) as Row[]).map(mapReview);
+    return { settings: publicSettings(settings), services, galleryCategories, galleryItems, weeklyHours, reviews };
   },
 
   async getQuoteService(quoteToken) {
@@ -368,8 +388,29 @@ export const supabaseBackend: Backend = {
     if (paymentId) form.set("paymentId", paymentId);
     form.set("method", input.method);
     form.set("proofNote", input.proofNote ?? "");
-    if (input.proofFile) form.set("proof", input.proofFile, "bukti-bayar.webp");
+    if (input.proofFile) form.set("proof", input.proofFile, `bukti-bayar.${imageExtension(input.proofFile)}`);
     await invokeFn("booking-portal", form);
+  },
+
+  async submitReview(input: SubmitReviewInput) {
+    await rpc("submit_review", {
+      p_name: input.name,
+      p_rating: input.rating,
+      p_comment: input.comment,
+      p_service_name: input.serviceName ?? "",
+    });
+  },
+
+  subscribe(listener) {
+    const offLocal = onLocalChange(listener);
+    const channel = db()
+      .channel(`aliyya-sync-${crypto.randomUUID().slice(0, 8)}`)
+      .on("postgres_changes", { event: "UPDATE", schema: "public", table: "realtime_signals" }, () => emitChange())
+      .subscribe();
+    return () => {
+      offLocal();
+      void db().removeChannel(channel);
+    };
   },
 
   async getSession(): Promise<AdminSession | null> {
@@ -400,7 +441,7 @@ export const supabaseBackend: Backend = {
   async adminSnapshot(): Promise<AdminSnapshot> {
     await requireAdmin();
     const today = new Date().toISOString().slice(0, 10);
-    const [settingsRes, banksRes, servicesRes, catsRes, itemsRes, bookingsRes, paymentsRes, hoursRes, blocksRes, accountsRes, journalsRes, linesRes, closedRes, expensesRes] =
+    const [settingsRes, banksRes, servicesRes, catsRes, itemsRes, bookingsRes, paymentsRes, hoursRes, blocksRes, accountsRes, journalsRes, linesRes, closedRes, expensesRes, reviewsRes] =
       await Promise.all([
         db().from("settings").select("*").eq("id", 1).single(),
         db().from("bank_accounts").select("*").order("sort_order"),
@@ -416,6 +457,7 @@ export const supabaseBackend: Backend = {
         db().from("journal_lines").select("*"),
         db().from("closed_periods").select("*").order("period"),
         db().from("expenses").select("*").order("date", { ascending: false }),
+        db().from("reviews").select("*").order("created_at", { ascending: false }),
       ]);
 
     const settings = mapSettings(unwrap(settingsRes) as Row, (unwrap(banksRes) as Row[]).map(mapBankAccount));
@@ -431,6 +473,7 @@ export const supabaseBackend: Backend = {
     const journalLines = (unwrap(linesRes) as Row[]).map(mapLine);
     const closedPeriods = (unwrap(closedRes) as Row[]).map(mapClosedPeriod);
     const expenseRows = unwrap(expensesRes) as Row[];
+    const reviews = (unwrap(reviewsRes) as Row[]).map(mapReview);
 
     const signed = await signedUrlMap([
       ...paymentRows.map((r) => r.proof_path as string | null),
@@ -460,6 +503,7 @@ export const supabaseBackend: Backend = {
       journalLines,
       closedPeriods,
       expenses,
+      reviews,
     };
     return { ...data, googleBusy };
   },
@@ -550,6 +594,22 @@ export const supabaseBackend: Backend = {
     if (error) throw new Error(error.message);
   },
 
+  async saveReview(input: ReviewInput): Promise<Review> {
+    const data = await rpc<Row>("admin_save_review", {
+      p_id: input.id ?? null,
+      p_name: input.name,
+      p_rating: input.rating,
+      p_comment: input.comment,
+      p_service_name: input.serviceName,
+      p_is_published: input.isPublished,
+    });
+    return mapReview(data);
+  },
+
+  async deleteReview(id) {
+    await rpc("admin_delete_review", { p_id: id });
+  },
+
   async saveSettings(settings: AdminSettings): Promise<AdminSettings> {
     await requireAdmin();
     await rpc("admin_save_settings", {
@@ -619,7 +679,7 @@ export const supabaseBackend: Backend = {
   async recordPayment(bookingId, input: RecordPaymentInput & { kind?: PaymentKind }): Promise<Payment> {
     let proofPath: string | null = null;
     if (input.proofFile) {
-      proofPath = `manual/${bookingId}/${crypto.randomUUID()}.webp`;
+      proofPath = `manual/${bookingId}/${crypto.randomUUID()}.${imageExtension(input.proofFile)}`;
       await uploadToBucket(PROOF_BUCKET, proofPath, input.proofFile);
     }
     const data = await rpc<Row>("admin_record_payment", {
@@ -658,7 +718,7 @@ export const supabaseBackend: Backend = {
     await requireAdmin();
     let receiptPath: string | null = null;
     if (input.receiptFile) {
-      receiptPath = `receipts/${crypto.randomUUID()}.webp`;
+      receiptPath = `receipts/${crypto.randomUUID()}.${imageExtension(input.receiptFile)}`;
       await uploadToBucket(PROOF_BUCKET, receiptPath, input.receiptFile);
     }
     const data = await rpc<Row>("admin_create_expense", {
@@ -713,7 +773,7 @@ export const supabaseBackend: Backend = {
 
   async uploadAsset(kind, blob) {
     await requireAdmin();
-    const path = `${kind}/${crypto.randomUUID()}.webp`;
+    const path = `${kind}/${crypto.randomUUID()}.${imageExtension(blob)}`;
     await uploadToBucket(GALLERY_BUCKET, path, blob);
     return db().storage.from(GALLERY_BUCKET).getPublicUrl(path).data.publicUrl;
   },

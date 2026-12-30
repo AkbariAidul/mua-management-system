@@ -5,9 +5,11 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, ExternalLink, LogOut, Menu, X } from "lucide-react";
 import { backend } from "@/lib/data";
+import { useRealtimeRefresh } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
 import type { AdminSession, AdminSnapshot } from "@/lib/types";
 import { Badge, LoadingBlock, Spinner } from "@/components/ui";
+import { BrandLogo } from "@/components/BrandLogo";
 import {
   ACCOUNTING_NAV,
   CONTENT_NAV,
@@ -39,20 +41,6 @@ function normalize(path: string): string {
   return path.length > 1 ? path.replace(/\/+$/, "") : path;
 }
 
-function BrandMark({ compact = false }: { compact?: boolean }) {
-  return (
-    <Link href="/admin" className="flex items-center gap-2.5">
-      <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand text-sm font-bold text-white shadow-[0_6px_16px_rgba(122,36,27,0.28)]">
-        A
-      </span>
-      <span className="flex flex-col">
-        <span className="font-display text-[0.95rem] leading-none text-ink">Aliyya MakeUp</span>
-        {!compact ? <span className="mt-1 text-xs text-muted">Panel admin</span> : null}
-      </span>
-    </Link>
-  );
-}
-
 function SidebarLink({ item, pathname, badge }: { item: NavItem; pathname: string; badge?: number }) {
   const active = isNavActive(pathname, item.href);
   const Icon = item.icon;
@@ -60,7 +48,7 @@ function SidebarLink({ item, pathname, badge }: { item: NavItem; pathname: strin
     <Link
       href={item.href}
       className={cn(
-        "group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[0.82rem] font-medium transition-colors",
+        "group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[0.84rem] font-medium transition-colors",
         active ? "bg-brand-soft font-semibold text-brand-deep" : "text-ink-2 hover:bg-paper hover:text-ink",
       )}
     >
@@ -176,6 +164,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
     router.replace("/admin/login");
   };
 
+  useRealtimeRefresh(
+    () => {
+      void reload().catch(() => undefined);
+    },
+    Boolean(session),
+  );
+
   if (session === undefined) {
     return <LoadingBlock label="Memeriksa sesi admin…" />;
   }
@@ -191,9 +186,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <AdminContext.Provider value={ctxValue}>
       <div className="min-h-dvh bg-paper">
         {/* Desktop sidebar */}
-        <aside className="fixed inset-y-0 left-0 z-40 hidden w-64 flex-col border-r border-line bg-white lg:flex">
+        <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 flex-col border-r border-line bg-white lg:flex">
           <div className="flex h-16 items-center border-b border-line px-5">
-            <BrandMark />
+            <BrandLogo href="/admin" name="Aliyya Beauty" subtitle="Panel admin" />
           </div>
           <nav className="no-scrollbar flex-1 space-y-5 overflow-y-auto px-3 py-4">
             <SidebarSection title="Utama">
@@ -271,7 +266,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
         {/* Mobile top bar */}
         <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-white px-4 lg:hidden">
-          <BrandMark compact />
+          <BrandLogo href="/admin" name="Aliyya Beauty" compact showSubtitle={false} />
           <div className="flex items-center gap-2">
             {backend.isDemo ? (
               <Badge tone="neutral" className="text-xs">
@@ -293,7 +288,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         {mobileMenuOpen ? (
           <div className="fixed inset-0 z-[70] lg:hidden" role="dialog" aria-modal="true" aria-label="Menu admin">
             <div className="absolute inset-0 bg-ink/45" onClick={() => setMobileMenuOpen(false)} />
-            <div className="absolute inset-y-0 right-0 flex w-[84%] max-w-xs flex-col border-l border-line bg-white">
+            <div className="absolute inset-y-0 right-0 flex w-[88%] max-w-sm flex-col border-l border-line bg-white">
               <div className="flex h-16 items-center justify-between border-b border-line px-4">
                 <div>
                   <p className="font-display text-lg text-ink">Menu admin</p>
@@ -349,8 +344,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
         ) : null}
 
         {/* Main content */}
-        <div className="lg:pl-64">
-          <main className="mx-auto w-full max-w-6xl px-4 pt-5 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-12">
+        <div className="lg:pl-72">
+          <main className="mx-auto w-full max-w-[1600px] px-4 pt-5 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-12 2xl:px-10">
             {loading && !snapshot ? (
               <LoadingBlock label="Memuat data admin…" />
             ) : error && !snapshot ? (
@@ -385,7 +380,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
         {/* Mobile bottom tab bar */}
         <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white lg:hidden">
-          <div className="mx-auto grid max-w-md grid-cols-5 px-2 pt-1.5 pb-1.5">
+          <div className="mx-auto grid max-w-lg grid-cols-5 px-2 pt-1.5 pb-1.5 sm:px-4">
             {MOBILE_TABS.map((tab) => {
               const active = tab.href === "/admin/akuntansi"
                 ? pathname.startsWith("/admin/akuntansi")

@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { Camera, Plus, ReceiptText, RotateCcw, Trash2, Upload } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Plus, ReceiptText, RotateCcw, Trash2 } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminShell";
 import { HintBanner, StatCard, TableShell } from "@/components/admin/AdminKit";
+import { ImageDropzone } from "@/components/ImageDropzone";
 import { Badge, Button, EmptyState, Field, Input, Modal, PageHeader, Select, Textarea, useAction, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
 import { compressImage } from "@/lib/image";
@@ -204,7 +205,6 @@ function ExpenseFormModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
   const { snapshot } = useAdmin();
   const { run } = useAction();
   const { show } = useToast();
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const expenseAccounts = useMemo(
     () => (snapshot?.accounts ?? []).filter((a) => a.type === "expense" && a.isActive).sort((a, b) => a.code.localeCompare(b.code)),
@@ -221,27 +221,20 @@ function ExpenseFormModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
   const [expenseAccountId, setExpenseAccountId] = useState(expenseAccounts[0]?.id ?? "");
   const [paymentAccountId, setPaymentAccountId] = useState(paymentAccounts[0]?.id ?? "");
   const [file, setFile] = useState<Blob | null>(null);
-  const [fileName, setFileName] = useState("struk.webp");
-  const [fileInfo, setFileInfo] = useState<string | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
 
   const amount = Math.round(Number(amountText.replace(/[^\d]/g, "")) || 0);
 
-  const pickFile = (selected: File | null) => {
-    setFile(selected);
-    if (selected?.name) setFileName(selected.name);
-    setFileInfo(null);
-    if (!selected) return;
-    compressImage(selected, { maxWidth: 1200, quality: 0.74 })
-      .then((blob) => {
-        setFile(blob);
-        setFileInfo(formatBytes(blob.size));
-      })
-      .catch((err: unknown) => {
-        setFile(null);
-        show(err instanceof Error ? err.message : "Gambar struk tidak valid.", "error");
-        if (fileRef.current) fileRef.current.value = "";
-      });
+  const pickFile = async (selected: File) => {
+    const blob = await compressImage(selected, { maxWidth: 1200, quality: 0.74 });
+    setFile(blob);
+    setPreviewUrl(URL.createObjectURL(blob));
+  };
+
+  const clearFile = () => {
+    setFile(null);
+    setPreviewUrl(null);
   };
 
   const submit = async () => {
@@ -365,31 +358,18 @@ function ExpenseFormModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
         ) : null}
 
         <div>
-          <p className="label">Foto struk / bukti (opsional)</p>
-          <input
-            ref={fileRef}
-            id="expense-receipt"
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
+          <ImageDropzone
+            label="Foto struk / bukti (opsional)"
+            value={previewUrl}
+            onFile={pickFile}
+            onRemove={file ? clearFile : undefined}
+            busy={uploading}
+            hint="Tarik foto struk ke sini atau klik untuk memilih"
+            previewClassName="max-h-44"
           />
-          <label
-            htmlFor="expense-receipt"
-            className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-dashed border-line bg-white px-4 py-3 text-xs font-medium text-ink-2 transition hover:border-brand"
-          >
-            {expenseFileIcon(file)}
-            <span className="min-w-0 flex-1 truncate">
-              {file ? `${fileName}${fileInfo ? ` · ${fileInfo} (WebP)` : ""}` : "Pilih foto struk (dikompres ke WebP)"}
-            </span>
-            {file ? <Camera className="h-4 w-4 shrink-0 text-muted" /> : <Upload className="h-4 w-4 shrink-0 text-muted" />}
-          </label>
+          {file ? <p className="mt-1 text-xs text-muted">{formatBytes(file.size)} siap diunggah saat beban disimpan.</p> : null}
         </div>
       </div>
     </Modal>
   );
-}
-
-function expenseFileIcon(file: Blob | null) {
-  return file ? <Camera className="h-4 w-4 shrink-0 text-brand" /> : <Upload className="h-4 w-4 shrink-0 text-brand" />;
 }

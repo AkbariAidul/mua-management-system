@@ -23,9 +23,12 @@ import type {
   PaymentMethod,
   PublicData,
   RecordPaymentInput,
+  Review,
+  ReviewInput,
   Service,
   ServiceInput,
   SiteSettings,
+  SubmitReviewInput,
   TimeBlock,
   WeeklyHour,
 } from "./types";
@@ -52,6 +55,10 @@ export interface Backend {
   createBooking(input: CreateBookingInput): Promise<CreateBookingResult>;
   getBookingByToken(token: string): Promise<BookingWithPayments | null>;
   submitProof(token: string, paymentId: string | null, input: { method: PaymentMethod; proofFile?: Blob | null; proofNote?: string }): Promise<void>;
+  submitReview(input: SubmitReviewInput): Promise<void>;
+
+  // Realtime invalidation (local actions + Supabase Realtime signal)
+  subscribe(listener: () => void): () => void;
 
   // Auth
   getSession(): Promise<AdminSession | null>;
@@ -70,6 +77,10 @@ export interface Backend {
   deleteGalleryCategory(id: string): Promise<void>;
   saveGalleryItem(input: GalleryItemInput): Promise<GalleryItem>;
   deleteGalleryItem(id: string): Promise<void>;
+
+  // Reviews
+  saveReview(input: ReviewInput): Promise<Review>;
+  deleteReview(id: string): Promise<void>;
 
   // Settings
   saveSettings(settings: AdminSettings): Promise<AdminSettings>;
@@ -98,7 +109,7 @@ export interface Backend {
   closePeriod(period: string): Promise<void>;
 
   // Assets (browser-compressed WebP Blob)
-  uploadAsset(kind: "gallery" | "qris", blob: Blob): Promise<string>;
+  uploadAsset(kind: "gallery" | "qris" | "hero" | "about", blob: Blob): Promise<string>;
 }
 
 export function publicSettings(settings: AdminSettings): SiteSettings {

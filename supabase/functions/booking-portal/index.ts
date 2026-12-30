@@ -196,7 +196,8 @@ async function submitProof(sb: ReturnType<typeof serviceClient>, form: FormData)
 
   let proofPath = typeof payment.proof_path === "string" && payment.proof_path ? payment.proof_path : null;
   if (proof) {
-    const path = `portal/${booking.id}/${crypto.randomUUID()}.webp`;
+    const extension = proof.type === "image/png" ? "png" : proof.type === "image/jpeg" ? "jpg" : "webp";
+    const path = `portal/${booking.id}/${crypto.randomUUID()}.${extension}`;
     const { error: uploadError } = await sb.storage
       .from(PROOF_BUCKET)
       .upload(path, proof, { contentType: proof.type || "image/webp", upsert: false });

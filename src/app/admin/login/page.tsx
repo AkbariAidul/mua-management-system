@@ -79,7 +79,7 @@ function LoginView() {
         <div className="absolute inset-0 bg-ink/55" aria-hidden />
         <div className="relative z-10 flex h-full flex-col justify-between p-10 xl:p-14">
           <Link href="/" className="inline-flex flex-col self-start">
-            <span className="font-display text-xl tracking-tight text-white">Aliyya MakeUp</span>
+            <span className="font-display text-xl tracking-tight text-white">Aliyya Beauty</span>
             <span className="mt-1 text-xs text-white/55">Panel admin</span>
           </Link>
 
@@ -101,7 +101,7 @@ function LoginView() {
             </ul>
           </div>
 
-          <p className="text-xs text-white/55">Hanya untuk owner dan admin Aliyya MakeUp.</p>
+          <p className="text-xs text-white/55">Hanya untuk owner dan admin Aliyya Beauty.</p>
         </div>
       </div>
 
@@ -118,7 +118,7 @@ function LoginView() {
         <div className="flex flex-1 items-center justify-center px-5 pb-10 sm:px-8">
           <div className="w-full max-w-md">
             <div className="mb-7 lg:hidden">
-              <p className="font-display text-xl text-ink">Aliyya MakeUp</p>
+              <p className="font-display text-xl text-ink">Aliyya Beauty</p>
               <p className="mt-1 text-xs text-muted">Panel admin</p>
             </div>
             <p className="eyebrow">Panel admin</p>

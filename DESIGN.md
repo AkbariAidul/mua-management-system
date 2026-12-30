@@ -1,8 +1,8 @@
-# Design Direction: Aliyya MakeUp
+# Design Direction: Aliyya Beauty
 
 ## Idea
 
-**Modern bright BWA with mahogany.** Aliyya MakeUp is a personal makeup artist studio in Banjarmasin. The interface follows the BuildWithAngga (BWA) layout with mahogany accents on warm paper, white rounded cards with soft mahogany-tinted shadows, pill buttons, and light-mahogany pill labels. It should feel friendly, crisp, and easy to scan on a phone.
+**Modern bright BWA with mahogany.** Aliyya Beauty is a personal makeup artist studio in Banjarmasin. The interface follows the BuildWithAngga (BWA) layout with mahogany accents on warm paper, white rounded cards with soft mahogany-tinted shadows, pill buttons, and light-mahogany pill labels. It should feel friendly, crisp, and easy to scan on a phone.
 
 ## Tokens
 

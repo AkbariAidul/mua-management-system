@@ -1,6 +1,22 @@
-/** Browser-side image compression to WebP so uploads stay small and fast. */
+/** Browser-side image compression to WebP, with JPEG/PNG fallback when WebP encoding is unavailable. */
 
 const MAX_INPUT_BYTES = 15 * 1024 * 1024;
+
+export function imageMime(blob: Blob): string {
+  const type = (blob.type || "").toLowerCase();
+  if (type === "image/png" || type === "image/jpeg" || type === "image/jpg" || type === "image/webp") {
+    return type === "image/jpg" ? "image/jpeg" : type;
+  }
+  return "image/jpeg";
+}
+
+/** File extension that matches the MIME type actually returned by the browser. */
+export function imageExtension(blob: Blob): "webp" | "jpg" | "png" {
+  const mime = imageMime(blob);
+  if (mime === "image/png") return "png";
+  if (mime === "image/jpeg") return "jpg";
+  return "webp";
+}
 
 async function loadBitmap(file: Blob): Promise<ImageBitmap | HTMLImageElement> {
   if (typeof createImageBitmap === "function") {
@@ -20,6 +36,10 @@ async function loadBitmap(file: Blob): Promise<ImageBitmap | HTMLImageElement> {
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+function toBlob(canvas: HTMLCanvasElement, type: string, quality: number): Promise<Blob | null> {
+  return new Promise((resolve) => canvas.toBlob(resolve, type, quality));
 }
 
 export async function compressImage(
@@ -44,15 +64,20 @@ export async function compressImage(
   ctx.drawImage(bitmap, 0, 0, width, height);
   if ("close" in bitmap && typeof bitmap.close === "function") bitmap.close();
 
-  const blob = await new Promise<Blob | null>((resolve) =>
-    canvas.toBlob(resolve, "image/webp", opts.quality ?? 0.8),
-  );
+  const quality = opts.quality ?? 0.8;
+  let blob = await toBlob(canvas, "image/webp", quality);
+  // Browsers without a WebP encoder silently fall back to PNG; try JPEG for size.
+  if (blob && blob.type !== "image/webp") {
+    const jpeg = await toBlob(canvas, "image/jpeg", quality);
+    if (jpeg && jpeg.type === "image/jpeg") blob = jpeg;
+  }
   if (!blob) throw new Error("Gagal mengompres gambar.");
-  if (blob.type !== "image/webp") throw new Error("Browser ini belum mendukung konversi WebP. Gunakan Chrome, Edge, atau Safari terbaru.");
+  const mime = (blob.type || "").toLowerCase();
+  if (!mime.startsWith("image/")) throw new Error("Format gambar hasil kompresi tidak dikenali.");
   return blob;
 }
 
-/** Full (max 1600px) and thumb (max 640px) WebP variants for gallery/admin uploads. */
+/** Full (max 1600px) and thumb (max 640px) variants for gallery/admin uploads. */
 export async function makeImageVariants(file: Blob): Promise<{ full: Blob; thumb: Blob }> {
   const [full, thumb] = await Promise.all([
     compressImage(file, { maxWidth: 1600, quality: 0.8 }),

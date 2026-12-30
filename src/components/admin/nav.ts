@@ -15,6 +15,7 @@ import {
   Scale,
   Settings,
   Scissors,
+  Star,
   TrendingUp,
   WalletCards,
   Waves,
@@ -37,6 +38,7 @@ export const PRIMARY_NAV: NavItem[] = [
 export const CONTENT_NAV: NavItem[] = [
   { href: "/admin/layanan", label: "Layanan", icon: Scissors },
   { href: "/admin/galeri", label: "Galeri", icon: Images },
+  { href: "/admin/ulasan", label: "Ulasan", icon: Star },
 ];
 
 export const ACCOUNTING_NAV: NavItem[] = [

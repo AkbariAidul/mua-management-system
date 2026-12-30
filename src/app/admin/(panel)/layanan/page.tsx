@@ -1,21 +1,10 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import {
-  Clock,
-  Copy,
-  Eye,
-  EyeOff,
-  ImagePlus,
-  Link2,
-  Pencil,
-  Plus,
-  Scissors,
-  Trash2,
-  Upload,
-} from "lucide-react";
+import { useMemo, useState } from "react";
+import { Clock, Copy, Eye, EyeOff, Link2, Pencil, Plus, Scissors, Trash2 } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminShell";
 import { HintBanner, TableShell } from "@/components/admin/AdminKit";
+import { ImageDropzone } from "@/components/ImageDropzone";
 import { Badge, Button, Card, CopyButton, EmptyState, Field, Input, Modal, PageHeader, Select, Textarea, useAction, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
 import { MAX_HOURLY_HOURS, validateServicePricing } from "@/lib/booking";
@@ -241,7 +230,6 @@ function ServiceFormModal({
 }) {
   const { run } = useAction();
   const { show } = useToast();
-  const fileRef = useRef<HTMLInputElement>(null);
   const [form, setForm] = useState<ServiceInput>(() =>
     service
       ? {
@@ -272,19 +260,15 @@ function ServiceFormModal({
 
   const set = <K extends keyof ServiceInput>(key: K, value: ServiceInput[K]) => setForm((f) => ({ ...f, [key]: value }));
 
-  const uploadCover = async (file: File | null) => {
-    if (!file) return;
+  const uploadCover = async (file: File) => {
     setUploading(true);
     try {
       const blob = await compressImage(file, { maxWidth: 1400, quality: 0.8 });
       const url = await backend.uploadAsset("gallery", blob);
       set("coverUrl", url);
-      show(`Gambar diunggah (${formatBytes(blob.size)}, WebP).`, "success");
-    } catch (err) {
-      show(err instanceof Error ? err.message : "Gagal mengunggah gambar.", "error");
+      show(`Gambar diunggah (${formatBytes(blob.size)}).`, "success");
     } finally {
       setUploading(false);
-      if (fileRef.current) fileRef.current.value = "";
     }
   };
 
@@ -491,44 +475,20 @@ function ServiceFormModal({
           </Field>
         </div>
 
-        <div>
-          <p className="label">Gambar sampul</p>
-          <div className="flex flex-col gap-3 rounded-xl border border-line bg-paper p-3.5 sm:flex-row sm:items-center">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={form.coverUrl || "/images/stock/hero-480.webp"}
-              alt="Pratinjau sampul"
-              className="h-20 w-28 shrink-0 rounded-2xl border border-line bg-white shadow-card object-cover"
-            />
-            <div className="min-w-0 flex-1 space-y-2">
-              <Input
-                value={form.coverUrl}
-                onChange={(e) => set("coverUrl", e.target.value)}
-                placeholder="/images/stock/... atau https://…"
-                aria-label="URL gambar sampul"
-              />
-              {errors.coverUrl ? <p className="text-xs font-medium text-danger">{errors.coverUrl}</p> : null}
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  ref={fileRef}
-                  id="service-cover-file"
-                  type="file"
-                  accept="image/*"
-                  className="sr-only"
-                  onChange={(e) => uploadCover(e.target.files?.[0] ?? null)}
-                />
-                <label
-                  htmlFor="service-cover-file"
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-2xl border border-line bg-white shadow-card px-3 py-2 text-xs font-medium text-ink transition hover:border-brand"
-                >
-                  <ImagePlus className="h-3.5 w-3.5 text-brand" />
-                  {uploading ? "Mengunggah…" : "Unggah gambar (WebP)"}
-                </label>
-                <span className="text-xs text-muted">Atau gunakan foto stok yang sudah ada.</span>
-              </div>
-            </div>
-          </div>
-        </div>
+        <ImageDropzone
+          label="Gambar sampul"
+          value={form.coverUrl}
+          onFile={uploadCover}
+          onRemove={
+            form.coverUrl !== EMPTY_FORM.coverUrl
+              ? () => set("coverUrl", EMPTY_FORM.coverUrl)
+              : undefined
+          }
+          busy={uploading}
+          error={errors.coverUrl}
+          hint="Tarik foto ke sini atau klik untuk memilih · maks 15 MB"
+          previewClassName="aspect-[16/9] max-h-56"
+        />
 
         <div className="grid gap-3 sm:grid-cols-3">
           <label className="flex cursor-pointer items-start gap-2.5 rounded-2xl border border-line bg-white shadow-card p-3.5">

@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
-import { FolderPlus, ImagePlus, Images, Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { useMemo, useState } from "react";
+import { FolderPlus, ImagePlus, Images, Pencil, Plus, Trash2 } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminShell";
 import { TableShell } from "@/components/admin/AdminKit";
+import { ImageDropzone } from "@/components/ImageDropzone";
 import { Badge, Button, Card, EmptyState, Field, Input, Modal, PageHeader, Select, Textarea, useAction, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
 import { makeImageVariants } from "@/lib/image";
@@ -36,7 +37,7 @@ export default function AdminGalleryPage() {
     <div className="space-y-5">
       <PageHeader
         title="Galeri"
-        description="Kategori dan foto portofolio. Semua unggahan dikompres otomatis ke WebP (versi penuh dan thumbnail)."
+        description="Kategori dan foto portofolio. Semua unggahan dikompres otomatis di browser (versi penuh dan thumbnail)."
         actions={
           <>
             <Button size="sm" variant="outline" onClick={() => setCategoryModal("new")}>
@@ -444,7 +445,6 @@ function ItemModal({
 }) {
   const { run } = useAction();
   const { show } = useToast();
-  const fileRef = useRef<HTMLInputElement>(null);
   const [categoryId, setCategoryId] = useState(item?.categoryId ?? defaultCategoryId);
   const [imageUrl, setImageUrl] = useState(item?.imageUrl ?? "");
   const [thumbUrl, setThumbUrl] = useState(item?.thumbUrl ?? "");
@@ -455,8 +455,7 @@ function ItemModal({
   const [uploading, setUploading] = useState(false);
   const [uploadInfo, setUploadInfo] = useState<string | null>(null);
 
-  const upload = async (file: File | null) => {
-    if (!file) return;
+  const upload = async (file: File) => {
     setUploading(true);
     setUploadInfo(null);
     try {
@@ -467,13 +466,10 @@ function ItemModal({
       ]);
       setImageUrl(fullUrl);
       setThumbUrl(thumbUrlUploaded);
-      setUploadInfo(`WebP siap: penuh ${formatBytes(full.size)}, thumbnail ${formatBytes(thumb.size)}.`);
-      show("Foto diunggah dan dikompres ke WebP.", "success");
-    } catch (err) {
-      show(err instanceof Error ? err.message : "Gagal mengunggah foto.", "error");
+      setUploadInfo(`Gambar siap: penuh ${formatBytes(full.size)}, thumbnail ${formatBytes(thumb.size)}.`);
+      show("Foto diunggah dan dikompres.", "success");
     } finally {
       setUploading(false);
-      if (fileRef.current) fileRef.current.value = "";
     }
   };
 
@@ -515,7 +511,7 @@ function ItemModal({
       open
       onClose={onClose}
       title={item ? "Edit foto galeri" : "Tambah foto galeri"}
-      description="Foto dikompres di browser menjadi WebP sebelum diunggah."
+      description="Foto dikompres di browser sebelum diunggah."
       size="lg"
       footer={
         <>
@@ -545,57 +541,30 @@ function ItemModal({
         </div>
 
         <div>
-          <p className="label">Foto</p>
-          <div className="rounded-xl border border-dashed border-line bg-paper p-4">
-            <input
-              ref={fileRef}
-              id="gallery-item-file"
-              type="file"
-              accept="image/*"
-              className="sr-only"
-              onChange={(e) => upload(e.target.files?.[0] ?? null)}
-            />
-            {imageUrl ? (
-              <div className="flex flex-col gap-4 sm:flex-row">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={thumbUrl || imageUrl}
-                  alt="Pratinjau foto"
-                  className="h-40 w-32 shrink-0 rounded-2xl border border-line bg-white shadow-card object-cover"
-                />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-ink">Foto siap dipakai</p>
-                  <p className="mt-1 text-xs leading-relaxed text-muted">
-                    {uploadInfo ?? "Kamu bisa mengganti foto dengan mengunggah file baru di bawah."}
-                  </p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    <label
-                      htmlFor="gallery-item-file"
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-2xl border border-line bg-white shadow-card px-3 py-2 text-xs font-medium text-ink transition hover:border-brand"
-                    >
-                      <Upload className="h-3.5 w-3.5 text-brand" />
-                      {uploading ? "Mengunggah…" : "Ganti foto"}
-                    </label>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <label
-                htmlFor="gallery-item-file"
-                className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-lg bg-white px-4 py-10 text-center transition-colors hover:bg-paper"
-              >
-                <ImagePlus className="h-6 w-6 text-brand" />
-                <span className="text-sm font-medium text-ink">{uploading ? "Mengompres & mengunggah…" : "Pilih foto dari perangkat"}</span>
-                <span className="text-xs text-muted">JPG, PNG, atau WebP. Maksimal 15 MB, otomatis jadi WebP.</span>
-              </label>
-            )}
-          </div>
-          {!imageUrl ? (
-            <p className="mt-1.5 text-xs text-muted">
-              Mode demo menyimpan gambar di localStorage browser (kuota terbatas). Di produksi, gambar masuk ke Supabase
-              Storage.
-            </p>
-          ) : null}
+          <ImageDropzone
+            label="Foto"
+            value={thumbUrl || imageUrl}
+            onFile={upload}
+            onRemove={
+              imageUrl
+                ? () => {
+                    setImageUrl("");
+                    setThumbUrl("");
+                    setUploadInfo(null);
+                  }
+                : undefined
+            }
+            busy={uploading}
+            hint="JPG, PNG, atau WebP · maks 15 MB"
+            previewClassName="aspect-[4/3] max-h-64"
+          />
+          <p className="mt-1.5 text-xs leading-relaxed text-muted">
+            {uploadInfo
+              ? uploadInfo
+              : !imageUrl
+                ? "Mode demo menyimpan gambar di localStorage browser (kuota terbatas). Di produksi, gambar masuk ke Supabase Storage."
+                : null}
+          </p>
         </div>
 
         <Field label="Teks alternatif (wajib)" hint="Deskripsi singkat foto untuk pembaca layar dan pencarian.">

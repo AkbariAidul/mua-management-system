@@ -12,6 +12,7 @@ import {
   ReceiptText,
   Scissors,
   Settings,
+  Star,
   WalletCards,
 } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminShell";
@@ -45,7 +46,7 @@ export default function AdminMorePage() {
           {(snapshot.settings.brandName || "A").slice(0, 1).toUpperCase()}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{snapshot.settings.brandName || "Aliyya MakeUp"}</p>
+          <p className="truncate text-sm font-medium">{snapshot.settings.brandName || "Aliyya Beauty"}</p>
           <p className="truncate text-xs text-white/65">Panel admin · mode {backend.isDemo ? "demo lokal" : "Supabase cloud"}</p>
         </div>
         <Link
@@ -72,6 +73,17 @@ export default function AdminMorePage() {
       <Section title="Konten">
         <Row href="/admin/layanan" icon={Scissors} label="Layanan" hint={`${snapshot.services.length} layanan`} />
         <Row href="/admin/galeri" icon={Images} label="Galeri" hint={`${snapshot.galleryItems.length} foto`} />
+        <Row
+          href="/admin/ulasan"
+          icon={Star}
+          label="Ulasan"
+          hint={
+            snapshot.reviews.filter((r) => !r.isPublished).length > 0
+              ? `${snapshot.reviews.filter((r) => !r.isPublished).length} menunggu moderasi`
+              : "Kelola ulasan pelanggan"
+          }
+          badge={snapshot.reviews.filter((r) => !r.isPublished).length || undefined}
+        />
       </Section>
 
       <Section title="Keuangan">

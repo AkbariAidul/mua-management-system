@@ -5,11 +5,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarPlus, Menu, MessageCircle, X } from "lucide-react";
 import { backend } from "@/lib/data";
-import { useAsync } from "@/lib/hooks";
+import { useAsync, useRealtimeRefresh } from "@/lib/hooks";
 import { waLink } from "@/lib/utils";
 import type { PublicData } from "@/lib/types";
 import { Button } from "@/components/ui";
 import { InstallButton } from "@/components/InstallButton";
+import { BrandLogo } from "@/components/BrandLogo";
+import { Breadcrumb, type BreadcrumbItem } from "@/components/Breadcrumb";
 
 interface PublicContextValue {
   data: PublicData | null;
@@ -33,35 +35,20 @@ const NAV = [
   { href: "/booking", label: "Booking" },
 ];
 
-const DEFAULT_WA_MESSAGE =
-  "Halo Aliyya MakeUp! Saya mau konsultasi dulu soal makeup dan jadwal. Boleh dibantu?";
+const DEFAULT_BRAND = "Aliyya Beauty";
 
 function normalize(path: string): string {
   return path.length > 1 ? path.replace(/\/+$/, "") : path;
 }
 
-function Logo({ name, tone = "dark" }: { name: string; tone?: "dark" | "light" }) {
-  return (
-    <Link href="/" className="flex shrink-0 items-center gap-2.5" aria-label={`${name} — Beranda`}>
-      <span
-        className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl text-sm font-bold ${
-          tone === "light"
-            ? "bg-white text-brand"
-            : "bg-brand text-white shadow-[0_6px_16px_rgba(122,36,27,0.28)]"
-        }`}
-      >
-        A
-      </span>
-      <span className="flex flex-col">
-        <span className={`font-display text-[1.05rem] leading-none ${tone === "light" ? "text-white" : "text-ink"}`}>
-          {name}
-        </span>
-        <span className={`mt-1 block text-xs ${tone === "light" ? "text-white/55" : "text-muted"}`}>
-          Makeup artist di Banjarmasin
-        </span>
-      </span>
-    </Link>
-  );
+function breadcrumbFor(pathname: string): BreadcrumbItem[] | null {
+  if (pathname === "/layanan") return [{ label: "Beranda", href: "/" }, { label: "Layanan" }];
+  if (pathname === "/galeri") return [{ label: "Beranda", href: "/" }, { label: "Galeri" }];
+  if (pathname === "/booking") return [{ label: "Beranda", href: "/" }, { label: "Booking" }];
+  if (pathname === "/booking/status") {
+    return [{ label: "Beranda", href: "/" }, { label: "Booking", href: "/booking" }, { label: "Cek status" }];
+  }
+  return null;
 }
 
 export function PublicShell({ children }: { children: ReactNode }) {
@@ -69,9 +56,16 @@ export function PublicShell({ children }: { children: ReactNode }) {
   const { data, error, loading, reload } = useAsync(() => backend.getPublicData(), []);
   const [menuOpen, setMenuOpen] = useState(false);
   const settings = data?.settings;
-  const brandName = settings?.brandName ?? "Aliyya MakeUp";
+  const brandName = settings?.brandName || DEFAULT_BRAND;
   const waNumber = settings?.whatsapp ?? "";
-  const waHref = waLink(waNumber, DEFAULT_WA_MESSAGE);
+  const waHref = waLink(
+    waNumber,
+    `Halo ${brandName}! Saya mau konsultasi dulu soal makeup dan jadwal. Boleh dibantu?`,
+  );
+  const breadcrumb = breadcrumbFor(pathname);
+
+  // Public profile, services, gallery, settings, and reviews refresh in realtime.
+  useRealtimeRefresh(reload);
 
   useEffect(() => {
     setMenuOpen(false);
@@ -91,8 +85,8 @@ export function PublicShell({ children }: { children: ReactNode }) {
     <PublicContext.Provider value={{ data, loading, error, reload }}>
       <div className="flex min-h-dvh flex-col">
         <header className="sticky top-0 z-50 border-b border-line bg-white/95 backdrop-blur">
-          <div className="mx-auto flex h-[4.25rem] max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-            <Logo name={brandName} />
+          <div className="mx-auto flex h-[4.25rem] max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+            <BrandLogo name={brandName} />
 
             <nav className="hidden items-center gap-1 lg:flex" aria-label="Navigasi utama">
               {NAV.map((item) => (
@@ -139,7 +133,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
           </div>
 
           {menuOpen ? (
-            <div className="fixed inset-x-0 top-16 bottom-0 z-50 flex flex-col overflow-y-auto bg-paper px-4 pt-2 pb-6 lg:hidden">
+            <div className="fixed inset-x-0 top-[4.25rem] bottom-0 z-50 flex flex-col overflow-y-auto bg-paper px-4 pt-2 pb-6 lg:hidden">
               <nav className="flex flex-col" aria-label="Navigasi seluler">
                 {NAV.map((item) => (
                   <Link
@@ -181,6 +175,11 @@ export function PublicShell({ children }: { children: ReactNode }) {
         </header>
 
         <main className="flex-1">
+          {breadcrumb ? (
+            <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6 sm:pt-5">
+              <Breadcrumb items={breadcrumb} />
+            </div>
+          ) : null}
           {children}
           {error && !data ? (
             <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -240,7 +239,7 @@ function PublicFooter({
       <div className="mx-auto max-w-6xl px-4 pt-14 pb-8 sm:px-6">
         <div className="grid gap-10 md:grid-cols-12">
           <div className="md:col-span-5">
-            <Logo name={brandName} tone="light" />
+            <BrandLogo name={brandName} tone="light" />
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-white/65">
               {settings?.tagline || "Riasan yang bikin kamu percaya diri di setiap momen."}
             </p>

@@ -1,4 +1,4 @@
--- Aliyya MakeUp — skema awal Supabase (Postgres)
+-- Aliyya Beauty — skema awal Supabase (Postgres)
 -- Jalankan file ini sekali di Supabase SQL Editor pada project baru.
 -- Semua waktu bisnis memakai WITA (Asia/Makassar, UTC+8).
 
@@ -25,7 +25,7 @@ create table if not exists public.accounts (
 
 create table if not exists public.settings (
   id int primary key default 1 check (id = 1),
-  brand_name text not null default 'Aliyya MakeUp',
+  brand_name text not null default 'Aliyya Beauty',
   tagline text not null default '',
   whatsapp text not null default '',
   email text not null default '',
@@ -1596,10 +1596,10 @@ insert into public.settings (id, brand_name, tagline, whatsapp, email, address, 
   hero_image, about_image, about_text, qris_image_url, dp_enabled, dp_percent, hold_minutes,
   reminder_minutes, google_calendar_id)
 values (
-  1, 'Aliyya MakeUp', 'Riasan yang bikin kamu percaya diri di setiap momen.', '6281234567890',
-  'hello@aliyyamakeup.id', 'Banjarmasin, Kalimantan Selatan', 'Banjarmasin', 'aliyyamakeup', '',
+  1, 'Aliyya Beauty', 'Riasan yang bikin kamu percaya diri di setiap momen.', '6281234567890',
+  'hello@aliyyabeauty.id', 'Banjarmasin, Kalimantan Selatan', 'Banjarmasin', 'aliyyabeauty', '',
   '/images/stock/hero-960.webp', '/images/stock/about-960.webp',
-  'Aliyya MakeUp percaya bahwa riasan yang tepat bukan sekadar tampil cantik, tetapi membuat kamu merasa nyaman dan percaya diri. Setiap look dibicarakan dulu lewat WhatsApp, lalu dijadwalkan dengan rapi lewat sistem booking online.',
+  'Aliyya Beauty percaya bahwa riasan yang tepat bukan sekadar tampil cantik, tetapi membuat kamu merasa nyaman dan percaya diri. Setiap look dibicarakan dulu lewat WhatsApp, lalu dijadwalkan dengan rapi lewat sistem booking online.',
   '/images/demo/qris-sample.webp', true, 30, 60, array[1440, 120], ''
 )
 on conflict (id) do nothing;
@@ -1635,7 +1635,7 @@ on conflict (id) do nothing;
 
 insert into public.bank_accounts (id, bank_name, account_number, account_holder, accounting_account_id, is_active, sort_order)
 values (
-  '90000000-0000-4000-8000-000000000101', 'BCA', '1234567890', 'Aliyya MakeUp',
+  '90000000-0000-4000-8000-000000000101', 'BCA', '1234567890', 'Aliyya Beauty',
   '20000000-0000-4000-8000-000000000002', true, 1
 )
 on conflict (id) do nothing;

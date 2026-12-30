@@ -1,23 +1,22 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import {
   Banknote,
   CalendarCog,
   Clock,
   CreditCard,
-  ImagePlus,
   Plus,
   RotateCcw,
   Save,
   Settings,
   Trash2,
-  Upload,
   UserRound,
 } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminShell";
 import { HintBanner } from "@/components/admin/AdminKit";
+import { ImageDropzone } from "@/components/ImageDropzone";
 import { Button, Card, Field, Input, Modal, PageHeader, Select, Textarea, useAction, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
 import { resetDemoData } from "@/lib/data/demo";
@@ -50,7 +49,8 @@ export default function AdminSettingsPage() {
   const [form, setForm] = useState<AdminSettings | null>(null);
   const [hours, setHours] = useState<WeeklyHour[] | null>(null);
   const [qrisUploading, setQrisUploading] = useState(false);
-  const qrisRef = useRef<HTMLInputElement>(null);
+  const [heroUploading, setHeroUploading] = useState(false);
+  const [aboutUploading, setAboutUploading] = useState(false);
   const [blockModal, setBlockModal] = useState<TimeBlock | "new" | null>(null);
   const [deletingBlock, setDeletingBlock] = useState<TimeBlock | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
@@ -101,19 +101,28 @@ export default function AdminSettingsPage() {
       form.bankAccounts.filter((b) => b.id !== id),
     );
 
-  const uploadQris = async (file: File | null) => {
-    if (!file) return;
+  const uploadQris = async (file: File) => {
     setQrisUploading(true);
     try {
       const blob = await compressImage(file, { maxWidth: 1000, quality: 0.82 });
       const url = await backend.uploadAsset("qris", blob);
       set("qrisImageUrl", url);
-      show(`Gambar QRIS diunggah (${formatBytes(blob.size)}, WebP). Jangan lupa simpan pengaturan.`, "success");
-    } catch (err) {
-      show(err instanceof Error ? err.message : "Gagal mengunggah gambar QRIS.", "error");
+      show(`Gambar QRIS diunggah (${formatBytes(blob.size)}). Jangan lupa simpan pengaturan.`, "success");
     } finally {
       setQrisUploading(false);
-      if (qrisRef.current) qrisRef.current.value = "";
+    }
+  };
+
+  const uploadSiteImage = async (field: "heroImage" | "aboutImage", file: File) => {
+    const setBusy = field === "heroImage" ? setHeroUploading : setAboutUploading;
+    setBusy(true);
+    try {
+      const blob = await compressImage(file, { maxWidth: 1600, quality: 0.8 });
+      const url = await backend.uploadAsset(field === "heroImage" ? "hero" : "about", blob);
+      set(field, url);
+      show(`Foto diunggah (${formatBytes(blob.size)}). Jangan lupa simpan pengaturan.`, "success");
+    } finally {
+      setBusy(false);
     }
   };
 
@@ -228,7 +237,7 @@ export default function AdminSettingsPage() {
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <Field label="Nama brand">
-            <Input value={form.brandName} onChange={(e) => set("brandName", e.target.value)} placeholder="Aliyya MakeUp" maxLength={60} />
+            <Input value={form.brandName} onChange={(e) => set("brandName", e.target.value)} placeholder="Aliyya Beauty" maxLength={60} />
           </Field>
           <Field label="Tagline">
             <Input value={form.tagline} onChange={(e) => set("tagline", e.target.value)} placeholder="Riasan yang membuatmu merasa jadi diri sendiri" maxLength={120} />
@@ -237,7 +246,7 @@ export default function AdminSettingsPage() {
             <Input value={form.whatsapp} onChange={(e) => set("whatsapp", e.target.value.replace(/[^\d]/g, ""))} placeholder="6281234567890" inputMode="tel" />
           </Field>
           <Field label="Email">
-            <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="halo@aliyyamakeup.id" />
+            <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="halo@aliyyabeauty.id" />
           </Field>
           <Field label="Alamat studio (opsional)">
             <Input value={form.address} onChange={(e) => set("address", e.target.value)} placeholder="Jl. Contoh No. 1, Ruko 2" maxLength={160} />
@@ -246,23 +255,35 @@ export default function AdminSettingsPage() {
             <Input value={form.city} onChange={(e) => set("city", e.target.value)} placeholder="Makassar" maxLength={60} />
           </Field>
           <Field label="Instagram" hint="Username tanpa @">
-            <Input value={form.instagram} onChange={(e) => set("instagram", e.target.value.replace(/^@/, ""))} placeholder="aliyyamakeup" />
+            <Input value={form.instagram} onChange={(e) => set("instagram", e.target.value.replace(/^@/, ""))} placeholder="aliyyabeauty" />
           </Field>
           <Field label="TikTok" hint="Username tanpa @">
-            <Input value={form.tiktok} onChange={(e) => set("tiktok", e.target.value.replace(/^@/, ""))} placeholder="aliyyamakeup" />
+            <Input value={form.tiktok} onChange={(e) => set("tiktok", e.target.value.replace(/^@/, ""))} placeholder="aliyyabeauty" />
           </Field>
         </div>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <Field label="URL foto hero (beranda)">
-            <Input value={form.heroImage} onChange={(e) => set("heroImage", e.target.value)} placeholder="/images/stock/hero-960.webp" />
-          </Field>
-          <Field label="URL foto tentang (about)">
-            <Input value={form.aboutImage} onChange={(e) => set("aboutImage", e.target.value)} placeholder="/images/stock/about-960.webp" />
-          </Field>
+          <ImageDropzone
+            label="Foto hero (beranda)"
+            value={form.heroImage}
+            onFile={(file) => uploadSiteImage("heroImage", file)}
+            onRemove={() => set("heroImage", "")}
+            busy={heroUploading}
+            hint="Tarik foto ke sini atau klik untuk memilih"
+            previewClassName="aspect-[16/9] max-h-52"
+          />
+          <ImageDropzone
+            label="Foto tentang (about)"
+            value={form.aboutImage}
+            onFile={(file) => uploadSiteImage("aboutImage", file)}
+            onRemove={() => set("aboutImage", "")}
+            busy={aboutUploading}
+            hint="Tarik foto ke sini atau klik untuk memilih"
+            previewClassName="aspect-[16/9] max-h-52"
+          />
         </div>
 
-        <Field label="Teks tentang Aliyya MakeUp" className="mt-4">
+        <Field label={`Teks tentang ${form.brandName || "Aliyya Beauty"}`} className="mt-4">
           <Textarea value={form.aboutText} onChange={(e) => set("aboutText", e.target.value)} rows={4} maxLength={800} />
         </Field>
       </Card>
@@ -370,51 +391,20 @@ export default function AdminSettingsPage() {
           </Field>
         </div>
 
-        <div className="mt-5">
-          <p className="label">Gambar QRIS statis</p>
-          <div className="flex flex-col gap-4 rounded-xl border border-line bg-paper p-4 sm:flex-row">
-            {form.qrisImageUrl ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img
-                src={form.qrisImageUrl}
-                alt="Pratinjau QRIS"
-                className="h-36 w-36 shrink-0 self-start rounded-2xl border border-line bg-white shadow-card object-contain p-1.5"
-              />
-            ) : (
-              <div className="grid h-36 w-36 shrink-0 place-items-center self-start rounded-xl border border-dashed border-line bg-white text-xs text-muted">
-                Belum ada QRIS
-              </div>
-            )}
-            <div className="min-w-0 flex-1 space-y-2.5">
-              <Input
-                value={form.qrisImageUrl}
-                onChange={(e) => set("qrisImageUrl", e.target.value)}
-                placeholder="/images/demo/qris-sample.webp atau https://…"
-                aria-label="URL gambar QRIS"
-              />
-              <div className="flex flex-wrap items-center gap-2">
-                <input
-                  ref={qrisRef}
-                  id="qris-file"
-                  type="file"
-                  accept="image/*"
-                  className="sr-only"
-                  onChange={(e) => uploadQris(e.target.files?.[0] ?? null)}
-                />
-                <label
-                  htmlFor="qris-file"
-                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-2xl border border-line bg-white shadow-card px-3 py-2 text-xs font-medium text-ink transition hover:border-brand"
-                >
-                  <ImagePlus className="h-3.5 w-3.5 text-brand" />
-                  {qrisUploading ? "Mengunggah…" : "Unggah gambar QRIS (WebP)"}
-                </label>
-                <span className="text-xs text-muted">Ganti gambar contoh dengan QRIS asli sebelum menerima pembayaran.</span>
-              </div>
-              <p className="text-xs leading-relaxed text-muted">
-                Gambar ini tampil di halaman status booking klien. Simpan pengaturan setelah mengunggah.
-              </p>
-            </div>
-          </div>
+        <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,20rem)_minmax(0,1fr)] lg:items-start">
+          <ImageDropzone
+            label="Gambar QRIS statis"
+            value={form.qrisImageUrl}
+            onFile={uploadQris}
+            onRemove={() => set("qrisImageUrl", "")}
+            busy={qrisUploading}
+            hint="Tarik gambar QRIS ke sini atau klik untuk memilih"
+            previewClassName="aspect-square max-h-56 object-contain p-2"
+          />
+          <p className="text-xs leading-relaxed text-muted lg:pt-7">
+            Gambar ini tampil di halaman status booking klien. Ganti gambar contoh dengan QRIS asli sebelum menerima
+            pembayaran. Simpan pengaturan setelah mengunggah.
+          </p>
         </div>
 
         <div className="mt-6">
@@ -466,7 +456,7 @@ export default function AdminSettingsPage() {
                         <Input
                           value={bank.accountHolder}
                           onChange={(e) => updateBank(bank.id, { accountHolder: e.target.value })}
-                          placeholder="Aliyya"
+                          placeholder="Aliyya Beauty"
                           maxLength={60}
                           className="h-10 text-sm"
                         />

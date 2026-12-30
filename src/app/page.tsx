@@ -2,11 +2,14 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarCheck, Check as CheckIcon, ChevronDown, Clock, MessageCircle, Sparkles, WalletCards } from "lucide-react";
+import { ArrowRight, CalendarCheck, Check as CheckIcon, ChevronDown, Clock, MessageCircle, Send, Sparkles, Star, WalletCards } from "lucide-react";
 import { PublicShell, usePublicData } from "@/components/public/PublicShell";
 import { SmartImage } from "@/components/SmartImage";
-import { Button, LoadingBlock, SectionTitle } from "@/components/ui";
+import { Button, Field, Input, LoadingBlock, SectionTitle, Select, Textarea, useToast } from "@/components/ui";
+import { backend } from "@/lib/data";
+import { formatDateID, toDateKey } from "@/lib/time";
 import { formatIDR, waLink } from "@/lib/utils";
+import type { Review, Service } from "@/lib/types";
 
 const MOMENTS = ["Wisuda", "Pernikahan", "Engagement", "Pesta & kondangan", "Photoshoot", "Harian per jam", "Custom"];
 
@@ -73,9 +76,10 @@ function HomeContent() {
 
   const settings = data?.settings;
   const services = data?.services ?? [];
+  const brandName = settings?.brandName || "Aliyya Beauty";
   const waHref = waLink(
     settings?.whatsapp ?? "",
-    "Halo Aliyya MakeUp! Saya mau konsultasi dulu soal makeup dan jadwal. Boleh dibantu?",
+    `Halo ${brandName}! Saya mau konsultasi dulu soal makeup dan jadwal. Boleh dibantu?`,
   );
 
   const publishedItems = useMemo(() => data?.galleryItems ?? [], [data]);
@@ -117,8 +121,8 @@ function HomeContent() {
               </h1>
 
               <p className="mt-5 max-w-xl text-[0.98rem] leading-relaxed text-muted sm:text-[1.05rem]">
-                Dari wisuda sampai hari pernikahan, {settings?.brandName || "Aliyya MakeUp"} bantu temukan look yang
-                paling kamu. Konsultasi dulu via WhatsApp, lalu pilih jadwal dan bayar DP langsung dari web.
+                Ceritakan acara, outfit, dan look yang kamu bayangkan lewat WhatsApp. Setelah cocok, pilih jadwal yang
+                tersedia dan bayar DP langsung dari web — tanpa perlu daftar akun.
               </p>
 
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -409,7 +413,7 @@ function HomeContent() {
             />
             <p className="mt-5 text-[0.95rem] leading-relaxed text-muted sm:text-base">
               {settings?.aboutText ||
-                "Aliyya MakeUp percaya bahwa riasan yang tepat membuat kamu merasa nyaman dan percaya diri. Setiap look dibicarakan dulu lewat WhatsApp, lalu dijadwalkan dengan rapi lewat sistem booking online."}
+                "Aliyya Beauty percaya bahwa riasan yang tepat membuat kamu merasa nyaman dan percaya diri. Setiap look dibicarakan dulu lewat WhatsApp, lalu dijadwalkan dengan rapi lewat sistem booking online."}
             </p>
 
             <dl className="mt-7 grid gap-3">
@@ -437,6 +441,9 @@ function HomeContent() {
           </div>
         </div>
       </section>
+
+      {/* -------------------------------- Reviews -------------------------------- */}
+      <ReviewsSection reviews={data?.reviews ?? []} services={services} />
 
       {/* ---------------------------------- FAQ ---------------------------------- */}
       <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
@@ -525,5 +532,170 @@ function HomeContent() {
         </div>
       </section>
     </>
+  );
+}
+
+function Stars({ rating, className = "" }: { rating: number; className?: string }) {
+  return (
+    <span className={`inline-flex items-center gap-0.5 ${className}`} aria-label={`Rating ${rating} dari 5`}>
+      {[1, 2, 3, 4, 5].map((n) => (
+        <Star
+          key={n}
+          className={`h-4 w-4 ${n <= rating ? "fill-ochre text-ochre" : "text-line-strong"}`}
+          aria-hidden
+        />
+      ))}
+    </span>
+  );
+}
+
+function ReviewsSection({ reviews, services }: { reviews: Review[]; services: Service[] }) {
+  return (
+    <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
+      <SectionTitle
+        eyebrow="Ulasan pelanggan"
+        title="Cerita mereka setelah duduk di kursi makeup."
+        description="Ulasan yang tampil di sini sudah disetujui owner. Setiap ulasan baru masuk antrean moderasi lebih dulu."
+      />
+      <div className="mt-8 grid gap-6 lg:grid-cols-12">
+        <div className="lg:col-span-7">
+          {reviews.length === 0 ? (
+            <div className="flex h-full min-h-44 flex-col items-center justify-center rounded-2xl border border-dashed border-line-strong bg-white px-6 py-10 text-center">
+              <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-soft text-brand">
+                <Star className="h-5 w-5" />
+              </span>
+              <p className="mt-3 font-medium text-ink">Belum ada ulasan yang ditampilkan.</p>
+              <p className="mt-1 max-w-sm text-sm leading-relaxed text-muted">
+                Sudah pernah riasan di sini? Bagikan pengalamanmu lewat formulir di samping agar jadi referensi
+                pelanggan lain.
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {reviews.map((review) => (
+                <article key={review.id} className="flex flex-col rounded-2xl border border-line bg-white p-5 shadow-card">
+                  <Stars rating={review.rating} />
+                  <p className="mt-3 flex-1 text-sm leading-relaxed text-ink-2">“{review.comment}”</p>
+                  <div className="mt-4 border-t border-line pt-3">
+                    <p className="text-sm font-semibold text-ink">{review.name}</p>
+                    <p className="mt-0.5 text-xs text-muted">
+                      {review.serviceName ? `${review.serviceName} · ` : ""}
+                      {formatDateID(toDateKey(review.createdAt))}
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+        <div className="lg:col-span-5">
+          <ReviewForm services={services} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ReviewForm({ services }: { services: Service[] }) {
+  const { show } = useToast();
+  const [name, setName] = useState("");
+  const [serviceName, setServiceName] = useState("");
+  const [rating, setRating] = useState(5);
+  const [comment, setComment] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (name.trim().length < 2) {
+      show("Nama minimal 2 karakter.", "error");
+      return;
+    }
+    if (comment.trim().length < 5) {
+      show("Ulasan minimal 5 karakter.", "error");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await backend.submitReview({
+        name: name.trim(),
+        rating,
+        comment: comment.trim(),
+        serviceName: serviceName.trim(),
+      });
+      setName("");
+      setServiceName("");
+      setRating(5);
+      setComment("");
+      show("Terima kasih! Ulasanmu akan tampil setelah disetujui owner.", "success");
+    } catch (err) {
+      show(err instanceof Error ? err.message : "Gagal mengirim ulasan.", "error");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} className="rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6">
+      <h3 className="font-display text-xl text-ink">Tulis ulasanmu</h3>
+      <p className="mt-1 label !mb-0">Ulasan ditinjau owner sebelum tampil di situs.</p>
+      <div className="mt-4 space-y-4">
+        <Field label="Nama">
+          <Input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Nama atau inisial"
+            maxLength={80}
+            required
+          />
+        </Field>
+        <Field label="Layanan (opsional)">
+          <Select value={serviceName} onChange={(e) => setServiceName(e.target.value)}>
+            <option value="">Pilih layanan yang dipakai</option>
+            {services.map((service) => (
+              <option key={service.id} value={service.name}>
+                {service.name}
+              </option>
+            ))}
+            <option value="Lainnya">Lainnya</option>
+          </Select>
+        </Field>
+        <div>
+          <span className="label">Rating</span>
+          <div className="flex items-center gap-1" role="radiogroup" aria-label="Rating ulasan">
+            {[1, 2, 3, 4, 5].map((value) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={rating === value}
+                aria-label={`${value} bintang`}
+                onClick={() => setRating(value)}
+                className="rounded-full p-1 transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-brand"
+              >
+                <Star
+                  className={`h-7 w-7 ${value <= rating ? "fill-ochre text-ochre" : "text-line-strong"}`}
+                  aria-hidden
+                />
+              </button>
+            ))}
+            <span className="ml-1 text-sm font-semibold text-ink">{rating}/5</span>
+          </div>
+        </div>
+        <Field label="Ulasan" hint={`${comment.length}/1000 karakter`}>
+          <Textarea
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            placeholder="Ceritakan pengalaman riasan, pelayanan, dan hasilnya…"
+            rows={4}
+            maxLength={1000}
+            required
+          />
+        </Field>
+        <Button type="submit" className="w-full" loading={submitting}>
+          <Send className="h-4 w-4" />
+          Kirim ulasan
+        </Button>
+      </div>
+    </form>
   );
 }

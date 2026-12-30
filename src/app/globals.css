@@ -239,13 +239,28 @@
   overflow: hidden;
   border: 1px solid var(--color-line);
 }
-@media (max-width: 640px) {
+@media (max-width: 767px) {
   .fc .fc-toolbar {
     flex-wrap: wrap;
     gap: 0.5rem;
+    justify-content: center !important;
+  }
+  .fc .fc-toolbar-chunk {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
   }
   .fc .fc-toolbar-title {
     font-size: 1.05rem !important;
+  }
+  .fc .fc-button {
+    padding: 0.3rem 0.65rem !important;
+    font-size: 0.72rem !important;
+  }
+  .fc .fc-list-event-title,
+  .fc .fc-list-event-time {
+    font-size: 0.78rem;
   }
 }
 

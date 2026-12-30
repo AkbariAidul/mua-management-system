@@ -1,25 +1,32 @@
 {
-  "id": "/",
-  "name": "Aliyya MakeUp — Booking & Company Profile",
-  "short_name": "Aliyya MakeUp",
-  "description": "Riasan yang bikin kamu percaya diri. Lihat layanan, galeri, dan booking jadwal makeup online.",
-  "lang": "id",
-  "dir": "ltr",
+  "name": "Aliyya Beauty — Booking & Company Profile",
+  "short_name": "Aliyya Beauty",
+  "description": "Company profile, galeri, dan booking online makeup artist Aliyya Beauty di Banjarmasin.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait-primary",
+  "orientation": "portrait",
   "background_color": "#fbf6f4",
   "theme_color": "#7a241b",
-  "categories": ["beauty", "lifestyle", "business"],
+  "lang": "id",
   "icons": [
-    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
-  ],
-  "shortcuts": [
-    { "name": "Booking sekarang", "short_name": "Booking", "url": "/booking/", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
-    { "name": "Galeri", "short_name": "Galeri", "url": "/galeri/", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] },
-    { "name": "Status booking", "short_name": "Status", "url": "/booking/status/", "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

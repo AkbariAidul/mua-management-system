@@ -1,5 +1,5 @@
-/* Aliyya MakeUp service worker: app-shell precache + safe runtime caching. */
-const VERSION = "aliyya-v4";
+/* Aliyya Beauty service worker: app-shell precache + safe runtime caching. */
+const VERSION = "aliyya-v5";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 const IMAGE_CACHE = `${VERSION}-images`;

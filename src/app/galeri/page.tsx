@@ -64,7 +64,7 @@ function GaleriContent() {
   const activeCategory = activeItem ? categories.find((c) => c.id === activeItem.categoryId) : null;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-10 pb-4 sm:px-6 sm:pt-16">
+    <div className="mx-auto max-w-6xl px-4 pt-6 pb-4 sm:px-6 sm:pt-8">
       <div className="max-w-2xl">
         <p className="eyebrow">Galeri</p>
         <h1 className="mt-4 font-display text-[2.3rem] leading-[1.12] text-ink sm:text-5xl">

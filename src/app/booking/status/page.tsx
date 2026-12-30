@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -20,6 +20,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { PublicShell, usePublicData } from "@/components/public/PublicShell";
+import { ImageDropzone } from "@/components/ImageDropzone";
 import { Badge, Button, Card, CopyButton, Field, Input, LoadingBlock, Textarea, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
 import {
@@ -165,7 +166,7 @@ function StatusView() {
     </Card>
   );
 
-  if (!token) return <div className="mx-auto max-w-6xl px-4 pt-8 pb-4 sm:px-6 sm:pt-12">{tokenForm}</div>;
+  if (!token) return <div className="mx-auto max-w-6xl px-4 pt-6 pb-4 sm:px-6 sm:pt-8">{tokenForm}</div>;
 
   if (loading && !payload) {
     return <LoadingBlock label="Memuat status booking…" />;
@@ -173,7 +174,7 @@ function StatusView() {
 
   if (error && !payload) {
     return (
-      <div className="mx-auto max-w-6xl px-4 pt-8 pb-4 sm:px-6 sm:pt-12">
+      <div className="mx-auto max-w-6xl px-4 pt-6 pb-4 sm:px-6 sm:pt-8">
         <Card className="mx-auto max-w-xl p-6 text-center">
           <XCircle className="mx-auto h-8 w-8 text-danger" />
           <p className="mt-3 font-medium text-ink">Gagal memuat booking</p>
@@ -187,7 +188,7 @@ function StatusView() {
   }
 
   if (!payload) {
-    return <div className="mx-auto max-w-6xl px-4 pt-8 pb-4 sm:px-6 sm:pt-12">{tokenForm}</div>;
+    return <div className="mx-auto max-w-6xl px-4 pt-6 pb-4 sm:px-6 sm:pt-8">{tokenForm}</div>;
   }
 
   const { booking, payments, settings } = payload;
@@ -287,8 +288,9 @@ function StatusContent({
   const isInactive = ["cancelled", "expired", "rejected"].includes(booking.status);
 
   const deadlineLabel = booking.holdExpiresAt ? toTimeKey(booking.holdExpiresAt) : "";
+  const brandName = settings.brandName || "Aliyya Beauty";
 
-  const notifMessage = `Halo Aliyya MakeUp! Saya sudah transfer untuk booking ${booking.code} (${booking.serviceName}) sebesar ${formatIDR(pendingPayment?.amount ?? booking.amountDue)}. Bukti bayar sudah saya unggah di link status. Mohon dibantu verifikasi ya. Terima kasih!`;
+  const notifMessage = `Halo ${brandName}! Saya sudah transfer untuk booking ${booking.code} (${booking.serviceName}) sebesar ${formatIDR(pendingPayment?.amount ?? booking.amountDue)}. Bukti bayar sudah saya unggah di link status. Mohon dibantu verifikasi ya. Terima kasih!`;
 
   const timeline = [
     { key: "created", label: "Booking dibuat", done: true, desc: formatDateTimeID(booking.createdAt) },
@@ -314,7 +316,7 @@ function StatusContent({
   const currentTimelineIndex = timeline.findIndex((t) => !t.done);
 
   return (
-    <div className="mx-auto max-w-4xl px-4 pt-8 pb-4 sm:px-6 sm:pt-12">
+    <div className="mx-auto max-w-4xl px-4 pt-6 pb-4 sm:px-6 sm:pt-8">
       {isNew ? (
         <div className="mb-5 flex items-start gap-3 rounded-xl border border-moss/25 bg-moss-soft px-4 py-3.5 text-sm text-moss">
           <CheckIcon className="mt-0.5 h-5 w-5 shrink-0" />
@@ -518,6 +520,7 @@ function StatusContent({
                       paymentId={pendingPayment?.id ?? null}
                       defaultAmount={payAmount}
                       waNumber={waNumber}
+                      brandName={brandName}
                       onDone={onReload}
                     />
                   </>
@@ -702,7 +705,7 @@ function StatusContent({
 
       <p className="mt-5 text-center text-xs text-muted">
         Butuh bantuan atau ingin menjadwalkan ulang?{" "}
-        <a href={waLink(waNumber, `Halo Aliyya MakeUp! Saya mau tanya soal booking ${booking.code}.`)} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-deep hover:underline">
+        <a href={waLink(waNumber, `Halo ${brandName}! Saya mau tanya soal booking ${booking.code}.`)} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-deep hover:underline">
           Chat owner via WhatsApp
         </a>
       </p>
@@ -753,7 +756,7 @@ function PaymentInstructions({
             <div className="flex flex-col gap-4 rounded-xl border border-line/80 bg-white p-4 sm:flex-row sm:items-center">
               <div className="mx-auto w-40 shrink-0 overflow-hidden rounded-2xl border border-line bg-white shadow-card p-2 sm:mx-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={settings.qrisImageUrl} alt="Kode QRIS pembayaran Aliyya MakeUp" className="w-full rounded-lg" />
+                <img src={settings.qrisImageUrl} alt={`Kode QRIS pembayaran ${settings.brandName || "Aliyya Beauty"}`} className="w-full rounded-lg" />
               </div>
               <div className="text-center sm:text-left">
                 <p className="flex items-center justify-center gap-1.5 text-sm font-medium text-ink sm:justify-start">
@@ -803,7 +806,7 @@ function PaymentInstructions({
             <>
               {" "}
               <a
-                href={waLink(waNumber, `Halo Aliyya MakeUp! Saya sudah transfer untuk booking ${code} sebesar ${formatIDR(amount)}. Bukti bayar saya unggah di halaman status.`)}
+                href={waLink(waNumber, `Halo ${settings.brandName || "Aliyya Beauty"}! Saya sudah transfer untuk booking ${code} sebesar ${formatIDR(amount)}. Bukti bayar saya unggah di halaman status.`)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-medium underline"
@@ -823,56 +826,42 @@ function ProofUploadForm({
   paymentId,
   defaultAmount,
   waNumber,
+  brandName,
   onDone,
 }: {
   token: string;
   paymentId: string | null;
   defaultAmount: number;
   waNumber: string;
+  brandName: string;
   onDone: () => void;
 }) {
   const { show } = useToast();
-  const fileRef = useRef<HTMLInputElement>(null);
   const [method, setMethod] = useState<PaymentMethod>("transfer");
-  const [file, setFile] = useState<File | null>(null);
+  const [proofBlob, setProofBlob] = useState<Blob | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const [compressedInfo, setCompressedInfo] = useState<string | null>(null);
 
-  useEffect(() => {
-    return () => {
-      if (preview) URL.revokeObjectURL(preview);
-    };
-  }, [preview]);
+  const pickFile = async (selected: File) => {
+    const blob = await compressProof(selected);
+    setProofBlob(blob);
+    setPreview(URL.createObjectURL(blob));
+  };
 
-  const pickFile = (selected: File | null) => {
-    if (preview) URL.revokeObjectURL(preview);
-    setPreview(selected ? URL.createObjectURL(selected) : null);
-    setFile(selected);
-    setCompressedInfo(null);
-    if (selected) {
-      compressProof(selected)
-        .then((blob) => setCompressedInfo(`Siap diunggah, ${formatBytes(blob.size)} (WebP)`))
-        .catch((err: unknown) => {
-          setFile(null);
-          setPreview(null);
-          show(err instanceof Error ? err.message : "Gambar tidak valid.", "error");
-          if (fileRef.current) fileRef.current.value = "";
-        });
-    }
+  const clearFile = () => {
+    setProofBlob(null);
+    setPreview(null);
   };
 
   const submit = async () => {
-    if (!file && note.trim().length < 3) {
+    if (!proofBlob && note.trim().length < 3) {
       show("Unggah foto bukti bayar atau tulis keterangan pembayaran.", "error");
       return;
     }
     setBusy(true);
     try {
-      let blob: Blob | null = null;
-      if (file) blob = await compressProof(file);
-      await backend.submitProof(token, paymentId, { method, proofFile: blob, proofNote: note.trim() });
+      await backend.submitProof(token, paymentId, { method, proofFile: proofBlob, proofNote: note.trim() });
       show("Bukti pembayaran terkirim. Menunggu verifikasi owner.", "success");
       onDone();
     } catch (err) {
@@ -911,34 +900,17 @@ function ProofUploadForm({
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>
-          <p className="label">Foto bukti bayar</p>
-          <input
-            ref={fileRef}
-            id="proof-file"
-            type="file"
-            accept="image/*"
-            className="sr-only"
-            onChange={(e) => pickFile(e.target.files?.[0] ?? null)}
+          <ImageDropzone
+            label="Foto bukti bayar"
+            value={preview}
+            onFile={pickFile}
+            onRemove={proofBlob ? clearFile : undefined}
+            busy={busy}
+            hint="Tarik foto ke sini atau klik untuk memilih · maks 15 MB"
+            previewClassName="max-h-40 object-contain"
           />
-          <label
-            htmlFor="proof-file"
-            className="flex min-h-[7.5rem] cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-line-strong bg-white px-4 py-4 text-center transition-colors hover:border-brand hover:bg-brand-soft/40"
-          >
-            {preview ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={preview} alt="Pratinjau bukti pembayaran" className="max-h-32 rounded-lg object-contain" />
-            ) : (
-              <>
-                <Upload className="h-5 w-5 text-brand" />
-                <span className="text-sm font-medium text-ink">Ketuk untuk pilih gambar</span>
-                <span className="text-xs text-muted">JPG, PNG, atau WebP. Otomatis dikompres ke WebP.</span>
-              </>
-            )}
-          </label>
-          {file ? (
-            <p className="mt-1.5 text-xs text-muted">
-              {file.name} — {compressedInfo ?? "Mengompres…"}
-            </p>
+          {proofBlob ? (
+            <p className="mt-1.5 text-xs text-muted">Siap diunggah, {formatBytes(proofBlob.size)}.</p>
           ) : null}
         </div>
         <Field label="Keterangan (opsional)" hint="Contoh: Transfer BCA a.n. Salsabila, atau QRIS dari DANA.">
@@ -952,19 +924,19 @@ function ProofUploadForm({
         </Field>
       </div>
 
-      {!file ? (
+      {!proofBlob ? (
         <p className="mt-2 text-xs text-muted">
           Tidak bisa unggah foto? Tulis keterangan pembayaran lalu kirim bukti ke owner via WhatsApp.
         </p>
       ) : null}
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <Button loading={busy} onClick={submit} disabled={!file && note.trim().length < 3}>
+        <Button loading={busy} onClick={submit} disabled={!proofBlob && note.trim().length < 3}>
           Kirim bukti pembayaran
         </Button>
         {waNumber ? (
           <a
-            href={waLink(waNumber, "Halo Aliyya MakeUp! Saya sudah melakukan pembayaran booking dan ingin mengirim bukti bayar via WhatsApp.")}
+            href={waLink(waNumber, `Halo ${brandName}! Saya sudah melakukan pembayaran booking dan ingin mengirim bukti bayar via WhatsApp.`)}
             target="_blank"
             rel="noopener noreferrer"
           >

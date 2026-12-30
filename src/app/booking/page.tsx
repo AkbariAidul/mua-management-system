@@ -256,9 +256,10 @@ function BookingFlow() {
   }
 
   const waNumber = settings?.whatsapp ?? "";
+  const brandName = settings?.brandName || "Aliyya Beauty";
   const waMessage = selectedService
-    ? `Halo Aliyya MakeUp! Saya mau tanya soal booking ${selectedService.name}${selectedSlot && dateKey ? ` pada ${formatDateID(dateKey)} pukul ${toTimeKey(selectedSlot.startAt)} WITA` : ""}.`
-    : "Halo Aliyya MakeUp! Saya mau tanya soal booking makeup.";
+    ? `Halo ${brandName}! Saya mau tanya soal booking ${selectedService.name}${selectedSlot && dateKey ? ` pada ${formatDateID(dateKey)} pukul ${toTimeKey(selectedSlot.startAt)} WITA` : ""}.`
+    : `Halo ${brandName}! Saya mau tanya soal booking makeup.`;
 
   const steps: Array<{ id: Step; label: string; short: string }> = [
     { id: 1, label: "Pilih Layanan", short: "Layanan" },
@@ -267,7 +268,7 @@ function BookingFlow() {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-8 pb-4 sm:px-6 sm:pt-12">
+    <div className="mx-auto max-w-6xl px-4 pt-6 pb-4 sm:px-6 sm:pt-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow">Booking online</p>
@@ -291,7 +292,7 @@ function BookingFlow() {
             mendapatkan link penawaran terbaru.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <a href={waLink(waNumber, "Halo Aliyya MakeUp! Link penawaran khusus saya tidak aktif. Boleh minta link baru?")} target="_blank" rel="noopener noreferrer">
+            <a href={waLink(waNumber, `Halo ${brandName}! Link penawaran khusus saya tidak aktif. Boleh minta link baru?`)} target="_blank" rel="noopener noreferrer">
               <Button variant="primary">
                 <MessageCircle className="h-4 w-4" />
                 Hubungi via WhatsApp

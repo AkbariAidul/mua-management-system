@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 
 const db = new PGlite();
 const migration = readFileSync(new URL("../migrations/0001_init.sql", import.meta.url), "utf8");
+const migration2 = readFileSync(new URL("../migrations/0002_reviews_realtime_brand.sql", import.meta.url), "utf8");
 
 const ID = {
   svcWisuda: "10000000-0000-4000-8000-000000000001",
@@ -100,7 +101,8 @@ grant usage on schema public to anon, authenticated, service_role;
 grant select, insert, update, delete on all tables in schema public to anon, authenticated, service_role;
 grant usage, select on all sequences in schema public to anon, authenticated, service_role;
 `);
-ok("migration applied on PGlite (Postgres WASM)");
+await db.exec(migration2);
+ok("migrations 0001 + 0002 applied on PGlite (Postgres WASM)");
 
 /* --------------------------------- seed ---------------------------------- */
 {
@@ -700,7 +702,7 @@ await db.query(`select public.admin_verify_payment(p_payment_id => $1, p_account
 /* ------------------------------- settings -------------------------------- */
 {
   const settingsPayload = {
-    brandName: "Aliyya MakeUp Studio",
+    brandName: "Aliyya Beauty Studio",
     tagline: "Riasan cantik",
     whatsapp: "6281111111111",
     email: "halo@aliyya.id",
@@ -720,12 +722,12 @@ await db.query(`select public.admin_verify_payment(p_payment_id => $1, p_account
   };
   const newBankId = "90000000-0000-4000-8000-000000000202";
   const banks = [
-    { id: "90000000-0000-4000-8000-000000000101", bankName: "BCA", accountNumber: "1234567890", accountHolder: "Aliyya MakeUp", accountingAccountId: ID.bank, isActive: true, sortOrder: 1 },
-    { id: newBankId, bankName: "Mandiri", accountNumber: "9876543210", accountHolder: "Aliyya MakeUp", accountingAccountId: ID.cash, isActive: true, sortOrder: 2 },
+    { id: "90000000-0000-4000-8000-000000000101", bankName: "BCA", accountNumber: "1234567890", accountHolder: "Aliyya Beauty", accountingAccountId: ID.bank, isActive: true, sortOrder: 1 },
+    { id: newBankId, bankName: "Mandiri", accountNumber: "9876543210", accountHolder: "Aliyya Beauty", accountingAccountId: ID.cash, isActive: true, sortOrder: 2 },
   ];
   await db.query(`select public.admin_save_settings(p_settings => $1::jsonb, p_banks => $2::jsonb)`, [JSON.stringify(settingsPayload), JSON.stringify(banks)]);
   const s = await one(`select brand_name, dp_percent, hold_minutes, google_calendar_id, reminder_minutes, whatsapp from settings where id = 1`);
-  assert.equal(s.brand_name, "Aliyya MakeUp Studio");
+  assert.equal(s.brand_name, "Aliyya Beauty Studio");
   assert.equal(s.dp_percent, 40);
   assert.equal(s.hold_minutes, 90);
   assert.equal(s.google_calendar_id, "abc123@group.calendar.google.com");
@@ -757,7 +759,85 @@ await db.query(`select public.admin_verify_payment(p_payment_id => $1, p_account
   ok("settings + banks saved atomically; new DP% and hold apply to next booking");
 }
 
-/* ------------------------ final ledger consistency ------------------------ */
+/* ------------------------ reviews + realtime + brand ---------------------- */
+{
+  await setActor("postgres");
+  const v0 = (await one(`select version::bigint as v from realtime_signals where id = 1`)).v;
+  await setActor("anon");
+  assert.equal((await one(`select count(*)::int as c from reviews`)).c, 0);
+  assert.equal((await one(`select version::bigint as v from realtime_signals where id = 1`)).v, v0);
+  await expectError(
+    () => db.query(`insert into realtime_signals (id, version) values (1, 999)`),
+    /permission denied|row-level security/,
+  );
+  await db.query(`select public.submit_review('Rina', 5, 'Hasil riasan rapi dan tahan lama.', 'Makeup Wisuda')`);
+  await expectError(
+    () => db.query(`select public.submit_review('R', 5, 'Bagus sekali', '')`),
+    /Nama minimal 2 karakter/,
+  );
+  await expectError(
+    () => db.query(`select public.submit_review('Rina', 6, 'Bagus sekali', '')`),
+    /Rating harus 1 sampai 5/,
+  );
+  await expectError(
+    () => db.query(`select public.submit_review('Rina', 5, 'ok', '')`),
+    /Ulasan minimal 5 karakter/,
+  );
+  await expectError(
+    () => db.query(`insert into reviews (name, rating, comment, is_published) values ('Anon', 5, 'Coba langsung', true)`),
+    /permission denied|row-level security/,
+  );
+  assert.equal((await one(`select count(*)::int as c from reviews`)).c, 0, "new review must stay unpublished");
+  const v1 = (await one(`select version::bigint as v from realtime_signals where id = 1`)).v;
+  assert.ok(v1 > v0, "review insert must bump realtime signal");
+
+  await setActor("authenticated", "bukan@admin.local");
+  assert.equal((await one(`select count(*)::int as c from reviews`)).c, 0);
+  await expectError(
+    () => db.query(`select public.admin_save_review(null, 'Admin', 5, 'Ulasan admin', '', true)`),
+    /Akses ditolak/,
+  );
+  await expectError(
+    () => db.query(`select public.admin_delete_review(gen_random_uuid())`),
+    /Akses ditolak/,
+  );
+
+  await setActor("authenticated", "Owner@Aliyya.local");
+  assert.equal((await one(`select count(*)::int as c from reviews`)).c, 1);
+  const saved = await callComposite(
+    `public.admin_save_review(p_id => null, p_name => 'Admin', p_rating => 4, p_comment => 'Ulasan dari admin', p_service_name => '', p_is_published => true)`,
+  );
+  assert.equal(saved.is_published, true);
+  await db.query(`select public.admin_save_review(p_id => $1, p_name => 'Admin', p_rating => 5, p_comment => 'Ulasan admin diperbarui', p_service_name => 'Makeup Pesta', p_is_published => true)`, [saved.id]);
+
+  await setActor("anon");
+  const published = await one(`select name, rating, comment, service_name from reviews where is_published`);
+  assert.deepEqual(published, { name: "Admin", rating: 5, comment: "Ulasan admin diperbarui", service_name: "Makeup Pesta" });
+
+  await setActor("authenticated", "Owner@Aliyya.local");
+  const v2 = (await one(`select version::bigint as v from realtime_signals where id = 1`)).v;
+  await db.query(`select public.admin_delete_review(p_id => $1)`, [saved.id]);
+  await expectError(
+    () => db.query(`select public.admin_delete_review(p_id => $1)`, [saved.id]),
+    /Ulasan tidak ditemukan/,
+  );
+  const v3 = (await one(`select version::bigint as v from realtime_signals where id = 1`)).v;
+  assert.ok(v3 > v2, "review delete must bump realtime signal");
+  ok("reviews: public submit stays hidden, admin publish/edit/delete, RLS blocks direct writes");
+
+  await setActor("postgres");
+  await db.query(`update settings set brand_name = 'Aliyya MakeUp', email = 'hello@aliyyamakeup.id', instagram = 'aliyyamakeup', about_text = 'Tentang Aliyya MakeUp' where id = 1`);
+  await db.query(`update bank_accounts set account_holder = 'Aliyya MakeUp'`);
+  await db.exec(migration2);
+  const upgraded = await one(`select brand_name, email, instagram, about_text from settings where id = 1`);
+  assert.equal(upgraded.brand_name, "Aliyya Beauty");
+  assert.equal(upgraded.email, "hello@aliyyabeauty.id");
+  assert.equal(upgraded.instagram, "aliyyabeauty");
+  assert.equal(upgraded.about_text, "Tentang Aliyya Beauty");
+  assert.equal((await one(`select count(*)::int as c from bank_accounts where account_holder <> 'Aliyya Beauty'`)).c, 0);
+  assert.equal((await one(`select count(*)::int as c from reviews`)).c, 1, "re-running migration must keep reviews");
+  ok("migration 0002 is idempotent and upgrades legacy brand rows");
+}
 {
   await setActor("postgres");
   const totals = await one(`select coalesce(sum(debit), 0)::bigint as d, coalesce(sum(credit), 0)::bigint as c from journal_lines`);

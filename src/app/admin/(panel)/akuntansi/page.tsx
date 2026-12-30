@@ -54,7 +54,7 @@ export default function AdminAccountingHubPage() {
     <div className="space-y-5">
       <PageHeader
         title="Akuntansi"
-        description={`Pembukuan double-entry akrual ${snapshot.settings.brandName || "Aliyya MakeUp"}. Semua transaksi booking, pembayaran, dan beban tercatat otomatis ke jurnal.`}
+        description={`Pembukuan double-entry akrual ${snapshot.settings.brandName || "Aliyya Beauty"}. Semua transaksi booking, pembayaran, dan beban tercatat otomatis ke jurnal.`}
       />
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
