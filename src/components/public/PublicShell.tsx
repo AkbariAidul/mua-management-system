@@ -312,7 +312,7 @@ function PublicFooter({
                   href={`https://instagram.com/${instagram}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 border-b border-white/25 pb-0.5 transition-colors hover:border-white hover:text-white"
+                  className="inline-flex items-center gap-1.5 transition-colors hover:text-white"
                   aria-label={`Instagram @${instagram}`}
                 >
                   <InstagramIcon className="h-4 w-4 shrink-0" />
