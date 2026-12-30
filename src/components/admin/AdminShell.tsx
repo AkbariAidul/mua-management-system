@@ -6,10 +6,12 @@ import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, ExternalLink, LogOut, Menu, PanelLeftClose, PanelLeftOpen, UserRound, X } from "lucide-react";
 import { backend } from "@/lib/data";
 import { useRealtimeRefresh } from "@/lib/hooks";
+import { formatDateID, TZ_LABEL } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { AdminSession, AdminSnapshot } from "@/lib/types";
 import { Badge, LoadingBlock, Spinner } from "@/components/ui";
 import { BrandLogo } from "@/components/BrandLogo";
+import { Breadcrumb, type BreadcrumbItem } from "@/components/Breadcrumb";
 import {
   ACCOUNTING_NAV,
   CONTENT_NAV,
@@ -43,6 +45,29 @@ function normalize(path: string): string {
   return path.length > 1 ? path.replace(/\/+$/, "") : path;
 }
 
+const PROFILE_HREF = "/admin/profil";
+
+function adminBreadcrumbs(pathname: string): BreadcrumbItem[] {
+  const items: BreadcrumbItem[] = [{ label: "Admin", href: "/admin" }];
+  if (pathname === "/admin") return [...items, { label: "Dashboard" }];
+  if (pathname === PROFILE_HREF) return [...items, { label: "Profil" }];
+  if (pathname.startsWith("/admin/akuntansi")) {
+    if (pathname === "/admin/akuntansi") {
+      items.push({ label: "Akuntansi" });
+      return items;
+    }
+    items.push({ label: "Akuntansi", href: "/admin/akuntansi" });
+    const item = ACCOUNTING_NAV.find((entry) => entry.href === pathname);
+    items.push({ label: item?.label ?? "Ringkasan" });
+    return items;
+  }
+  const current = [...PRIMARY_NAV, ...CONTENT_NAV, ...FINANCE_EXTRA_NAV, SETTINGS_NAV].find(
+    (item) => item.href === pathname,
+  );
+  items.push({ label: current?.label ?? "Halaman" });
+  return items;
+}
+
 function SidebarLink({
   item,
   pathname,
@@ -62,6 +87,7 @@ function SidebarLink({
       href={item.href}
       title={collapsed ? label : undefined}
       aria-label={collapsed ? label : undefined}
+      aria-current={active ? "page" : undefined}
       className={cn(
         "group flex items-center gap-2.5 rounded-full px-3 py-2 text-[0.84rem] font-medium transition-colors",
         collapsed && "justify-center px-0",
@@ -112,7 +138,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [clock, setClock] = useState<Date | null>(null);
   const accountMenuRef = useRef<HTMLDivElement>(null);
+  const sidebarNavRef = useRef<HTMLElement>(null);
+  const mobileNavRef = useRef<HTMLElement>(null);
   const reloadingRef = useRef(false);
 
   const fetchSnapshot = useCallback(async () => {
@@ -187,6 +216,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setSidebarCollapsed(window.localStorage.getItem("riasflow.admin.sidebar.collapsed") === "1");
+    setClock(new Date());
   }, []);
 
   useEffect(() => {
@@ -204,6 +234,22 @@ export function AdminShell({ children }: { children: ReactNode }) {
       document.removeEventListener("keydown", onKeyDown);
     };
   }, [accountMenuOpen]);
+
+  useEffect(() => {
+    if (!session) return;
+    const scrollToActive = (nav: HTMLElement | null) => {
+      if (!nav) return;
+      const navRect = nav.getBoundingClientRect();
+      if (navRect.height === 0) return;
+      const active = nav.querySelector<HTMLElement>('[aria-current="page"]');
+      if (!active) return;
+      const rect = active.getBoundingClientRect();
+      if (rect.top < navRect.top) nav.scrollTop += rect.top - navRect.top - 12;
+      else if (rect.bottom > navRect.bottom) nav.scrollTop += rect.bottom - navRect.bottom + 12;
+    };
+    scrollToActive(sidebarNavRef.current);
+    if (mobileMenuOpen) scrollToActive(mobileNavRef.current);
+  }, [pathname, sidebarCollapsed, session, mobileMenuOpen, accountingOpen]);
 
   const updateSession = useCallback((next: AdminSession) => setSession(next), []);
 
@@ -246,6 +292,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
   );
 
   const isActiveGroup = (items: NavItem[]) => items.some((i) => isNavActive(pathname, i.href));
+  const breadcrumbs = adminBreadcrumbs(pathname);
+  const profileActive = pathname === PROFILE_HREF;
 
   return (
     <AdminContext.Provider value={ctxValue}>
@@ -272,6 +320,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </button>
           </div>
           <nav
+            ref={sidebarNavRef}
             className={cn(
               "no-scrollbar flex-1 space-y-5 overflow-y-auto py-4",
               sidebarCollapsed ? "px-2" : "px-3",
@@ -386,7 +435,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   <X className="h-4 w-4" />
                 </button>
               </div>
-              <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+              <nav ref={mobileNavRef} className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
                 <SidebarSection title="Utama">
                   {PRIMARY_NAV.map((item) => (
                     <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
@@ -410,9 +459,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
               </nav>
               <div className="space-y-2 border-t border-white/15 p-4">
                 <Link
-                  href="/admin/profil"
+                  href={PROFILE_HREF}
+                  aria-current={profileActive ? "page" : undefined}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-center gap-1.5 rounded-md border border-white/25 px-3 py-2.5 text-xs font-medium text-white transition-colors hover:bg-white/10"
+                  className={cn(
+                    "flex items-center justify-center gap-1.5 rounded-full border px-3 py-2.5 text-xs font-medium transition-colors",
+                    profileActive
+                      ? "border-transparent bg-white font-semibold text-brand-deep"
+                      : "border-white/25 text-white hover:bg-white/10",
+                  )}
                 >
                   <UserRound className="h-3.5 w-3.5" />
                   Profil
@@ -436,8 +491,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
         {/* Main content */}
         <div className={cn("transition-[padding-left] duration-200", sidebarCollapsed ? "lg:pl-20" : "lg:pl-60")}>
-          <header className="sticky top-0 z-30 hidden h-16 items-center justify-end gap-2 border-b border-line bg-white/95 px-6 backdrop-blur lg:flex lg:px-8 2xl:px-10">
-            <div ref={accountMenuRef} className="relative">
+          <header className="sticky top-0 z-30 hidden h-16 items-center justify-between gap-4 border-b border-line bg-white/95 px-6 backdrop-blur lg:flex lg:px-8 2xl:px-10">
+            <Breadcrumb items={breadcrumbs} className="min-w-0" />
+            <div className="flex items-center gap-3">
+              {clock ? (
+                <span className="hidden whitespace-nowrap rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-medium text-ink-2 xl:inline-flex">
+                  {formatDateID(clock.toISOString(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · {TZ_LABEL}
+                </span>
+              ) : null}
+              <div ref={accountMenuRef} className="relative">
               <button
                 type="button"
                 onClick={() => setAccountMenuOpen((v) => !v)}
@@ -465,12 +527,16 @@ export function AdminShell({ children }: { children: ReactNode }) {
                     </p>
                   </div>
                   <Link
-                    href="/admin/profil"
+                    href={PROFILE_HREF}
                     role="menuitem"
+                    aria-current={profileActive ? "page" : undefined}
                     onClick={() => setAccountMenuOpen(false)}
-                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-ink transition-colors hover:bg-paper"
+                    className={cn(
+                      "flex items-center gap-2 rounded-full px-3 py-2 text-sm transition-colors",
+                      profileActive ? "bg-brand-soft font-semibold text-brand-deep" : "text-ink hover:bg-paper",
+                    )}
                   >
-                    <UserRound className="h-4 w-4 text-muted" />
+                    <UserRound className={cn("h-4 w-4", profileActive ? "text-brand" : "text-muted")} />
                     Profil
                   </Link>
                   <Link
@@ -498,6 +564,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   </button>
                 </div>
               ) : null}
+            </div>
             </div>
           </header>
           <main className="mx-auto w-full max-w-[1600px] px-4 pt-3 pb-28 sm:px-6 lg:px-8 lg:pt-4 lg:pb-12 2xl:px-10">
