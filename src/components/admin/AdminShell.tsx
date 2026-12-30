@@ -48,11 +48,13 @@ function SidebarLink({
   pathname,
   badge,
   collapsed = false,
+  merged = false,
 }: {
   item: NavItem;
   pathname: string;
   badge?: number;
   collapsed?: boolean;
+  merged?: boolean;
 }) {
   const active = isNavActive(pathname, item.href);
   const Icon = item.icon;
@@ -63,9 +65,10 @@ function SidebarLink({
       title={collapsed ? label : undefined}
       aria-label={collapsed ? label : undefined}
       className={cn(
-        "group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[0.84rem] font-medium transition-colors",
-        collapsed && "justify-center px-0",
-        active ? "bg-white font-semibold text-brand-deep shadow-sm" : "text-white/80 hover:bg-white/10 hover:text-white",
+        "group flex items-center gap-2.5 px-3 py-2 text-[0.84rem] font-medium transition-colors",
+        merged ? "rounded-l-full" : "rounded-xl",
+        collapsed && "justify-center rounded-full px-0",
+        active ? "bg-paper font-semibold text-brand-deep" : "text-white/80 hover:bg-white/10 hover:text-white",
       )}
     >
       <Icon className={cn("h-4 w-4 shrink-0", active ? "text-brand" : "text-white/70 group-hover:text-white")} />
@@ -249,16 +252,16 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <AdminContext.Provider value={ctxValue}>
-      <div className="min-h-dvh bg-paper">
+      <div className="min-h-dvh bg-brand">
         {/* Desktop sidebar */}
         <aside
           id="admin-sidebar"
           className={cn(
-            "fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-brand-deep/40 bg-brand transition-[width] duration-200 lg:flex",
+            "fixed inset-y-0 left-0 z-40 hidden flex-col bg-brand transition-[width] duration-200 lg:flex",
             sidebarCollapsed ? "w-20" : "w-60",
           )}
         >
-          <div className="relative flex h-16 items-center justify-center border-b border-white/15 px-3">
+          <div className="relative flex h-16 items-center justify-center px-3">
             <BrandLogo href="/admin" compact tone="light" />
             <button
               type="button"
@@ -274,7 +277,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <nav
             className={cn(
               "no-scrollbar flex-1 space-y-5 overflow-y-auto py-4",
-              sidebarCollapsed ? "px-2" : "px-3",
+              sidebarCollapsed ? "px-2" : "pl-3 pr-0 -mr-px",
             )}
           >
             <SidebarSection title="Utama" collapsed={sidebarCollapsed}>
@@ -285,6 +288,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   pathname={pathname}
                   badge={counts[item.href]}
                   collapsed={sidebarCollapsed}
+                  merged={!sidebarCollapsed}
                 />
               ))}
             </SidebarSection>
@@ -297,6 +301,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   pathname={pathname}
                   badge={counts[item.href]}
                   collapsed={sidebarCollapsed}
+                  merged={!sidebarCollapsed}
                 />
               ))}
             </SidebarSection>
@@ -310,7 +315,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   onClick={() => setAccountingOpen((v) => !v)}
                   aria-expanded={accountingOpen}
                   className={cn(
-                    "mb-1.5 flex w-full items-center justify-between rounded-lg px-3 py-2 text-left transition-colors hover:bg-white/10",
+                    "mb-1.5 flex w-full items-center justify-between rounded-l-full px-3 py-2 text-left transition-colors hover:bg-white/10",
                     isActiveGroup(ACCOUNTING_NAV) && "bg-white/10",
                   )}
                 >
@@ -327,6 +332,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                       pathname={pathname}
                       badge={counts[item.href]}
                       collapsed={sidebarCollapsed}
+                      merged={!sidebarCollapsed}
                     />
                   ))}
                 </div>
@@ -341,6 +347,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   pathname={pathname}
                   badge={counts[item.href]}
                   collapsed={sidebarCollapsed}
+                  merged={!sidebarCollapsed}
                 />
               ))}
             </SidebarSection>
@@ -436,7 +443,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
         {/* Main content */}
         <div className={cn("transition-[padding-left] duration-200", sidebarCollapsed ? "lg:pl-20" : "lg:pl-60")}>
-          <header className="sticky top-0 z-30 hidden h-16 items-center justify-end gap-2 border-b border-line bg-white/95 px-6 backdrop-blur lg:flex lg:px-8 2xl:px-10">
+          <div className="flex min-h-[calc(100dvh-4rem)] flex-col bg-paper lg:my-3 lg:mr-3 lg:min-h-[calc(100dvh-1.5rem)] lg:rounded-2xl">
+          <header className="sticky top-0 z-30 hidden h-16 shrink-0 items-center justify-end gap-2 border-b border-line bg-white px-6 lg:flex lg:rounded-t-2xl lg:px-8 2xl:px-10">
             <div ref={accountMenuRef} className="relative">
               <button
                 type="button"
@@ -500,7 +508,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               ) : null}
             </div>
           </header>
-          <main className="mx-auto w-full max-w-[1600px] px-4 pt-3 pb-28 sm:px-6 lg:px-8 lg:pt-4 lg:pb-12 2xl:px-10">
+          <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 pt-3 pb-28 sm:px-6 lg:px-8 lg:pt-4 lg:pb-12 2xl:px-10">
             {loading && !snapshot ? (
               <LoadingBlock label="Memuat data admin…" />
             ) : error && !snapshot ? (
@@ -531,6 +539,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               </>
             )}
           </main>
+          </div>
         </div>
 
         {/* Mobile bottom tab bar */}
