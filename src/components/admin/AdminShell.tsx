@@ -252,7 +252,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   return (
     <AdminContext.Provider value={ctxValue}>
-      <div className="min-h-dvh bg-brand">
+      <div className="min-h-dvh bg-paper">
         {/* Desktop sidebar */}
         <aside
           id="admin-sidebar"
@@ -261,7 +261,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             sidebarCollapsed ? "w-20" : "w-60",
           )}
         >
-          <div className="relative flex h-16 items-center justify-center px-3">
+          <div className="relative flex h-16 items-center justify-center border-b border-white/15 px-3">
             <BrandLogo href="/admin" compact tone="light" />
             <button
               type="button"
@@ -443,8 +443,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
         {/* Main content */}
         <div className={cn("transition-[padding-left] duration-200", sidebarCollapsed ? "lg:pl-20" : "lg:pl-60")}>
-          <div className="flex min-h-[calc(100dvh-4rem)] flex-col bg-paper lg:my-3 lg:mr-3 lg:min-h-[calc(100dvh-1.5rem)] lg:rounded-2xl">
-          <header className="sticky top-0 z-30 hidden h-16 shrink-0 items-center justify-end gap-2 border-b border-line bg-white px-6 lg:flex lg:rounded-t-2xl lg:px-8 2xl:px-10">
+          <header className="sticky top-0 z-30 hidden h-16 items-center justify-end gap-2 border-b border-line bg-white/95 px-6 backdrop-blur lg:flex lg:px-8 2xl:px-10">
             <div ref={accountMenuRef} className="relative">
               <button
                 type="button"
@@ -508,7 +507,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
               ) : null}
             </div>
           </header>
-          <main className="mx-auto w-full max-w-[1600px] flex-1 px-4 pt-3 pb-28 sm:px-6 lg:px-8 lg:pt-4 lg:pb-12 2xl:px-10">
+          <main className="mx-auto w-full max-w-[1600px] px-4 pt-3 pb-28 sm:px-6 lg:px-8 lg:pt-4 lg:pb-12 2xl:px-10">
             {loading && !snapshot ? (
               <LoadingBlock label="Memuat data admin…" />
             ) : error && !snapshot ? (
@@ -539,7 +538,6 @@ export function AdminShell({ children }: { children: ReactNode }) {
               </>
             )}
           </main>
-          </div>
         </div>
 
         {/* Mobile bottom tab bar */}
