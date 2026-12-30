@@ -23,7 +23,7 @@ src/
     offline/                 fallback service worker
     admin/login/             halaman login admin (Supabase Auth / demo)
     admin/(panel)/           panel admin: dashboard, booking, kalender, pembayaran,
-                             layanan, galeri, beban, akuntansi/*, pengaturan, lainnya
+                             layanan, galeri, beban, akuntansi/*, profil, pengaturan, lainnya
   components/                UI bersama, admin shell, modal pembayaran, tab akuntansi
   lib/
     types.ts                 tipe domain
@@ -53,7 +53,7 @@ docs/                        SETUP, ASSETS, ARCHITECTURE
 `src/lib/data/index.ts` mengekspor satu objek `backend` bertipe `Backend` (`src/lib/backend.ts`). Semua halaman memanggil `backend.*`; tidak ada halaman yang mengimpor Supabase langsung.
 
 - `demoBackend`: state di `localStorage` (`aliyya.demo.state.v2`), sesi admin palsu di `aliyya.demo.session.v1` (email valid + password minimal 6 karakter). Data seed tanggal relatif terhadap hari ini dan mencakup semua modul admin (booking, pembayaran, konten, ulasan, blokir jadwal, beban, akuntansi, dan periode ditutup). Sidebar menampilkan badge total data per menu. Dipakai untuk pratinjau dan pengujian UI tanpa akun Supabase.
-- `supabaseBackend`: membaca/menulis tabel langsung untuk operasi admin (dijaga RLS), dan memanggil Edge Function untuk operasi publik tanpa login.
+- `supabaseBackend`: membaca/menulis tabel langsung untuk operasi admin (dijaga RLS), dan memanggil Edge Function untuk operasi publik tanpa login. Profil admin (nama, foto) disimpan di `user_metadata` Supabase Auth; perubahan email disinkronkan ke `admin_users` lewat trigger di `0004_admin_profile.sql`.
 
 Perbedaan yang disengaja antar-adapter dijaga seminimal mungkin; logika bisnis murni (slot, harga, jurnal) tinggal di `src/lib/booking.ts` dan `src/lib/accounting.ts` dan diuji Vitest.
 

@@ -31,7 +31,7 @@ export interface NavItem {
 }
 
 export const PRIMARY_NAV: NavItem[] = [
-  { href: "/admin", label: "Dasbor", icon: LayoutDashboard },
+  { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/booking", label: "Booking", icon: ClipboardList },
   { href: "/admin/kalender", label: "Kalender", icon: CalendarDays },
   { href: "/admin/pembayaran", label: "Pembayaran", icon: WalletCards },
@@ -63,7 +63,7 @@ export const FINANCE_EXTRA_NAV: NavItem[] = [
 export const SETTINGS_NAV: NavItem = { href: "/admin/pengaturan", label: "Pengaturan", icon: Settings };
 
 export const MOBILE_TABS: NavItem[] = [
-  { href: "/admin", label: "Beranda", icon: LayoutDashboard },
+  { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/booking", label: "Booking", icon: ClipboardList },
   { href: "/admin/kalender", label: "Kalender", icon: CalendarDays },
   { href: "/admin/akuntansi", label: "Akuntansi", icon: Landmark },

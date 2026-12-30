@@ -9,6 +9,7 @@ import {
   getRangeAvailability,
   validateServicePricing,
 } from "@/lib/booking";
+import { validateProfileInput } from "@/lib/profile";
 import { addMinutes, localDateTimeToIso, toDateKey, todayDateKey } from "@/lib/time";
 import { slugify, uid } from "@/lib/utils";
 import type {
@@ -482,13 +483,26 @@ export const demoBackend: Backend = {
     const cleanEmail = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) throw new Error("Format email tidak valid.");
     if (password.length < 6) throw new Error("Password minimal 6 karakter.");
-    const session: AdminSession = { email: cleanEmail, isDemo: true };
+    const session: AdminSession = { email: cleanEmail, isDemo: true, name: cleanEmail.split("@")[0] };
     if (hasStorage()) window.localStorage.setItem(SESSION_KEY, JSON.stringify(session));
     return session;
   },
 
   async logout() {
     if (hasStorage()) window.localStorage.removeItem(SESSION_KEY);
+  },
+
+  async updateProfile(input): Promise<AdminSession> {
+    const session = requireSession();
+    const valid = validateProfileInput(input);
+    const next: AdminSession = {
+      ...session,
+      email: valid.email,
+      name: valid.name,
+      avatarUrl: input.avatarUrl ?? null,
+    };
+    if (hasStorage()) window.localStorage.setItem(SESSION_KEY, JSON.stringify(next));
+    return next;
   },
 
   async adminSnapshot(): Promise<AdminSnapshot> {

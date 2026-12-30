@@ -1,6 +1,7 @@
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
 import type { AvailabilityRequest, Backend, SyncResult } from "@/lib/backend";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, publicSettings } from "@/lib/backend";
+import { validateProfileInput } from "@/lib/profile";
 import { addDays } from "@/lib/time";
 import { imageExtension, imageMime } from "@/lib/image";
 import { slugify, uid } from "@/lib/utils";
@@ -60,6 +61,14 @@ const str = (v: unknown, fallback = ""): string => (typeof v === "string" ? v : 
 const num = (v: unknown, fallback = 0): number => (typeof v === "number" ? v : Number(v ?? fallback) || fallback);
 const bool = (v: unknown): boolean => v === true;
 const strArray = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+
+function sessionFromUser(user: User | null | undefined): AdminSession | null {
+  if (!user) return null;
+  const meta = user.user_metadata ?? {};
+  const name = str(meta.full_name) || str(meta.name) || undefined;
+  const avatarUrl = str(meta.avatar_url) || null;
+  return { email: user.email ?? "", isDemo: false, name, avatarUrl };
+}
 
 function unwrap<T>(result: { data: T | null; error: { message: string } | null }, fallbackMessage = "Permintaan ke server gagal."): T {
   if (result.error) throw new Error(result.error.message || fallbackMessage);
@@ -415,9 +424,7 @@ export const supabaseBackend: Backend = {
 
   async getSession(): Promise<AdminSession | null> {
     const { data } = await db().auth.getSession();
-    const user = data.session?.user;
-    if (!user) return null;
-    return { email: user.email ?? "", isDemo: false };
+    return sessionFromUser(data.session?.user);
   },
 
   async login(email, password): Promise<AdminSession> {
@@ -431,11 +438,33 @@ export const supabaseBackend: Backend = {
       await db().auth.signOut();
       throw new Error("Akun ini bukan admin. Tambahkan email Anda ke tabel admin_users di Supabase.");
     }
-    return { email: data.user?.email ?? email, isDemo: false };
+    return sessionFromUser(data.user) ?? { email: data.user?.email ?? email, isDemo: false };
   },
 
   async logout() {
     await db().auth.signOut();
+  },
+
+  async updateProfile(input): Promise<AdminSession> {
+    await requireAdmin();
+    const valid = validateProfileInput(input);
+    const current = (await db().auth.getUser()).data.user;
+    const emailChanged = valid.email !== (current?.email ?? "").toLowerCase();
+    // shortcut: replaced avatar files stay in the gallery bucket; add cleanup when storage grows.
+    const { data, error } = await db().auth.updateUser({
+      data: { full_name: valid.name, avatar_url: input.avatarUrl ?? null },
+      ...(emailChanged ? { email: valid.email } : {}),
+      ...(valid.password ? { password: valid.password } : {}),
+    });
+    if (error) throw new Error(error.message);
+    return (
+      sessionFromUser(data.user) ?? {
+        email: emailChanged ? current?.email ?? valid.email : valid.email,
+        isDemo: false,
+        name: valid.name,
+        avatarUrl: input.avatarUrl ?? null,
+      }
+    );
   },
 
   async adminSnapshot(): Promise<AdminSnapshot> {

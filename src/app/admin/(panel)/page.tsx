@@ -75,7 +75,7 @@ export default function AdminDashboardPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title={`${greeting}, ${session.email.split("@")[0]}`}
+        title={`${greeting}, ${session.name?.trim() || session.email.split("@")[0]}`}
         description={`Ringkasan ${brand} untuk ${formatDateID(today, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · WITA`}
         actions={
           <>

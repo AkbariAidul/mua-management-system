@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, ExternalLink, LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
+import { ChevronDown, ExternalLink, LogOut, Menu, PanelLeftClose, PanelLeftOpen, UserRound, X } from "lucide-react";
 import { backend } from "@/lib/data";
 import { useRealtimeRefresh } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
@@ -28,6 +28,7 @@ interface AdminContextValue {
   loading: boolean;
   error: string | null;
   reload: () => Promise<void>;
+  updateSession: (session: AdminSession) => void;
 }
 
 const AdminContext = createContext<AdminContextValue | null>(null);
@@ -110,6 +111,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [accountingOpen, setAccountingOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const accountMenuRef = useRef<HTMLDivElement>(null);
   const reloadingRef = useRef(false);
 
   const fetchSnapshot = useCallback(async () => {
@@ -178,12 +181,31 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setMobileMenuOpen(false);
+    setAccountMenuOpen(false);
     if (pathname.startsWith("/admin/akuntansi")) setAccountingOpen(true);
   }, [pathname]);
 
   useEffect(() => {
     setSidebarCollapsed(window.localStorage.getItem("riasflow.admin.sidebar.collapsed") === "1");
   }, []);
+
+  useEffect(() => {
+    if (!accountMenuOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (!accountMenuRef.current?.contains(event.target as Node)) setAccountMenuOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setAccountMenuOpen(false);
+    };
+    document.addEventListener("mousedown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [accountMenuOpen]);
+
+  const updateSession = useCallback((next: AdminSession) => setSession(next), []);
 
   const toggleSidebar = () => {
     const next = !sidebarCollapsed;
@@ -212,7 +234,16 @@ export function AdminShell({ children }: { children: ReactNode }) {
     return <LoadingBlock label="Mengarahkan ke halaman masuk…" />;
   }
 
-  const ctxValue: AdminContextValue = { session, snapshot, loading, error, reload };
+  const ctxValue: AdminContextValue = { session, snapshot, loading, error, reload, updateSession };
+  const displayName = session.name?.trim() || session.email.split("@")[0] || "Admin";
+  const initial = (displayName[0] ?? "A").toUpperCase();
+  const avatar = session.avatarUrl ? (
+    <img src={session.avatarUrl} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
+  ) : (
+    <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-brand-deep">
+      {initial}
+    </span>
+  );
 
   const isActiveGroup = (items: NavItem[]) => items.some((i) => isNavActive(pathname, i.href));
 
@@ -378,6 +409,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 </SidebarSection>
               </nav>
               <div className="space-y-2 border-t border-line p-4">
+                <Link
+                  href="/admin/profil"
+                  onClick={() => setMobileMenuOpen(false)}
+                  className="flex items-center justify-center gap-1.5 rounded-md border border-line-strong px-3 py-2.5 text-xs font-medium text-ink transition-colors hover:border-ink"
+                >
+                  <UserRound className="h-3.5 w-3.5" />
+                  Profil
+                </Link>
                 <Link href="/" target="_blank" className="flex items-center justify-center gap-1.5 rounded-md border border-line-strong px-3 py-2.5 text-xs font-medium text-ink transition-colors hover:border-ink">
                   <ExternalLink className="h-3.5 w-3.5" />
                   Lihat situs publik
@@ -398,36 +437,70 @@ export function AdminShell({ children }: { children: ReactNode }) {
         {/* Main content */}
         <div className={cn("transition-[padding-left] duration-200", sidebarCollapsed ? "lg:pl-20" : "lg:pl-60")}>
           <header className="sticky top-0 z-30 hidden h-16 items-center justify-end gap-2 border-b border-line bg-white/95 px-6 backdrop-blur lg:flex lg:px-8 2xl:px-10">
-            <Link
-              href="/"
-              target="_blank"
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-muted transition-colors hover:bg-paper hover:text-ink"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              Lihat situs publik
-            </Link>
-            <div className="flex items-center gap-2.5 rounded-xl border border-line bg-paper py-1.5 pr-1.5 pl-2">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-brand-deep">
-                {(session.email[0] ?? "A").toUpperCase()}
-              </span>
-              <div className="min-w-0 max-w-[14rem]">
-                <p className="truncate text-xs font-medium text-ink">{session.email}</p>
-                <p className="mt-0.5 text-[0.68rem] text-muted">
-                  {session.isDemo ? "Mode demo lokal" : "Owner atau admin"}
-                </p>
-              </div>
+            <div ref={accountMenuRef} className="relative">
               <button
                 type="button"
-                onClick={logout}
-                aria-label="Keluar"
-                title="Keluar"
-                className="grid h-8 w-8 place-items-center rounded-md text-muted transition-colors hover:bg-white hover:text-danger"
+                onClick={() => setAccountMenuOpen((v) => !v)}
+                aria-haspopup="menu"
+                aria-expanded={accountMenuOpen}
+                className="flex items-center gap-2.5 rounded-xl border border-line bg-paper py-1.5 pr-2 pl-2 transition-colors hover:border-line-strong"
               >
-                <LogOut className="h-4 w-4" />
+                {avatar}
+                <div className="min-w-0 max-w-[12rem] text-left">
+                  <p className="truncate text-xs font-medium text-ink">{displayName}</p>
+                  <p className="mt-0.5 truncate text-[0.68rem] text-muted">{session.email}</p>
+                </div>
+                <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted transition-transform", accountMenuOpen && "rotate-180")} />
               </button>
+              {accountMenuOpen ? (
+                <div
+                  role="menu"
+                  className="absolute top-full right-0 z-50 mt-2 w-64 rounded-2xl border border-line bg-white p-1.5 shadow-lift"
+                >
+                  <div className="border-b border-line px-3 py-2">
+                    <p className="truncate text-sm font-medium text-ink">{displayName}</p>
+                    <p className="mt-0.5 truncate text-xs text-muted">{session.email}</p>
+                    <p className="mt-1 text-[0.68rem] text-muted">
+                      {session.isDemo ? "Mode demo lokal" : "Owner atau admin"}
+                    </p>
+                  </div>
+                  <Link
+                    href="/admin/profil"
+                    role="menuitem"
+                    onClick={() => setAccountMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-ink transition-colors hover:bg-paper"
+                  >
+                    <UserRound className="h-4 w-4 text-muted" />
+                    Profil
+                  </Link>
+                  <Link
+                    href="/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    role="menuitem"
+                    onClick={() => setAccountMenuOpen(false)}
+                    className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm text-ink transition-colors hover:bg-paper"
+                  >
+                    <ExternalLink className="h-4 w-4 text-muted" />
+                    Lihat situs publik
+                  </Link>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setAccountMenuOpen(false);
+                      void logout();
+                    }}
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-danger transition-colors hover:bg-danger-soft"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Keluar
+                  </button>
+                </div>
+              ) : null}
             </div>
           </header>
-          <main className="mx-auto w-full max-w-[1600px] px-4 pt-5 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-12 2xl:px-10">
+          <main className="mx-auto w-full max-w-[1600px] px-4 pt-3 pb-28 sm:px-6 lg:px-8 lg:pt-4 lg:pb-12 2xl:px-10">
             {loading && !snapshot ? (
               <LoadingBlock label="Memuat data admin…" />
             ) : error && !snapshot ? (

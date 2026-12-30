@@ -30,6 +30,7 @@ import type {
   SiteSettings,
   SubmitReviewInput,
   TimeBlock,
+  UpdateProfileInput,
   WeeklyHour,
 } from "./types";
 
@@ -64,6 +65,7 @@ export interface Backend {
   getSession(): Promise<AdminSession | null>;
   login(email: string, password: string): Promise<AdminSession>;
   logout(): Promise<void>;
+  updateProfile(input: UpdateProfileInput): Promise<AdminSession>;
 
   // Admin snapshot
   adminSnapshot(): Promise<AdminSnapshot>;
@@ -109,7 +111,7 @@ export interface Backend {
   closePeriod(period: string): Promise<void>;
 
   // Assets (browser-compressed WebP Blob)
-  uploadAsset(kind: "gallery" | "qris" | "hero" | "about", blob: Blob): Promise<string>;
+  uploadAsset(kind: "gallery" | "qris" | "hero" | "about" | "avatar", blob: Blob): Promise<string>;
 }
 
 export function publicSettings(settings: AdminSettings): SiteSettings {

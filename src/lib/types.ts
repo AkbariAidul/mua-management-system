@@ -370,6 +370,15 @@ export interface GalleryCategoryInput {
 export interface AdminSession {
   email: string;
   isDemo: boolean;
+  name?: string;
+  avatarUrl?: string | null;
+}
+
+export interface UpdateProfileInput {
+  name: string;
+  email: string;
+  password?: string;
+  avatarUrl?: string | null;
 }
 
 export interface PublicData {
