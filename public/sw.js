@@ -1,5 +1,5 @@
-/* Aliyya Beauty service worker: app-shell precache + safe runtime caching. */
-const VERSION = "aliyya-v5";
+/* RiasFlow service worker: app-shell precache + safe runtime caching. */
+const VERSION = "riasflow-v6";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 const IMAGE_CACHE = `${VERSION}-images`;
@@ -16,6 +16,7 @@ const SHELL_URLS = [
   "/favicon.png",
   "/icons/icon-192.png",
   "/icons/icon-512.png",
+  "/images/logo.webp",
   "/images/og-cover.webp",
 ];
 

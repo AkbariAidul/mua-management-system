@@ -1,7 +1,7 @@
 {
-  "name": "Aliyya Beauty — Booking & Company Profile",
-  "short_name": "Aliyya Beauty",
-  "description": "Company profile, galeri, dan booking online makeup artist Aliyya Beauty di Banjarmasin.",
+  "name": "RiasFlow — Booking & Company Profile",
+  "short_name": "RiasFlow",
+  "description": "Company profile, galeri, dan booking online makeup artist RiasFlow di Banjarmasin.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

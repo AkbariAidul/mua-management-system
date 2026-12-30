@@ -1,6 +1,6 @@
 # Aset dan Lisensi
 
-Semua foto stok di situs ini adalah **ilustrasi sementara** untuk foto portofolio asli Aliyya Beauty. Ganti dengan dokumentasi asli milik owner sebelum situs dipakai untuk promosi jangka panjang. Situs sudah memberi label "ilustrasi stok" pada halaman beranda, galeri, dan footer.
+Semua foto stok di situs ini adalah **ilustrasi sementara** untuk foto portofolio asli RiasFlow. Ganti dengan dokumentasi asli milik owner sebelum situs dipakai untuk promosi jangka panjang. Situs sudah memberi label "ilustrasi stok" pada halaman beranda, galeri, dan footer.
 
 ## Foto stok (Pexels)
 
@@ -52,8 +52,10 @@ Setiap foto di atas dikonversi ke WebP dalam tiga lebar (`480`, `960`, `1440` px
 | --- | --- |
 | `public/images/demo/qris-sample.webp` | Gambar QRIS contoh untuk mode demo, diberi label "CONTOH". Bukan QRIS asli dan tidak bisa dibayar. |
 | `public/images/demo/proof-sample.webp` | Gambar bukti transfer contoh untuk mode demo, berlabel "CONTOH". |
-| `public/images/og-cover.webp` | Gambar pratinjau berbagi (Open Graph), disusun dari foto hero dan identitas merek. |
-| `public/icons/*.png`, `public/favicon.png`, `public/icon.svg` | Ikon PWA dan favicon, dibuat oleh `scripts/generate-icons.mjs` (monogram merek, karya sendiri). |
+| `public/images/logo.png` | Sumber logo RiasFlow dari owner (1536×1024, latar transparan). |
+| `public/images/logo.webp` | Versi WebP logo RiasFlow untuk header, footer, dan halaman masuk. |
+| `public/images/og-cover.webp` | Gambar pratinjau berbagi (Open Graph), disusun dari foto hero dan logo RiasFlow. |
+| `public/icons/*.png`, `public/favicon.png`, `public/icon.svg` | Ikon PWA dan favicon, dibuat oleh `scripts/generate-icons.mjs` dari logo RiasFlow. |
 
 ## Font
 

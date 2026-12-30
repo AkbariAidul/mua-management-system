@@ -288,7 +288,7 @@ function StatusContent({
   const isInactive = ["cancelled", "expired", "rejected"].includes(booking.status);
 
   const deadlineLabel = booking.holdExpiresAt ? toTimeKey(booking.holdExpiresAt) : "";
-  const brandName = settings.brandName || "Aliyya Beauty";
+  const brandName = settings.brandName || "RiasFlow";
 
   const notifMessage = `Halo ${brandName}! Saya sudah transfer untuk booking ${booking.code} (${booking.serviceName}) sebesar ${formatIDR(pendingPayment?.amount ?? booking.amountDue)}. Bukti bayar sudah saya unggah di link status. Mohon dibantu verifikasi ya. Terima kasih!`;
 
@@ -756,7 +756,7 @@ function PaymentInstructions({
             <div className="flex flex-col gap-4 rounded-xl border border-line/80 bg-white p-4 sm:flex-row sm:items-center">
               <div className="mx-auto w-40 shrink-0 overflow-hidden rounded-2xl border border-line bg-white shadow-card p-2 sm:mx-0">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={settings.qrisImageUrl} alt={`Kode QRIS pembayaran ${settings.brandName || "Aliyya Beauty"}`} className="w-full rounded-lg" />
+                <img src={settings.qrisImageUrl} alt={`Kode QRIS pembayaran ${settings.brandName || "RiasFlow"}`} className="w-full rounded-lg" />
               </div>
               <div className="text-center sm:text-left">
                 <p className="flex items-center justify-center gap-1.5 text-sm font-medium text-ink sm:justify-start">
@@ -806,7 +806,7 @@ function PaymentInstructions({
             <>
               {" "}
               <a
-                href={waLink(waNumber, `Halo ${settings.brandName || "Aliyya Beauty"}! Saya sudah transfer untuk booking ${code} sebesar ${formatIDR(amount)}. Bukti bayar saya unggah di halaman status.`)}
+                href={waLink(waNumber, `Halo ${settings.brandName || "RiasFlow"}! Saya sudah transfer untuk booking ${code} sebesar ${formatIDR(amount)}. Bukti bayar saya unggah di halaman status.`)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-medium underline"

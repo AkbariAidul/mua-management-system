@@ -30,7 +30,7 @@ function LayananContent() {
   const settings = data?.settings;
   const categories = useMemo(() => ["Semua", ...Array.from(new Set(services.map((s) => s.category)))], [services]);
   const filtered = category === "Semua" ? services : services.filter((s) => s.category === category);
-  const brandName = settings?.brandName || "Aliyya Beauty";
+  const brandName = settings?.brandName || "RiasFlow";
   const waHref = waLink(
     settings?.whatsapp ?? "",
     `Halo ${brandName}! Saya mau konsultasi layanan makeup. Boleh info lebih lanjut?`,

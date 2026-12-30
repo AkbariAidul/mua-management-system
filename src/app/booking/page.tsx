@@ -256,7 +256,7 @@ function BookingFlow() {
   }
 
   const waNumber = settings?.whatsapp ?? "";
-  const brandName = settings?.brandName || "Aliyya Beauty";
+  const brandName = settings?.brandName || "RiasFlow";
   const waMessage = selectedService
     ? `Halo ${brandName}! Saya mau tanya soal booking ${selectedService.name}${selectedSlot && dateKey ? ` pada ${formatDateID(dateKey)} pukul ${toTimeKey(selectedSlot.startAt)} WITA` : ""}.`
     : `Halo ${brandName}! Saya mau tanya soal booking makeup.`;

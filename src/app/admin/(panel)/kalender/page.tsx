@@ -594,7 +594,7 @@ function BookingLine({ booking }: { booking: Booking }) {
         <a
           href={waLink(
             booking.customerPhone,
-            `Halo ${booking.customerName}, saya dari admin Aliyya Beauty terkait booking ${booking.serviceName} (${booking.code}) pada ${formatDateID(toDateKey(booking.startAt))} pukul ${toTimeKey(booking.startAt)} WITA.`,
+            `Halo ${booking.customerName}, saya dari admin RiasFlow terkait booking ${booking.serviceName} (${booking.code}) pada ${formatDateID(toDateKey(booking.startAt))} pukul ${toTimeKey(booking.startAt)} WITA.`,
           )}
           target="_blank"
           rel="noopener noreferrer"

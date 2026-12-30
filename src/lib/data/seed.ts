@@ -271,18 +271,18 @@ function buildGallery(): { categories: GalleryCategory[]; items: GalleryItem[] }
 
 export function createDemoSettings(): AdminSettings {
   return {
-    brandName: "Aliyya Beauty",
+    brandName: "RiasFlow",
     tagline: "Riasan yang bikin kamu percaya diri di setiap momen.",
     whatsapp: "6281234567890",
-    email: "hello@aliyyabeauty.id",
+    email: "hello@riasflow.id",
     address: "Banjarmasin, Kalimantan Selatan",
     city: "Banjarmasin",
-    instagram: "@aliyyabeauty",
+    instagram: "@riasflow",
     tiktok: "",
     heroImage: STOCK.hero,
     aboutImage: STOCK.about,
     aboutText:
-      "Aliyya Beauty percaya bahwa riasan yang tepat bukan sekadar tampil cantik, tetapi membuat kamu merasa nyaman dan percaya diri. Setiap look dibicarakan dulu lewat WhatsApp, lalu dijadwalkan dengan rapi lewat sistem booking online.",
+      "RiasFlow percaya bahwa riasan yang tepat bukan sekadar tampil cantik, tetapi membuat kamu merasa nyaman dan percaya diri. Setiap look dibicarakan dulu lewat WhatsApp, lalu dijadwalkan dengan rapi lewat sistem booking online.",
     qrisImageUrl: "/images/demo/qris-sample.webp",
     dpEnabled: true,
     dpPercent: 30,
@@ -292,14 +292,14 @@ export function createDemoSettings(): AdminSettings {
         id: DEMO_BANK_ACCOUNT_ID,
         bankName: "BCA",
         accountNumber: "1234567890",
-        accountHolder: "Aliyya Beauty",
+        accountHolder: "RiasFlow",
         accountingAccountId: DEMO_ACCOUNT_IDS.bank,
         isActive: true,
         sortOrder: 1,
       },
     ],
     reminderMinutes: [1440, 120],
-    googleCalendarId: "calendar-demo@aliyyabeauty.local",
+    googleCalendarId: "calendar-demo@riasflow.local",
   };
 }
 

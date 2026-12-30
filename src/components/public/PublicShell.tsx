@@ -35,7 +35,7 @@ const NAV = [
   { href: "/booking", label: "Booking" },
 ];
 
-const DEFAULT_BRAND = "Aliyya Beauty";
+const DEFAULT_BRAND = "RiasFlow";
 
 function normalize(path: string): string {
   return path.length > 1 ? path.replace(/\/+$/, "") : path;

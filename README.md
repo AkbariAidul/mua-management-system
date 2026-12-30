@@ -1,6 +1,6 @@
-# Aliyya Beauty
+# RiasFlow
 
-Platform company profile dan booking jasa Make Up Artist untuk **Aliyya Beauty**. Situs statis PWA berbahasa Indonesia dengan backend Supabase, pembayaran manual QRIS/transfer bank, sinkronisasi Google Calendar, panel admin, dan pembukuan double-entry.
+Platform company profile dan booking jasa Make Up Artist untuk **RiasFlow**. Situs statis PWA berbahasa Indonesia dengan backend Supabase, pembayaran manual QRIS/transfer bank, sinkronisasi Google Calendar, panel admin, dan pembukuan double-entry.
 
 ## Fitur
 
@@ -34,7 +34,7 @@ Copy-Item .env.example .env.local
 pnpm dev
 ```
 
-Tanpa `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`, aplikasi berjalan dalam **mode demo**: data disimpan di `localStorage` browser dan login admin memakai akun contoh (`admin@aliyya.local` / `demo1234`, sudah terisi otomatis di formulir). Mode ini hanya untuk pratinjau UI dan latihan alur, bukan untuk pelanggan asli.
+Tanpa `NEXT_PUBLIC_SUPABASE_URL` dan `NEXT_PUBLIC_SUPABASE_ANON_KEY`, aplikasi berjalan dalam **mode demo**: data disimpan di `localStorage` browser dan login admin memakai akun contoh (`admin@riasflow.local` / `demo1234`, sudah terisi otomatis di formulir). Mode ini hanya untuk pratinjau UI dan latihan alur, bukan untuk pelanggan asli.
 
 ## Produksi
 
@@ -61,4 +61,4 @@ Ikuti [docs/SETUP.md](docs/SETUP.md): buat project Supabase (Singapore), jalanka
 
 ## Lisensi
 
-Kode milik proyek Aliyya Beauty. Foto stok memakai lisensi bebas komersial Pexels; lihat [docs/ASSETS.md](docs/ASSETS.md).
+Kode milik proyek RiasFlow. Foto stok memakai lisensi bebas komersial Pexels; lihat [docs/ASSETS.md](docs/ASSETS.md).

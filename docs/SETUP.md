@@ -37,12 +37,12 @@ Kuota free tier bisa berubah. Cek halaman harga resmi masing-masing layanan sebe
 
 ## 2. Jalankan skema database
 
-File `supabase/migrations/0001_init.sql` membuat semua tabel, RLS, fungsi RPC, bucket Storage (`gallery` publik, `proofs` privat), dan data contoh (20 akun, 1 rekening, 7 layanan, 6 kategori, 24 foto galeri).
+File `supabase/migrations/0001_init.sql` membuat semua tabel, RLS, fungsi RPC, bucket Storage (`gallery` publik, `proofs` privat), dan data contoh (20 akun, 1 rekening, 7 layanan, 6 kategori, 24 foto galeri). Jalankan juga `0002_reviews_realtime_brand.sql` dan `0003_brand_riasflow.sql` untuk ulasan, realtime, dan nama brand terbaru.
 
 **Cara termudah (SQL Editor):**
 
 1. Supabase Dashboard → **SQL Editor** → **New query**.
-2. Salin seluruh isi `supabase/migrations/0001_init.sql`, tempel, lalu **Run**.
+2. Salin seluruh isi file migrasi di `supabase/migrations/` secara berurutan (`0001`, `0002`, `0003`), tempel, lalu **Run**.
 3. Pastikan tidak ada error.
 
 **Cara alternatif (Supabase CLI):**
@@ -119,10 +119,10 @@ Tujuan: booking berstatus **Terkonfirmasi** atau **Selesai** ditulis ke Google C
 
 ### 5a. Buat service account
 
-1. Buka [Google Cloud Console](https://console.cloud.google.com), buat project baru (mis. `Aliyya Beauty`).
+1. Buka [Google Cloud Console](https://console.cloud.google.com), buat project baru (mis. `RiasFlow Calendar`).
 2. **APIs & Services → Library**, cari **Google Calendar API**, klik **Enable**.
 3. **APIs & Services → Credentials → Create credentials → Service account**.
-   - Nama bebas, mis. `aliyya-calendar`. Lanjutkan sampai selesai.
+   - Nama bebas, mis. `riasflow-calendar`. Lanjutkan sampai selesai.
 4. Buka service account tersebut → **Keys → Add key → Create new key → JSON**. File JSON terunduh.
 5. Dari file JSON, ambil dua nilai:
    - `client_email` → untuk secret `GOOGLE_SERVICE_ACCOUNT_EMAIL`
@@ -159,7 +159,7 @@ Penting:
 
 Melindungi formulir booking dari bot.
 
-Widget `Aliyya Beauty Booking` (mode *Managed*) sudah dibuat di akun Cloudflare untuk hostname `aliyya-makeup.pages.dev`, `localhost`, dan `127.0.0.1`. Site key sudah dipasang di environment variable Cloudflare Pages (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`). Secret key tetap harus dipasang di Supabase Edge Functions (`TURNSTILE_SECRET_KEY`) sebelum produksi; ambil dari Cloudflare Dashboard → Turnstile → widget tersebut.
+Widget `RiasFlow Booking` (mode *Managed*) sudah dibuat di akun Cloudflare untuk hostname `aliyya-makeup.pages.dev`, `localhost`, dan `127.0.0.1`. Site key sudah dipasang di environment variable Cloudflare Pages (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`). Secret key tetap harus dipasang di Supabase Edge Functions (`TURNSTILE_SECRET_KEY`) sebelum produksi; ambil dari Cloudflare Dashboard → Turnstile → widget tersebut.
 
 Jika membuat widget baru dari nol:
 

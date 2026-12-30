@@ -188,7 +188,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         {/* Desktop sidebar */}
         <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 flex-col border-r border-line bg-white lg:flex">
           <div className="flex h-16 items-center border-b border-line px-5">
-            <BrandLogo href="/admin" name="Aliyya Beauty" subtitle="Panel admin" />
+            <BrandLogo href="/admin" name="RiasFlow" subtitle="Panel admin" />
           </div>
           <nav className="no-scrollbar flex-1 space-y-5 overflow-y-auto px-3 py-4">
             <SidebarSection title="Utama">
@@ -266,7 +266,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
         {/* Mobile top bar */}
         <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-white px-4 lg:hidden">
-          <BrandLogo href="/admin" name="Aliyya Beauty" compact showSubtitle={false} />
+          <BrandLogo href="/admin" name="RiasFlow" compact showSubtitle={false} />
           <div className="flex items-center gap-2">
             {backend.isDemo ? (
               <Badge tone="neutral" className="text-xs">

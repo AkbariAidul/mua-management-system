@@ -67,7 +67,7 @@ export default function AdminDashboardPage() {
 
   if (!snapshot || !derived) return null;
 
-  const brand = snapshot.settings.brandName || "Aliyya Beauty";
+  const brand = snapshot.settings.brandName || "RiasFlow";
   const { today, todayBookings, upcoming, pendingProofs, awaitingWithoutProof, income, bs, cash, deposit, receivable } = derived;
   const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Makassar", hour: "2-digit", hour12: false }).format(clock));
   const greeting = hour < 11 ? "Selamat pagi" : hour < 15 ? "Selamat siang" : hour < 18 ? "Selamat sore" : "Selamat malam";

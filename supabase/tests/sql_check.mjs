@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 const db = new PGlite();
 const migration = readFileSync(new URL("../migrations/0001_init.sql", import.meta.url), "utf8");
 const migration2 = readFileSync(new URL("../migrations/0002_reviews_realtime_brand.sql", import.meta.url), "utf8");
+const migration3 = readFileSync(new URL("../migrations/0003_brand_riasflow.sql", import.meta.url), "utf8");
 
 const ID = {
   svcWisuda: "10000000-0000-4000-8000-000000000001",
@@ -102,7 +103,8 @@ grant select, insert, update, delete on all tables in schema public to anon, aut
 grant usage, select on all sequences in schema public to anon, authenticated, service_role;
 `);
 await db.exec(migration2);
-ok("migrations 0001 + 0002 applied on PGlite (Postgres WASM)");
+await db.exec(migration3);
+ok("migrations 0001 + 0002 + 0003 applied on PGlite (Postgres WASM)");
 
 /* --------------------------------- seed ---------------------------------- */
 {
@@ -829,14 +831,23 @@ await db.query(`select public.admin_verify_payment(p_payment_id => $1, p_account
   await db.query(`update settings set brand_name = 'Aliyya MakeUp', email = 'hello@aliyyamakeup.id', instagram = 'aliyyamakeup', about_text = 'Tentang Aliyya MakeUp' where id = 1`);
   await db.query(`update bank_accounts set account_holder = 'Aliyya MakeUp'`);
   await db.exec(migration2);
+  const mid = await one(`select brand_name, email, instagram, about_text from settings where id = 1`);
+  assert.equal(mid.brand_name, "Aliyya Beauty");
+  assert.equal(mid.email, "hello@aliyyabeauty.id");
+  assert.equal(mid.instagram, "aliyyabeauty");
+  assert.equal(mid.about_text, "Tentang Aliyya Beauty");
+  await db.exec(migration3);
   const upgraded = await one(`select brand_name, email, instagram, about_text from settings where id = 1`);
-  assert.equal(upgraded.brand_name, "Aliyya Beauty");
+  assert.equal(upgraded.brand_name, "RiasFlow");
   assert.equal(upgraded.email, "hello@aliyyabeauty.id");
   assert.equal(upgraded.instagram, "aliyyabeauty");
-  assert.equal(upgraded.about_text, "Tentang Aliyya Beauty");
-  assert.equal((await one(`select count(*)::int as c from bank_accounts where account_holder <> 'Aliyya Beauty'`)).c, 0);
+  assert.equal(upgraded.about_text, "Tentang RiasFlow");
+  assert.equal((await one(`select count(*)::int as c from bank_accounts where account_holder <> 'RiasFlow'`)).c, 0);
+  await db.exec(migration2);
+  await db.exec(migration3);
+  assert.equal((await one(`select brand_name from settings where id = 1`)).brand_name, "RiasFlow");
   assert.equal((await one(`select count(*)::int as c from reviews`)).c, 1, "re-running migration must keep reviews");
-  ok("migration 0002 is idempotent and upgrades legacy brand rows");
+  ok("migration 0002 + 0003 are idempotent and upgrade legacy brand rows");
 }
 {
   await setActor("postgres");

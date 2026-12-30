@@ -76,7 +76,7 @@ function HomeContent() {
 
   const settings = data?.settings;
   const services = data?.services ?? [];
-  const brandName = settings?.brandName || "Aliyya Beauty";
+  const brandName = settings?.brandName || "RiasFlow";
   const waHref = waLink(
     settings?.whatsapp ?? "",
     `Halo ${brandName}! Saya mau konsultasi dulu soal makeup dan jadwal. Boleh dibantu?`,
@@ -413,7 +413,7 @@ function HomeContent() {
             />
             <p className="mt-5 text-[0.95rem] leading-relaxed text-muted sm:text-base">
               {settings?.aboutText ||
-                "Aliyya Beauty percaya bahwa riasan yang tepat membuat kamu merasa nyaman dan percaya diri. Setiap look dibicarakan dulu lewat WhatsApp, lalu dijadwalkan dengan rapi lewat sistem booking online."}
+                "RiasFlow percaya bahwa riasan yang tepat membuat kamu merasa nyaman dan percaya diri. Setiap look dibicarakan dulu lewat WhatsApp, lalu dijadwalkan dengan rapi lewat sistem booking online."}
             </p>
 
             <dl className="mt-7 grid gap-3">

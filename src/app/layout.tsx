@@ -12,17 +12,17 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://aliyya-makeup.pages
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Aliyya Beauty — Riasan yang bikin kamu percaya diri",
-    template: "%s · Aliyya Beauty",
+    default: "RiasFlow — Riasan yang bikin kamu percaya diri",
+    template: "%s · RiasFlow",
   },
   description:
-    "Company profile dan booking online Aliyya Beauty. Layanan makeup wisuda, pernikahan, engagement, pesta, photoshoot, dan harian per jam di Banjarmasin, Kalimantan Selatan.",
-  applicationName: "Aliyya Beauty",
+    "Company profile dan booking online RiasFlow. Layanan makeup wisuda, pernikahan, engagement, pesta, photoshoot, dan harian per jam di Banjarmasin, Kalimantan Selatan.",
+  applicationName: "RiasFlow",
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
-    title: "Aliyya Beauty",
+    title: "RiasFlow",
   },
   icons: {
     icon: [
@@ -35,14 +35,14 @@ export const metadata: Metadata = {
     type: "website",
     locale: "id_ID",
     url: "/",
-    siteName: "Aliyya Beauty",
-    title: "Aliyya Beauty — Riasan yang bikin kamu percaya diri",
-    description: "Lihat layanan, galeri, dan booking jadwal makeup online di Aliyya Beauty.",
-    images: [{ url: "/images/og-cover.webp", width: 1200, height: 630, alt: "Aliyya Beauty" }],
+    siteName: "RiasFlow",
+    title: "RiasFlow — Riasan yang bikin kamu percaya diri",
+    description: "Lihat layanan, galeri, dan booking jadwal makeup online di RiasFlow.",
+    images: [{ url: "/images/og-cover.webp", width: 1200, height: 630, alt: "RiasFlow" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Aliyya Beauty",
+    title: "RiasFlow",
     description: "Riasan yang bikin kamu percaya diri di setiap momen.",
     images: ["/images/og-cover.webp"],
   },

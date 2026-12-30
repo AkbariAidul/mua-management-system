@@ -237,7 +237,7 @@ export default function AdminSettingsPage() {
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <Field label="Nama brand">
-            <Input value={form.brandName} onChange={(e) => set("brandName", e.target.value)} placeholder="Aliyya Beauty" maxLength={60} />
+            <Input value={form.brandName} onChange={(e) => set("brandName", e.target.value)} placeholder="RiasFlow" maxLength={60} />
           </Field>
           <Field label="Tagline">
             <Input value={form.tagline} onChange={(e) => set("tagline", e.target.value)} placeholder="Riasan yang membuatmu merasa jadi diri sendiri" maxLength={120} />
@@ -246,7 +246,7 @@ export default function AdminSettingsPage() {
             <Input value={form.whatsapp} onChange={(e) => set("whatsapp", e.target.value.replace(/[^\d]/g, ""))} placeholder="6281234567890" inputMode="tel" />
           </Field>
           <Field label="Email">
-            <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="halo@aliyyabeauty.id" />
+            <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="halo@riasflow.id" />
           </Field>
           <Field label="Alamat studio (opsional)">
             <Input value={form.address} onChange={(e) => set("address", e.target.value)} placeholder="Jl. Contoh No. 1, Ruko 2" maxLength={160} />
@@ -255,10 +255,10 @@ export default function AdminSettingsPage() {
             <Input value={form.city} onChange={(e) => set("city", e.target.value)} placeholder="Makassar" maxLength={60} />
           </Field>
           <Field label="Instagram" hint="Username tanpa @">
-            <Input value={form.instagram} onChange={(e) => set("instagram", e.target.value.replace(/^@/, ""))} placeholder="aliyyabeauty" />
+            <Input value={form.instagram} onChange={(e) => set("instagram", e.target.value.replace(/^@/, ""))} placeholder="riasflow" />
           </Field>
           <Field label="TikTok" hint="Username tanpa @">
-            <Input value={form.tiktok} onChange={(e) => set("tiktok", e.target.value.replace(/^@/, ""))} placeholder="aliyyabeauty" />
+            <Input value={form.tiktok} onChange={(e) => set("tiktok", e.target.value.replace(/^@/, ""))} placeholder="riasflow" />
           </Field>
         </div>
 
@@ -283,7 +283,7 @@ export default function AdminSettingsPage() {
           />
         </div>
 
-        <Field label={`Teks tentang ${form.brandName || "Aliyya Beauty"}`} className="mt-4">
+        <Field label={`Teks tentang ${form.brandName || "RiasFlow"}`} className="mt-4">
           <Textarea value={form.aboutText} onChange={(e) => set("aboutText", e.target.value)} rows={4} maxLength={800} />
         </Field>
       </Card>
@@ -456,7 +456,7 @@ export default function AdminSettingsPage() {
                         <Input
                           value={bank.accountHolder}
                           onChange={(e) => updateBank(bank.id, { accountHolder: e.target.value })}
-                          placeholder="Aliyya Beauty"
+                          placeholder="RiasFlow"
                           maxLength={60}
                           className="h-10 text-sm"
                         />

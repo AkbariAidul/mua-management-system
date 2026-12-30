@@ -7,6 +7,7 @@ import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { Button, Field, Input, LoadingBlock, useToast } from "@/components/ui";
 import { SmartImage } from "@/components/SmartImage";
 import { backend } from "@/lib/data";
+import { BrandLogo } from "@/components/BrandLogo";
 
 export default function AdminLoginPage() {
   return (
@@ -23,7 +24,7 @@ function LoginView() {
   const rawNext = searchParams.get("next") ?? "/admin";
   const nextPath = rawNext.startsWith("/admin") && !rawNext.startsWith("/admin/login") && !rawNext.startsWith("//") ? rawNext : "/admin";
 
-  const [email, setEmail] = useState(backend.isDemo ? "admin@aliyya.local" : "");
+  const [email, setEmail] = useState(backend.isDemo ? "admin@riasflow.local" : "");
   const [password, setPassword] = useState(backend.isDemo ? "demo1234" : "");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -78,10 +79,7 @@ function LoginView() {
         />
         <div className="absolute inset-0 bg-ink/55" aria-hidden />
         <div className="relative z-10 flex h-full flex-col justify-between p-10 xl:p-14">
-          <Link href="/" className="inline-flex flex-col self-start">
-            <span className="font-display text-xl tracking-tight text-white">Aliyya Beauty</span>
-            <span className="mt-1 text-xs text-white/55">Panel admin</span>
-          </Link>
+          <BrandLogo href="/" tone="light" subtitle="Panel admin" />
 
           <div className="max-w-lg">
             <p className="text-sm font-medium text-white/60">Semua kebutuhan studio dalam satu panel</p>
@@ -101,7 +99,7 @@ function LoginView() {
             </ul>
           </div>
 
-          <p className="text-xs text-white/55">Hanya untuk owner dan admin Aliyya Beauty.</p>
+          <p className="text-xs text-white/55">Hanya untuk owner dan admin RiasFlow.</p>
         </div>
       </div>
 
@@ -117,10 +115,7 @@ function LoginView() {
 
         <div className="flex flex-1 items-center justify-center px-5 pb-10 sm:px-8">
           <div className="w-full max-w-md">
-            <div className="mb-7 lg:hidden">
-              <p className="font-display text-xl text-ink">Aliyya Beauty</p>
-              <p className="mt-1 text-xs text-muted">Panel admin</p>
-            </div>
+            <BrandLogo href="/" subtitle="Panel admin" className="mb-7 lg:hidden" />
             <p className="eyebrow">Panel admin</p>
             <h2 className="mt-2 font-display text-[2rem] leading-tight tracking-tight text-ink sm:text-4xl">
               Selamat datang kembali.
