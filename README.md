@@ -47,7 +47,8 @@ Ikuti [docs/SETUP.md](docs/SETUP.md): buat project Supabase (Singapore), jalanka
 | `pnpm dev` | Jalankan situs lokal. |
 | `pnpm build` | Build static export ke `out/`. |
 | `pnpm test` | Unit test logika booking dan akuntansi. |
-| `pnpm test:sql` | Uji migrasi SQL, RLS, dan RPC dengan PGlite (tanpa Docker). |
+| `pnpm test:sql` | Uji migrasi SQL, RLS, RPC, dan seed Supabase dengan PGlite (tanpa Docker). |
+| `pnpm seed:sql` | Buat ulang `supabase/seed.sql` dari seed demo aplikasi. |
 | `pnpm typecheck` | Pemeriksaan TypeScript. |
 | `pnpm lint` | ESLint. |
 | `pnpm optimize:images` | Regenerasi varian WebP foto stok. |

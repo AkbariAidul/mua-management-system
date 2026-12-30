@@ -862,5 +862,40 @@ await db.query(`select public.admin_verify_payment(p_payment_id => $1, p_account
 }
 
 await setActor("postgres");
+{
+  const seedSql = readFileSync(new URL("../seed.sql", import.meta.url), "utf8");
+  await db.exec(seedSql);
+  await db.exec(seedSql);
+  const counts = await one(`select
+    (select count(*)::int from settings) as settings,
+    (select count(*)::int from bank_accounts) as banks,
+    (select count(*)::int from accounts) as accounts,
+    (select count(*)::int from services) as services,
+    (select count(*)::int from gallery_categories) as cats,
+    (select count(*)::int from gallery_items) as items,
+    (select count(*)::int from weekly_hours) as hours,
+    (select count(*)::int from time_blocks) as blocks,
+    (select count(*)::int from bookings) as bookings,
+    (select count(*)::int from payments) as payments,
+    (select count(*)::int from journals) as journals,
+    (select count(*)::int from journal_lines) as lines,
+    (select count(*)::int from expenses) as expenses,
+    (select count(*)::int from closed_periods) as closed,
+    (select count(*)::int from reviews) as reviews`);
+  assert.deepEqual(counts, {
+    settings: 1, banks: 1, accounts: 20, services: 7, cats: 6, items: 24, hours: 7, blocks: 8,
+    bookings: 117, payments: 152, journals: 217, lines: 487, expenses: 28, closed: 2, reviews: 4,
+  });
+  assert.equal((await one(`select brand_name from settings where id = 1`)).brand_name, "RiasFlow");
+  assert.equal((await one(`select count(*)::int as c from admin_users where email = 'owner@aliyya.local'`)).c, 1);
+  const totals = await one(`select coalesce(sum(debit), 0)::bigint as d, coalesce(sum(credit), 0)::bigint as c from journal_lines`);
+  assert.equal(String(totals.d), String(totals.c), "seeded ledger must be balanced");
+  const perJournal = await all(`select j.id from journals j join journal_lines jl on jl.journal_id = j.id group by j.id having sum(jl.debit) <> sum(jl.credit)`);
+  assert.equal(perJournal.length, 0);
+  const paymentMismatch = await all(`select b.id from bookings b left join payments p on p.booking_id = b.id group by b.id having b.amount_paid <> coalesce(sum(p.amount) filter (where p.status = 'verified'), 0)`);
+  assert.equal(paymentMismatch.length, 0, "seeded bookings must match verified payments");
+  ok("seed.sql applies cleanly, is rerunnable, preserves admin_users, and seeds balanced demo data");
+}
+
 console.log(`\nALL ${passed} CHECKS PASSED`);
 await db.close();

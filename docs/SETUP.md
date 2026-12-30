@@ -37,12 +37,12 @@ Kuota free tier bisa berubah. Cek halaman harga resmi masing-masing layanan sebe
 
 ## 2. Jalankan skema database
 
-File `supabase/migrations/0001_init.sql` membuat semua tabel, RLS, fungsi RPC, bucket Storage (`gallery` publik, `proofs` privat), dan data contoh (20 akun, 1 rekening, 7 layanan, 6 kategori, 24 foto galeri). Jalankan juga `0002_reviews_realtime_brand.sql` dan `0003_brand_riasflow.sql` untuk ulasan, realtime, dan nama brand terbaru.
+File `supabase/migrations/0001_init.sql` membuat semua tabel, RLS, fungsi RPC, bucket Storage (`gallery` publik, `proofs` privat), dan data contoh (20 akun, 1 rekening, 7 layanan, 6 kategori, 24 foto galeri). Jalankan juga `0002_reviews_realtime_brand.sql`, `0003_brand_riasflow.sql`, dan `0004_admin_profile.sql` untuk ulasan, realtime, nama brand terbaru, dan sinkronisasi profil admin.
 
 **Cara termudah (SQL Editor):**
 
 1. Supabase Dashboard → **SQL Editor** → **New query**.
-2. Salin seluruh isi file migrasi di `supabase/migrations/` secara berurutan (`0001`, `0002`, `0003`), tempel, lalu **Run**.
+2. Salin seluruh isi file migrasi di `supabase/migrations/` secara berurutan (`0001`, `0002`, `0003`, `0004`), tempel, lalu **Run**.
 3. Pastikan tidak ada error.
 
 **Cara alternatif (Supabase CLI):**
@@ -56,6 +56,16 @@ npx supabase db push
 `<project-ref>` terlihat di URL dashboard (`https://supabase.com/dashboard/project/<project-ref>`).
 
 Migrasi hanya perlu dijalankan sekali pada project baru. Jangan jalankan ulang di project yang sudah berisi data tanpa memeriksa isinya; seed memakai `on conflict do nothing` tetapi sebaiknya hindari.
+
+**Seed data demo lengkap (opsional):**
+
+File `supabase/seed.sql` mengisi data demo lengkap seperti mode demo lokal: 117 booking, 152 pembayaran, 217 jurnal, 487 baris jurnal, 28 beban, 4 ulasan, blokir jadwal, dan periode ditutup. File ini dihasilkan dari `src/lib/data/seed.ts` dan tanggalnya relatif terhadap saat dibuat.
+
+1. Jalankan migrasi `0001` sampai `0004` terlebih dahulu.
+2. Buka **SQL Editor** → **New query**, tempel seluruh isi `supabase/seed.sql`, lalu **Run**.
+3. Untuk membuat ulang file dengan tanggal terbaru, jalankan `pnpm seed:sql` lalu ulangi langkah 2.
+
+**Peringatan:** `supabase/seed.sql` mengosongkan seluruh data operasional (booking, pembayaran, jurnal, beban, ulasan, layanan, galeri, dan pengaturan), lalu mengisi ulang dengan data demo. Tabel `admin_users`, pengguna Authentication, dan file Storage tidak dihapus. Hanya jalankan pada project demo atau setelah backup data production.
 
 ## 3. Buat akun admin
 
