@@ -59,13 +59,23 @@ Migrasi hanya perlu dijalankan sekali pada project baru. Jangan jalankan ulang d
 
 **Seed data demo lengkap (opsional):**
 
-File `supabase/seed.sql` mengisi data demo lengkap seperti mode demo lokal: 117 booking, 152 pembayaran, 217 jurnal, 487 baris jurnal, 28 beban, 4 ulasan, blokir jadwal, dan periode ditutup. File ini dihasilkan dari `src/lib/data/seed.ts` dan tanggalnya relatif terhadap saat dibuat.
+Data demo berisi 117 booking, 152 pembayaran, 217 jurnal, 487 baris jurnal, 28 beban, 4 ulasan, blokir jadwal, dan periode ditutup. Sumbernya sama dengan mode demo lokal (`src/lib/data/seed.ts`).
+
+**Cara langsung tanpa copy-paste (disarankan):**
 
 1. Jalankan migrasi `0001` sampai `0004` terlebih dahulu.
-2. Buka **SQL Editor** → **New query**, tempel seluruh isi `supabase/seed.sql`, lalu **Run**.
-3. Untuk membuat ulang file dengan tanggal terbaru, jalankan `pnpm seed:sql` lalu ulangi langkah 2.
+2. Buka Supabase Dashboard → **Project Settings** → **API Keys**, salin service role key atau secret key.
+3. Tambahkan ke `.env.local` (file ini sudah diabaikan Git):
+   `SUPABASE_SERVICE_ROLE_KEY=isi-key`
+4. Jalankan `pnpm seed:remote -- --yes`.
 
-**Peringatan:** `supabase/seed.sql` mengosongkan seluruh data operasional (booking, pembayaran, jurnal, beban, ulasan, layanan, galeri, dan pengaturan), lalu mengisi ulang dengan data demo. Tabel `admin_users`, pengguna Authentication, dan file Storage tidak dihapus. Hanya jalankan pada project demo atau setelah backup data production.
+Jangan pernah commit atau membagikan service role key. Script ini membersihkan data operasional lewat API lalu memasukkan data demo terbaru dengan tanggal relatif terhadap hari ini.
+
+**Alternatif lewat SQL Editor:**
+
+File `supabase/seed.sql` berisi SQL lengkap. Jika editor terasa berat, pakai cara di atas. Untuk membuat ulang file dengan tanggal terbaru, jalankan `pnpm seed:sql`, lalu tempel seluruh isi file di **SQL Editor** → **New query** → **Run**.
+
+**Peringatan:** seeder mengosongkan seluruh data operasional (booking, pembayaran, jurnal, beban, ulasan, layanan, galeri, dan pengaturan), lalu mengisi ulang dengan data demo. Tabel `admin_users`, pengguna Authentication, dan file Storage tidak dihapus. Hanya jalankan pada project demo atau setelah backup data production.
 
 ## 3. Buat akun admin
 

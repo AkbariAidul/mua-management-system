@@ -12,6 +12,7 @@
     "test:watch": "vitest",
     "test:sql": "node supabase/tests/sql_check.mjs",
     "seed:sql": "node scripts/generate-supabase-seed.mjs",
+    "seed:remote": "node scripts/seed-supabase.mjs",
     "optimize:images": "node scripts/optimize-images.mjs"
   },
   "dependencies": {
