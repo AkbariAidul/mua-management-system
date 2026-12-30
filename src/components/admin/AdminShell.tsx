@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { ChevronDown, ExternalLink, LogOut, Menu, X } from "lucide-react";
+import { ChevronDown, ExternalLink, LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from "lucide-react";
 import { backend } from "@/lib/data";
 import { useRealtimeRefresh } from "@/lib/hooks";
 import { cn } from "@/lib/utils";
@@ -42,20 +42,34 @@ function normalize(path: string): string {
   return path.length > 1 ? path.replace(/\/+$/, "") : path;
 }
 
-function SidebarLink({ item, pathname, badge }: { item: NavItem; pathname: string; badge?: number }) {
+function SidebarLink({
+  item,
+  pathname,
+  badge,
+  collapsed = false,
+}: {
+  item: NavItem;
+  pathname: string;
+  badge?: number;
+  collapsed?: boolean;
+}) {
   const active = isNavActive(pathname, item.href);
   const Icon = item.icon;
+  const label = badge !== undefined ? `${item.label} (${badge})` : item.label;
   return (
     <Link
       href={item.href}
+      title={collapsed ? label : undefined}
+      aria-label={collapsed ? label : undefined}
       className={cn(
         "group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[0.84rem] font-medium transition-colors",
+        collapsed && "justify-center px-0",
         active ? "bg-brand-soft font-semibold text-brand-deep" : "text-ink-2 hover:bg-paper hover:text-ink",
       )}
     >
       <Icon className={cn("h-4 w-4 shrink-0", active ? "text-brand" : "text-muted group-hover:text-brand")} />
-      <span className="truncate">{item.label}</span>
-      {badge !== undefined ? (
+      {collapsed ? null : <span className="truncate">{item.label}</span>}
+      {badge !== undefined && !collapsed ? (
         <span
           className={cn(
             "ml-auto rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums",
@@ -69,10 +83,18 @@ function SidebarLink({ item, pathname, badge }: { item: NavItem; pathname: strin
   );
 }
 
-function SidebarSection({ title, children }: { title: string; children: ReactNode }) {
+function SidebarSection({
+  title,
+  collapsed = false,
+  children,
+}: {
+  title: string;
+  collapsed?: boolean;
+  children: ReactNode;
+}) {
   return (
     <div>
-      <p className="mb-1.5 px-3 text-xs font-semibold text-muted">{title}</p>
+      <p className={cn("mb-1.5 px-3 text-xs font-semibold text-muted", collapsed && "sr-only")}>{title}</p>
       <div className="space-y-0.5">{children}</div>
     </div>
   );
@@ -87,6 +109,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [accountingOpen, setAccountingOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const reloadingRef = useRef(false);
 
   const fetchSnapshot = useCallback(async () => {
@@ -158,6 +181,16 @@ export function AdminShell({ children }: { children: ReactNode }) {
     if (pathname.startsWith("/admin/akuntansi")) setAccountingOpen(true);
   }, [pathname]);
 
+  useEffect(() => {
+    setSidebarCollapsed(window.localStorage.getItem("riasflow.admin.sidebar.collapsed") === "1");
+  }, []);
+
+  const toggleSidebar = () => {
+    const next = !sidebarCollapsed;
+    setSidebarCollapsed(next);
+    window.localStorage.setItem("riasflow.admin.sidebar.collapsed", next ? "1" : "0");
+  };
+
   const counts = snapshot ? sidebarCounts(snapshot) : {};
 
   const logout = async () => {
@@ -187,48 +220,97 @@ export function AdminShell({ children }: { children: ReactNode }) {
     <AdminContext.Provider value={ctxValue}>
       <div className="min-h-dvh bg-paper">
         {/* Desktop sidebar */}
-        <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 flex-col border-r border-line bg-white lg:flex">
-          <div className="flex h-20 items-center border-b border-line px-5">
-            <BrandLogo href="/admin" name="RiasFlow" subtitle="Panel admin" />
+        <aside
+          id="admin-sidebar"
+          className={cn(
+            "fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-line bg-white transition-[width] duration-200 lg:flex",
+            sidebarCollapsed ? "w-20" : "w-60",
+          )}
+        >
+          <div className="relative flex h-16 items-center justify-center border-b border-line px-3">
+            <BrandLogo href="/admin" compact />
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              aria-label={sidebarCollapsed ? "Buka sidebar" : "Lipat sidebar"}
+              aria-expanded={!sidebarCollapsed}
+              title={sidebarCollapsed ? "Buka sidebar" : "Lipat sidebar"}
+              className="absolute top-1/2 -right-3.5 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full border border-line bg-white text-muted shadow-sm transition-colors hover:border-brand hover:text-brand"
+            >
+              {sidebarCollapsed ? <PanelLeftOpen className="h-3.5 w-3.5" /> : <PanelLeftClose className="h-3.5 w-3.5" />}
+            </button>
           </div>
-          <nav className="no-scrollbar flex-1 space-y-5 overflow-y-auto px-3 py-4">
-            <SidebarSection title="Utama">
+          <nav
+            className={cn(
+              "no-scrollbar flex-1 space-y-5 overflow-y-auto py-4",
+              sidebarCollapsed ? "px-2" : "px-3",
+            )}
+          >
+            <SidebarSection title="Utama" collapsed={sidebarCollapsed}>
               {PRIMARY_NAV.map((item) => (
-                <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
+                <SidebarLink
+                  key={item.href}
+                  item={item}
+                  pathname={pathname}
+                  badge={counts[item.href]}
+                  collapsed={sidebarCollapsed}
+                />
               ))}
             </SidebarSection>
 
-            <SidebarSection title="Konten">
+            <SidebarSection title="Konten" collapsed={sidebarCollapsed}>
               {CONTENT_NAV.map((item) => (
-                <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
+                <SidebarLink
+                  key={item.href}
+                  item={item}
+                  pathname={pathname}
+                  badge={counts[item.href]}
+                  collapsed={sidebarCollapsed}
+                />
               ))}
             </SidebarSection>
 
             <div>
-              <button
-                type="button"
-                onClick={() => setAccountingOpen((v) => !v)}
-                aria-expanded={accountingOpen}
-                className={cn(
-                  "mb-1.5 flex w-full items-center justify-between rounded-lg px-3 py-2 text-left transition-colors hover:bg-paper",
-                  isActiveGroup(ACCOUNTING_NAV) && "bg-paper",
-                )}
-              >
-                <span className="text-xs font-medium text-muted">Akuntansi</span>
-                <ChevronDown className={cn("h-4 w-4 text-muted transition-transform", accountingOpen && "rotate-180")} />
-              </button>
-              {accountingOpen ? (
-                <div className="space-y-0.5 border-l border-line pl-2">
+              {sidebarCollapsed ? (
+                <div className="mx-2 mb-2 border-t border-line" aria-hidden="true" />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setAccountingOpen((v) => !v)}
+                  aria-expanded={accountingOpen}
+                  className={cn(
+                    "mb-1.5 flex w-full items-center justify-between rounded-lg px-3 py-2 text-left transition-colors hover:bg-paper",
+                    isActiveGroup(ACCOUNTING_NAV) && "bg-paper",
+                  )}
+                >
+                  <span className="text-xs font-medium text-muted">Akuntansi</span>
+                  <ChevronDown className={cn("h-4 w-4 text-muted transition-transform", accountingOpen && "rotate-180")} />
+                </button>
+              )}
+              {accountingOpen || sidebarCollapsed ? (
+                <div className={cn("space-y-0.5", !sidebarCollapsed && "border-l border-line pl-2")}>
                   {ACCOUNTING_NAV.map((item) => (
-                    <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
+                    <SidebarLink
+                      key={item.href}
+                      item={item}
+                      pathname={pathname}
+                      badge={counts[item.href]}
+                      collapsed={sidebarCollapsed}
+                    />
                   ))}
                 </div>
               ) : null}
             </div>
 
-            <SidebarSection title="Lainnya">
+            <SidebarSection title="Lainnya" collapsed={sidebarCollapsed}>
               {[...FINANCE_EXTRA_NAV, SETTINGS_NAV].map((item) => (
-                <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
+                <SidebarLink
+                  key={item.href}
+                  item={item}
+                  pathname={pathname}
+                  badge={counts[item.href]}
+                  collapsed={sidebarCollapsed}
+                />
               ))}
             </SidebarSection>
           </nav>
@@ -314,7 +396,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         ) : null}
 
         {/* Main content */}
-        <div className="lg:pl-72">
+        <div className={cn("transition-[padding-left] duration-200", sidebarCollapsed ? "lg:pl-20" : "lg:pl-60")}>
           <header className="sticky top-0 z-30 hidden h-16 items-center justify-end gap-2 border-b border-line bg-white/95 px-6 backdrop-blur lg:flex lg:px-8 2xl:px-10">
             <Link
               href="/"
