@@ -48,10 +48,49 @@ import type {
 const GALLERY_BUCKET = "gallery";
 const PROOF_BUCKET = "proofs";
 const SIGNED_URL_TTL = 3600;
+const REFRESH_TOKEN_TIMEOUT_MS = 5000;
+
+export function createAuthFetch(timeoutMs = REFRESH_TOKEN_TIMEOUT_MS): typeof fetch {
+  return async (input, init) => {
+    const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+    if (!url.includes("/auth/v1/token") || !url.includes("grant_type=refresh_token")) {
+      return fetch(input, init);
+    }
+    const controller = new AbortController();
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Resolve with a 400 so auth-js treats the timeout as non-retryable and clears the stale session.
+    const timeout = new Promise<Response>((resolve) => {
+      timer = setTimeout(() => {
+        resolve(
+          new Response(JSON.stringify({ error_code: "refresh_timeout", message: "Session refresh timed out" }), {
+            status: 400,
+            headers: { "Content-Type": "application/json" },
+          }),
+        );
+        controller.abort();
+      }, timeoutMs);
+    });
+    const signal = init?.signal;
+    const onAbort = () => controller.abort();
+    if (signal?.aborted) controller.abort();
+    else signal?.addEventListener("abort", onAbort, { once: true });
+    try {
+      return await Promise.race([fetch(input, { ...init, signal: controller.signal }), timeout]);
+    } finally {
+      clearTimeout(timer);
+      signal?.removeEventListener("abort", onAbort);
+    }
+  };
+}
 
 let cached: SupabaseClient | null = null;
 function db(): SupabaseClient {
-  if (!cached) cached = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+  if (!cached) {
+    cached = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true },
+      global: { fetch: createAuthFetch() },
+    });
+  }
   return cached;
 }
 
@@ -423,7 +462,10 @@ export const supabaseBackend: Backend = {
   },
 
   async getSession(): Promise<AdminSession | null> {
-    const { data } = await db().auth.getSession();
+    const { data, error } = await db().auth.getSession();
+    if (!data.session && error) {
+      await db().auth.signOut({ scope: "local" }).catch(() => undefined);
+    }
     return sessionFromUser(data.session?.user);
   },
 

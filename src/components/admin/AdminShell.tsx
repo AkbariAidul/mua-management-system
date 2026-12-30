@@ -227,7 +227,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
         if (!s) router.replace(`/admin/login/?next=${encodeURIComponent(pathname)}`);
       })
       .catch(() => {
-        if (!cancelled) setSession(null);
+        if (cancelled) return;
+        setSession(null);
+        router.replace(`/admin/login/?next=${encodeURIComponent(pathname)}`);
       });
     return () => {
       cancelled = true;
