@@ -65,16 +65,16 @@ function SidebarLink({
       className={cn(
         "group flex items-center gap-2.5 rounded-xl px-3 py-2 text-[0.84rem] font-medium transition-colors",
         collapsed && "justify-center px-0",
-        active ? "bg-brand-soft font-semibold text-brand-deep" : "text-ink-2 hover:bg-paper hover:text-ink",
+        active ? "bg-white font-semibold text-brand-deep shadow-sm" : "text-white/80 hover:bg-white/10 hover:text-white",
       )}
     >
-      <Icon className={cn("h-4 w-4 shrink-0", active ? "text-brand" : "text-muted group-hover:text-brand")} />
+      <Icon className={cn("h-4 w-4 shrink-0", active ? "text-brand" : "text-white/70 group-hover:text-white")} />
       {collapsed ? null : <span className="truncate">{item.label}</span>}
       {badge !== undefined && !collapsed ? (
         <span
           className={cn(
             "ml-auto rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums",
-            active ? "bg-brand text-white" : "bg-paper text-ink-2",
+            active ? "bg-brand text-white" : "bg-white/15 text-white",
           )}
         >
           {badge}
@@ -95,7 +95,7 @@ function SidebarSection({
 }) {
   return (
     <div>
-      <p className={cn("mb-1.5 px-3 text-xs font-semibold text-muted", collapsed && "sr-only")}>{title}</p>
+      <p className={cn("mb-1.5 px-3 text-xs font-semibold text-white/60", collapsed && "sr-only")}>{title}</p>
       <div className="space-y-0.5">{children}</div>
     </div>
   );
@@ -254,19 +254,19 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <aside
           id="admin-sidebar"
           className={cn(
-            "fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-line bg-white transition-[width] duration-200 lg:flex",
+            "fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-brand-deep/40 bg-brand transition-[width] duration-200 lg:flex",
             sidebarCollapsed ? "w-20" : "w-60",
           )}
         >
-          <div className="relative flex h-16 items-center justify-center border-b border-line px-3">
-            <BrandLogo href="/admin" compact />
+          <div className="relative flex h-16 items-center justify-center border-b border-white/15 px-3">
+            <BrandLogo href="/admin" compact tone="light" />
             <button
               type="button"
               onClick={toggleSidebar}
               aria-label={sidebarCollapsed ? "Buka sidebar" : "Lipat sidebar"}
               aria-expanded={!sidebarCollapsed}
               title={sidebarCollapsed ? "Buka sidebar" : "Lipat sidebar"}
-              className="absolute top-1/2 -right-3.5 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full border border-line bg-white text-muted shadow-sm transition-colors hover:border-brand hover:text-brand"
+              className="absolute top-1/2 -right-3.5 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-full border border-line bg-white text-brand-deep shadow-sm transition-colors hover:bg-brand-deep hover:text-white"
             >
               {sidebarCollapsed ? <PanelLeftOpen className="h-3.5 w-3.5" /> : <PanelLeftClose className="h-3.5 w-3.5" />}
             </button>
@@ -303,23 +303,23 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
             <div>
               {sidebarCollapsed ? (
-                <div className="mx-2 mb-2 border-t border-line" aria-hidden="true" />
+                <div className="mx-2 mb-2 border-t border-white/15" aria-hidden="true" />
               ) : (
                 <button
                   type="button"
                   onClick={() => setAccountingOpen((v) => !v)}
                   aria-expanded={accountingOpen}
                   className={cn(
-                    "mb-1.5 flex w-full items-center justify-between rounded-lg px-3 py-2 text-left transition-colors hover:bg-paper",
-                    isActiveGroup(ACCOUNTING_NAV) && "bg-paper",
+                    "mb-1.5 flex w-full items-center justify-between rounded-lg px-3 py-2 text-left transition-colors hover:bg-white/10",
+                    isActiveGroup(ACCOUNTING_NAV) && "bg-white/10",
                   )}
                 >
-                  <span className="text-xs font-medium text-muted">Akuntansi</span>
-                  <ChevronDown className={cn("h-4 w-4 text-muted transition-transform", accountingOpen && "rotate-180")} />
+                  <span className="text-xs font-medium text-white/60">Akuntansi</span>
+                  <ChevronDown className={cn("h-4 w-4 text-white/60 transition-transform", accountingOpen && "rotate-180")} />
                 </button>
               )}
               {accountingOpen || sidebarCollapsed ? (
-                <div className={cn("space-y-0.5", !sidebarCollapsed && "border-l border-line pl-2")}>
+                <div className={cn("space-y-0.5", !sidebarCollapsed && "border-l border-white/15 pl-2")}>
                   {ACCOUNTING_NAV.map((item) => (
                     <SidebarLink
                       key={item.href}
@@ -371,17 +371,17 @@ export function AdminShell({ children }: { children: ReactNode }) {
         {mobileMenuOpen ? (
           <div className="fixed inset-0 z-[70] lg:hidden" role="dialog" aria-modal="true" aria-label="Menu admin">
             <div className="absolute inset-0 bg-ink/45" onClick={() => setMobileMenuOpen(false)} />
-            <div className="absolute inset-y-0 right-0 flex w-[88%] max-w-sm flex-col border-l border-line bg-white">
-              <div className="flex h-16 items-center justify-between border-b border-line px-4">
+            <div className="absolute inset-y-0 right-0 flex w-[88%] max-w-sm flex-col border-l border-white/15 bg-brand">
+              <div className="flex h-16 items-center justify-between border-b border-white/15 px-4">
                 <div>
-                  <p className="font-display text-lg text-ink">Menu admin</p>
-                  <p className="mt-0.5 truncate text-xs text-muted">{session.email}</p>
+                  <p className="font-display text-lg text-white">Menu admin</p>
+                  <p className="mt-0.5 truncate text-xs text-white/70">{session.email}</p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}
                   aria-label="Tutup menu"
-                  className="grid h-9 w-9 place-items-center rounded-md border border-line text-ink"
+                  className="grid h-9 w-9 place-items-center rounded-md border border-white/25 text-white transition-colors hover:bg-white/10"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -408,23 +408,23 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   ))}
                 </SidebarSection>
               </nav>
-              <div className="space-y-2 border-t border-line p-4">
+              <div className="space-y-2 border-t border-white/15 p-4">
                 <Link
                   href="/admin/profil"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-center gap-1.5 rounded-md border border-line-strong px-3 py-2.5 text-xs font-medium text-ink transition-colors hover:border-ink"
+                  className="flex items-center justify-center gap-1.5 rounded-md border border-white/25 px-3 py-2.5 text-xs font-medium text-white transition-colors hover:bg-white/10"
                 >
                   <UserRound className="h-3.5 w-3.5" />
                   Profil
                 </Link>
-                <Link href="/" target="_blank" className="flex items-center justify-center gap-1.5 rounded-md border border-line-strong px-3 py-2.5 text-xs font-medium text-ink transition-colors hover:border-ink">
+                <Link href="/" target="_blank" className="flex items-center justify-center gap-1.5 rounded-md border border-white/25 px-3 py-2.5 text-xs font-medium text-white transition-colors hover:bg-white/10">
                   <ExternalLink className="h-3.5 w-3.5" />
                   Lihat situs publik
                 </Link>
                 <button
                   type="button"
                   onClick={logout}
-                  className="flex w-full items-center justify-center gap-1.5 rounded-md bg-danger-soft px-3 py-2.5 text-xs font-medium text-danger transition-colors hover:bg-danger-soft"
+                  className="flex w-full items-center justify-center gap-1.5 rounded-md border border-white/25 px-3 py-2.5 text-xs font-medium text-white transition-colors hover:border-danger hover:bg-danger"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   Keluar
