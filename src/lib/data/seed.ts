@@ -1,5 +1,12 @@
-import { addDays, addMinutes, localDateTimeToIso, previousPeriod, toDateKey } from "@/lib/time";
-import { calculateDue, defaultWeekdayHours, serviceDurationMinutes, SLOT_STEP_MINUTES } from "@/lib/booking";
+import { addDays, addMinutes, isOverlap, localDateTimeToIso, previousPeriod, toDateKey } from "@/lib/time";
+import {
+  calculateDue,
+  calculateTotal,
+  defaultWeekdayHours,
+  generateStartTimes,
+  serviceDurationMinutes,
+  SLOT_STEP_MINUTES,
+} from "@/lib/booking";
 import type {
   Account,
   AdminData,
@@ -14,6 +21,7 @@ import type {
   JournalLine,
   JournalSource,
   Payment,
+  PaymentMethod,
   Review,
   Service,
   TimeBlock,
@@ -319,12 +327,33 @@ export function createDemoGoogleBusy(now: Date = new Date()): GoogleBusyEvent[] 
       endAt: localDateTimeToIso(addDays(today, 3), "10:00"),
       title: "Konsultasi vendor (contoh Google Calendar)",
     },
+    {
+      startAt: localDateTimeToIso(addDays(today, 7), "10:00"),
+      endAt: localDateTimeToIso(addDays(today, 7), "11:30"),
+      title: "Rapat komunitas makeup (contoh Google Calendar)",
+    },
+    {
+      startAt: localDateTimeToIso(addDays(today, 9), "14:00"),
+      endAt: localDateTimeToIso(addDays(today, 9), "15:00"),
+      title: "Kontrol perlengkapan (contoh Google Calendar)",
+    },
+    {
+      startAt: localDateTimeToIso(addDays(today, 11), "09:00"),
+      endAt: localDateTimeToIso(addDays(today, 11), "10:00"),
+      title: "Kelas singkat fotografi (contoh Google Calendar)",
+    },
+    {
+      startAt: localDateTimeToIso(addDays(today, 13), "15:30"),
+      endAt: localDateTimeToIso(addDays(today, 13), "16:30"),
+      title: "Acara keluarga (contoh Google Calendar)",
+    },
   ];
 }
 
 export function createSeedState(now: Date = new Date()): AdminData {
   const today = toDateKey(now);
   const nowIso = now.toISOString();
+  const openStart = `${previousPeriod(today.slice(0, 7))}-01`;
   const gallery = buildGallery();
   const settings = createDemoSettings();
   const weeklyHours = defaultWeekdayHours();
@@ -524,6 +553,122 @@ export function createSeedState(now: Date = new Date()): AdminData {
       journal: voidedJournal,
     }),
     status: "void",
+  });
+
+  // Bulk operational expenses across the open period.
+  const expenseTemplates: Array<{ accountId: string; text: string; amount: number }> = [
+    { accountId: DEMO_ACCOUNT_IDS.suppliesExpense, text: "Beli kapas, spons, dan brush cleanser", amount: 85000 },
+    { accountId: DEMO_ACCOUNT_IDS.suppliesExpense, text: "Beli makeup habis pakai", amount: 145000 },
+    { accountId: DEMO_ACCOUNT_IDS.transportExpense, text: "Transportasi ke lokasi klien", amount: 60000 },
+    { accountId: DEMO_ACCOUNT_IDS.transportExpense, text: "Parkir dan bahan bakar acara", amount: 45000 },
+    { accountId: DEMO_ACCOUNT_IDS.assistantExpense, text: "Fee asisten acara wisuda", amount: 100000 },
+    { accountId: DEMO_ACCOUNT_IDS.assistantExpense, text: "Fee asisten acara pernikahan", amount: 150000 },
+    { accountId: DEMO_ACCOUNT_IDS.adsExpense, text: "Iklan Instagram dan TikTok", amount: 125000 },
+    { accountId: DEMO_ACCOUNT_IDS.adsExpense, text: "Cetak kartu promo studio", amount: 75000 },
+    { accountId: DEMO_ACCOUNT_IDS.opsExpense, text: "Listrik dan internet studio", amount: 220000 },
+    { accountId: DEMO_ACCOUNT_IDS.opsExpense, text: "Langganan musik dan penyimpanan foto", amount: 55000 },
+    { accountId: DEMO_ACCOUNT_IDS.opsExpense, text: "Servis ringan lampu makeup", amount: 95000 },
+    { accountId: DEMO_ACCOUNT_IDS.suppliesExpense, text: "Beli palet dan setting spray", amount: 320000 },
+  ];
+  const expensePaymentAccounts = [
+    DEMO_ACCOUNT_IDS.bank,
+    DEMO_ACCOUNT_IDS.bank,
+    DEMO_ACCOUNT_IDS.qris,
+    DEMO_ACCOUNT_IDS.bank,
+    DEMO_ACCOUNT_IDS.cash,
+  ];
+  let bulkExpenseNumber = 5;
+  let expenseOrdinal = 0;
+  for (let offset = -44; offset <= -1; offset += 2) {
+    const dateKey = addDays(today, offset);
+    if (dateKey < openStart) continue;
+    const template = expenseTemplates[expenseOrdinal % expenseTemplates.length];
+    bulkExpenseNumber += 1;
+    addPostedExpense({
+      id: expenseId(bulkExpenseNumber),
+      date: dateKey,
+      description: template.text,
+      amount: template.amount + (expenseOrdinal % 3) * 5000,
+      expenseAccountId: template.accountId,
+      paymentAccountId: expensePaymentAccounts[expenseOrdinal % expensePaymentAccounts.length],
+    });
+    expenseOrdinal += 1;
+  }
+
+  // Another voided expense to illustrate reversal in the demo ledger.
+  const bulkVoidNumber = bulkExpenseNumber + 1;
+  const bulkVoidDate = addDays(today, -12) < openStart ? openStart : addDays(today, -12);
+  const bulkReversalDate = addDays(today, -6) < bulkVoidDate ? bulkVoidDate : addDays(today, -6);
+  const bulkVoidJournal = addJournal({
+    date: bulkVoidDate,
+    memo: "Beban: Pembelian koper makeup (dibatalkan)",
+    source: "expense",
+    sourceId: expenseId(bulkVoidNumber),
+    lines: [
+      { accountId: DEMO_ACCOUNT_IDS.suppliesExpense, debit: 260000, credit: 0 },
+      { accountId: DEMO_ACCOUNT_IDS.bank, debit: 0, credit: 260000 },
+    ],
+  });
+  addJournal({
+    date: bulkReversalDate,
+    memo: "Pembatalan beban: Pembelian koper makeup (dibatalkan)",
+    source: "reversal",
+    sourceId: expenseId(bulkVoidNumber),
+    reversalOf: bulkVoidJournal.id,
+    lines: [
+      { accountId: DEMO_ACCOUNT_IDS.bank, debit: 260000, credit: 0 },
+      { accountId: DEMO_ACCOUNT_IDS.suppliesExpense, debit: 0, credit: 260000 },
+    ],
+  });
+  expenses.push({
+    ...addExpense({
+      id: expenseId(bulkVoidNumber),
+      date: bulkVoidDate,
+      description: "Pembelian koper makeup (dibatalkan)",
+      amount: 260000,
+      expenseAccountId: DEMO_ACCOUNT_IDS.suppliesExpense,
+      paymentAccountId: DEMO_ACCOUNT_IDS.bank,
+      journal: bulkVoidJournal,
+    }),
+    status: "void",
+  });
+
+  // Business asset purchase, owner drawings, and monthly depreciation.
+  addJournal({
+    date: addDays(today, -18),
+    memo: "Pembelian peralatan makeup dan lampu studio",
+    source: "manual",
+    lines: [
+      { accountId: DEMO_ACCOUNT_IDS.equipment, debit: 2500000, credit: 0 },
+      { accountId: DEMO_ACCOUNT_IDS.bank, debit: 0, credit: 2500000 },
+    ],
+  });
+  addJournal({
+    date: addDays(today, -14),
+    memo: "Prive pemilik",
+    source: "manual",
+    lines: [
+      { accountId: DEMO_ACCOUNT_IDS.drawings, debit: 400000, credit: 0 },
+      { accountId: DEMO_ACCOUNT_IDS.bank, debit: 0, credit: 400000 },
+    ],
+  });
+  addJournal({
+    date: addDays(today, -4),
+    memo: "Prive pemilik",
+    source: "manual",
+    lines: [
+      { accountId: DEMO_ACCOUNT_IDS.drawings, debit: 350000, credit: 0 },
+      { accountId: DEMO_ACCOUNT_IDS.bank, debit: 0, credit: 350000 },
+    ],
+  });
+  addJournal({
+    date: addDays(today, -2),
+    memo: "Beban penyusutan peralatan bulan berjalan",
+    source: "manual",
+    lines: [
+      { accountId: DEMO_ACCOUNT_IDS.depreciationExpense, debit: 150000, credit: 0 },
+      { accountId: DEMO_ACCOUNT_IDS.accumDep, debit: 0, credit: 150000 },
+    ],
   });
 
   // Booking 3: Photoshoot, completed 2 days ago; DP via QRIS 8 days ago, pelunasan via bank kemarin.
@@ -956,10 +1101,544 @@ export function createSeedState(now: Date = new Date()): AdminData {
       endAt: localDateTimeToIso(addDays(today, 5), "11:00"),
       reason: "Konsultasi klien",
     },
+    {
+      id: blockId(3),
+      startAt: localDateTimeToIso(addDays(today, 3), "11:30"),
+      endAt: localDateTimeToIso(addDays(today, 3), "12:30"),
+      reason: "Istirahat & makan siang",
+    },
+    {
+      id: blockId(4),
+      startAt: localDateTimeToIso(addDays(today, 7), "14:00"),
+      endAt: localDateTimeToIso(addDays(today, 7), "15:30"),
+      reason: "Konsultasi klien",
+    },
+    {
+      id: blockId(5),
+      startAt: localDateTimeToIso(addDays(today, 9), "09:00"),
+      endAt: localDateTimeToIso(addDays(today, 9), "10:00"),
+      reason: "Persiapan alat studio",
+    },
+    {
+      id: blockId(6),
+      startAt: localDateTimeToIso(addDays(today, 10), "12:00"),
+      endAt: localDateTimeToIso(addDays(today, 10), "13:00"),
+      reason: "Istirahat & makan siang",
+    },
+    {
+      id: blockId(7),
+      startAt: localDateTimeToIso(addDays(today, 12), "15:00"),
+      endAt: localDateTimeToIso(addDays(today, 12), "16:00"),
+      reason: "Ambil pesanan perlengkapan",
+    },
+    {
+      id: blockId(8),
+      startAt: localDateTimeToIso(addDays(today, 14), "08:00"),
+      endAt: localDateTimeToIso(addDays(today, 14), "09:00"),
+      reason: "Perawatan alat makeup",
+    },
   ];
+
+  // 6) Bulk bookings, payments, and journals across the open period and upcoming days.
+  const occupiedByDate = new Map<string, Array<{ startAt: string; endAt: string }>>();
+  const reserveSlot = (dateKey: string, startAt: string, endAt: string) => {
+    const list = occupiedByDate.get(dateKey) ?? [];
+    list.push({ startAt, endAt });
+    occupiedByDate.set(dateKey, list);
+  };
+  for (const booking of bookings) {
+    reserveSlot(toDateKey(booking.startAt), booking.startAt, addMinutes(booking.endAt, booking.bufferMinutes));
+  }
+  for (const block of timeBlocks) {
+    reserveSlot(toDateKey(block.startAt), block.startAt, block.endAt);
+  }
+  for (const busy of createDemoGoogleBusy(now)) {
+    reserveSlot(toDateKey(busy.startAt), busy.startAt, busy.endAt);
+  }
+
+  const pickFreeSlot = (
+    dateKey: string,
+    service: Service,
+    hours: number | null,
+    preferAfternoon: boolean,
+    minStartIso?: string,
+  ) => {
+    const duration = serviceDurationMinutes(service, hours);
+    const labels = generateStartTimes({
+      openTime: "08:00",
+      closeTime: "18:00",
+      durationMinutes: duration,
+      bufferMinutes: service.bufferMinutes,
+    });
+    const ordered = preferAfternoon
+      ? [...labels.filter((label) => label >= "12:00"), ...labels.filter((label) => label < "12:00")]
+      : labels;
+    const busy = occupiedByDate.get(dateKey) ?? [];
+    for (const label of ordered) {
+      const startAt = localDateTimeToIso(dateKey, label);
+      if (minStartIso && new Date(startAt).getTime() <= new Date(minStartIso).getTime()) continue;
+      const endAt = addMinutes(startAt, duration);
+      const occupiedEnd = addMinutes(endAt, service.bufferMinutes);
+      if (!busy.some((slot) => isOverlap(startAt, occupiedEnd, slot.startAt, slot.endAt))) {
+        return { startAt, endAt, occupiedEnd };
+      }
+    }
+    return null;
+  };
+
+  const paymentMethodCycle: PaymentMethod[] = ["transfer", "qris", "transfer", "cash", "qris"];
+  const paymentAccountByMethod: Record<PaymentMethod, string> = {
+    transfer: DEMO_ACCOUNT_IDS.bank,
+    qris: DEMO_ACCOUNT_IDS.qris,
+    cash: DEMO_ACCOUNT_IDS.cash,
+  };
+  const methodLabel: Record<PaymentMethod, string> = {
+    transfer: "Bank",
+    qris: "QRIS",
+    cash: "Kas",
+  };
+  const proofFor = (method: PaymentMethod) => (method === "cash" ? null : "/images/demo/proof-sample.webp");
+  const proofNoteFor = (method: PaymentMethod, role: string) =>
+    method === "cash" ? `Dibayar tunai untuk ${role} (data demo)` : `${role} via ${methodLabel[method]} (data demo)`;
+  const clampOpenDate = (dateKey: string) => (dateKey < openStart ? openStart : dateKey);
+  const clampPastIso = (iso: string) => {
+    const limit = addMinutes(nowIso, -60);
+    return iso > limit ? limit : iso;
+  };
+
+  const firstNames = [
+    "Aisyah",
+    "Alifa",
+    "Amanda",
+    "Anisa",
+    "Aulia",
+    "Bella",
+    "Bunga",
+    "Citra",
+    "Dewi",
+    "Dinda",
+    "Elsa",
+    "Farah",
+    "Fitri",
+    "Hana",
+    "Intan",
+    "Kirana",
+    "Laras",
+    "Maya",
+    "Nabila",
+    "Nadia",
+    "Putri",
+    "Rahma",
+    "Rina",
+    "Salsabila",
+  ];
+  const lastNames = [
+    "Anggraini",
+    "Fadhilah",
+    "Handayani",
+    "Lestari",
+    "Maharani",
+    "Novita",
+    "Oktaviani",
+    "Permata",
+    "Pratama",
+    "Ramadhani",
+    "Safitri",
+    "Wulandari",
+    "Zahra",
+  ];
+  const customerName = (seq: number) =>
+    `${firstNames[seq % firstNames.length]} ${lastNames[Math.floor(seq / firstNames.length) % lastNames.length]}`;
+  const serviceNotes: Record<string, string[]> = {
+    "makeup-wisuda": [
+      "Wisuda pagi, minta look fresh.",
+      "Acara kampus, pilih soft glam.",
+      "Ada sesi foto keluarga setelah wisuda.",
+    ],
+    "makeup-pernikahan": [
+      "Akad dan resepsi di Banjarmasin.",
+      "Pengantin minta look klasik elegan.",
+      "Detail riasan ibu pengantin dikonfirmasi via WhatsApp.",
+    ],
+    "makeup-engagement": [
+      "Acara lamaran keluarga.",
+      "Minta look natural soft pink.",
+      "Ada sesi foto bersama pasangan.",
+    ],
+    "makeup-pesta": [
+      "Kondangan keluarga, minta look glowing.",
+      "Pesta malam, pilih bold look.",
+      "Acara kantor, riasan tahan lama.",
+    ],
+    "makeup-photoshoot": [
+      "Prewedding outdoor.",
+      "Sesi studio, minta look editorial.",
+      "Konten produk, minta riasan tegas.",
+    ],
+    "makeup-harian-per-jam": [
+      "Acara kantor, butuh riasan segar.",
+      "Family gathering siang hari.",
+      "Sesi foto singkat di rumah.",
+    ],
+  };
+
+  let paymentCounter = 10;
+  const addVerifiedPayment = (
+    booking: Booking,
+    input: {
+      kind: Payment["kind"];
+      amount: number;
+      method: PaymentMethod;
+      createdAt: string;
+      verifiedAt: string;
+      proofNote: string;
+    },
+  ) => {
+    const payment: Payment = {
+      id: paymentId(paymentCounter++),
+      bookingId: booking.id,
+      kind: input.kind,
+      amount: input.amount,
+      method: input.method,
+      accountingAccountId: paymentAccountByMethod[input.method],
+      proofUrl: proofFor(input.method),
+      proofPath: null,
+      proofNote: input.proofNote,
+      status: "verified",
+      rejectionReason: null,
+      verifiedAt: input.verifiedAt,
+      createdAt: input.createdAt,
+    };
+    payments.push(payment);
+    const settlement = input.kind === "settlement";
+    const label = settlement ? "Pelunasan" : input.kind === "full" ? "Pembayaran lunas" : "DP";
+    addJournal({
+      date: toDateKey(input.createdAt),
+      memo: `${label} ${booking.serviceName} · ${booking.customerName} (${booking.code})`,
+      source: "payment",
+      sourceId: payment.id,
+      lines: [
+        {
+          accountId: payment.accountingAccountId,
+          debit: input.amount,
+          credit: 0,
+          memo: `Kas masuk via ${methodLabel[input.method]}`,
+        },
+        {
+          accountId: settlement ? DEMO_ACCOUNT_IDS.receivable : DEMO_ACCOUNT_IDS.customerDeposit,
+          debit: 0,
+          credit: input.amount,
+          memo: settlement ? "Pelunasan piutang usaha" : "Uang muka pelanggan",
+        },
+      ],
+    });
+    return payment;
+  };
+
+  const addUnverifiedPayment = (
+    booking: Booking,
+    input: {
+      kind: Payment["kind"];
+      amount: number;
+      method: PaymentMethod;
+      status: "pending" | "rejected";
+      createdAt: string;
+      proofUrl?: string | null;
+      proofNote?: string;
+      rejectionReason?: string | null;
+    },
+  ) => {
+    const payment: Payment = {
+      id: paymentId(paymentCounter++),
+      bookingId: booking.id,
+      kind: input.kind,
+      amount: input.amount,
+      method: input.method,
+      accountingAccountId: paymentAccountByMethod[input.method],
+      proofUrl: input.proofUrl ?? null,
+      proofPath: null,
+      proofNote: input.proofNote ?? "",
+      status: input.status,
+      rejectionReason: input.rejectionReason ?? null,
+      verifiedAt: null,
+      createdAt: input.createdAt,
+    };
+    payments.push(payment);
+    return payment;
+  };
+
+  let generatedOrdinal = 0;
+  for (let offset = -45; offset <= 20; offset++) {
+    const dateKey = addDays(today, offset);
+    if (offset < 0 && dateKey < openStart) continue;
+    const dayIndex = offset + 45;
+    const slots = offset < 0 ? (Math.abs(offset) % 4 === 0 ? 1 : 2) : offset % 3 === 0 ? 1 : 2;
+    for (let slotIndex = 0; slotIndex < slots; slotIndex++) {
+      const service = SEED_SERVICES[(dayIndex + slotIndex * 3) % 6];
+      const hours = service.mode === "hourly" ? 1 + ((dayIndex + slotIndex) % 4) : null;
+      const picked = pickFreeSlot(dateKey, service, hours, slotIndex === 1, offset === 0 ? nowIso : undefined);
+      if (!picked) continue;
+      reserveSlot(dateKey, picked.startAt, picked.occupiedEnd);
+
+      const seq = generatedOrdinal++;
+      const bookingNumber = 9 + seq;
+      const code = `ALY-DEMO-${String(bookingNumber).padStart(4, "0")}`;
+      const isPast = offset < 0;
+      const totalAmount = calculateTotal(service, hours);
+      const variant = (dayIndex * 3 + slotIndex * 5 + seq) % 10;
+      let status: Booking["status"] = "pending_payment";
+      let paymentOption: Booking["paymentOption"] = seq % 4 === 3 ? "full" : "dp";
+      let completed = false;
+      if (isPast) {
+        status = variant === 0 ? "cancelled" : variant === 1 ? "expired" : "completed";
+        completed = status === "completed";
+      } else {
+        status =
+          variant === 0
+            ? "cancelled"
+            : variant === 1
+              ? "expired"
+              : variant === 2 || variant === 3
+                ? "awaiting_verification"
+                : variant === 4
+                  ? "pending_payment"
+                  : "confirmed";
+      }
+
+      let pastPayMode: "paid" | "dp" | "unpaid" | null = null;
+      if (completed) {
+        const payVariant = (dayIndex + slotIndex * 3 + seq * 2) % 10;
+        pastPayMode = payVariant === 0 ? "unpaid" : payVariant === 1 || payVariant === 2 ? "dp" : "paid";
+        if (pastPayMode !== "paid") paymentOption = "dp";
+      }
+
+      const dueInfo = calculateDue(totalAmount, paymentOption, settings.dpEnabled, settings.dpPercent);
+      const method = paymentMethodCycle[seq % paymentMethodCycle.length];
+      const name = customerName(seq);
+      const notesList = serviceNotes[service.slug] ?? [""];
+      const notes = notesList[seq % notesList.length];
+      const createdAt = isPast
+        ? new Date(new Date(picked.startAt).getTime() - (3 + (seq % 5)) * 86400000).toISOString()
+        : addMinutes(nowIso, -(6 + (seq % 5)) * 86400000);
+      const booking = mkBooking({
+        id: bookingId(bookingNumber),
+        code,
+        serviceId: service.id,
+        serviceName: service.name,
+        serviceMode: service.mode,
+        startAt: picked.startAt,
+        hours,
+        totalAmount,
+        paymentOption,
+        dpPercent: dueInfo.appliedDpPercent,
+        amountDue: dueInfo.due,
+        amountPaid: 0,
+        status,
+        paymentStatus: "unpaid",
+        customerName: name,
+        customerPhone: `628123456${String(7810 + seq).padStart(4, "0")}`,
+        notes,
+        createdAt,
+      });
+
+      if (!isPast && (status === "awaiting_verification" || status === "pending_payment")) {
+        const recentIso = addMinutes(
+          nowIso,
+          status === "awaiting_verification" ? -(120 + (seq % 60)) : -(20 + (seq % 20)),
+        );
+        booking.createdAt = recentIso;
+        booking.updatedAt = recentIso;
+      }
+
+      if (completed) {
+        const payMode = pastPayMode ?? "paid";
+        let depositPaid = 0;
+        if (payMode !== "unpaid") {
+          const prePaymentDate = clampOpenDate(addDays(dateKey, -(2 + (seq % 5))));
+          const payCreatedAt = clampPastIso(localDateTimeToIso(prePaymentDate, "07:00"));
+          const payVerifiedAt = clampPastIso(addMinutes(payCreatedAt, 30 * 60000));
+          if (paymentOption === "full") {
+            addVerifiedPayment(booking, {
+              kind: "full",
+              amount: totalAmount,
+              method,
+              createdAt: payCreatedAt,
+              verifiedAt: payVerifiedAt,
+              proofNote: proofNoteFor(method, "Pembayaran lunas"),
+            });
+            booking.amountPaid = totalAmount;
+            depositPaid = totalAmount;
+          } else {
+            addVerifiedPayment(booking, {
+              kind: "dp",
+              amount: dueInfo.due,
+              method,
+              createdAt: payCreatedAt,
+              verifiedAt: payVerifiedAt,
+              proofNote: proofNoteFor(method, "DP"),
+            });
+            booking.amountPaid = dueInfo.due;
+            depositPaid = dueInfo.due;
+            if (payMode === "paid") {
+              const remaining = totalAmount - dueInfo.due;
+              if (remaining > 0) {
+                const rawSettleDate = addDays(dateKey, 1 + (seq % 2));
+                const settleDate = clampOpenDate(rawSettleDate > today ? today : rawSettleDate);
+                const settleIso = clampPastIso(localDateTimeToIso(settleDate, "07:00"));
+                const settleMethod = paymentMethodCycle[(seq + 2) % paymentMethodCycle.length];
+                addVerifiedPayment(booking, {
+                  kind: "settlement",
+                  amount: remaining,
+                  method: settleMethod,
+                  createdAt: settleIso,
+                  verifiedAt: clampPastIso(addMinutes(settleIso, 30 * 60000)),
+                  proofNote: proofNoteFor(settleMethod, "Pelunasan"),
+                });
+                booking.amountPaid = totalAmount;
+              }
+            }
+          }
+        }
+
+        const unpaidPart = totalAmount - depositPaid;
+        const revenueLines: Array<{ accountId: string; debit: number; credit: number; memo?: string }> = [];
+        if (depositPaid > 0) {
+          revenueLines.push({
+            accountId: DEMO_ACCOUNT_IDS.customerDeposit,
+            debit: depositPaid,
+            credit: 0,
+            memo: "Uang muka diakui sebagai pendapatan",
+          });
+        }
+        if (unpaidPart > 0) {
+          revenueLines.push({
+            accountId: DEMO_ACCOUNT_IDS.receivable,
+            debit: unpaidPart,
+            credit: 0,
+            memo: "Piutang usaha atas sisa pembayaran",
+          });
+        }
+        revenueLines.push({
+          accountId: DEMO_ACCOUNT_IDS.serviceRevenue,
+          debit: 0,
+          credit: totalAmount,
+          memo: "Pengakuan pendapatan jasa",
+        });
+        addJournal({
+          date: dateKey,
+          memo: `Pengakuan pendapatan ${service.name} · ${name} (${code})`,
+          source: "revenue",
+          sourceId: booking.id,
+          lines: revenueLines,
+        });
+        booking.status = "completed";
+        booking.completedAt = new Date(`${dateKey}T23:59:59+08:00`).toISOString();
+        booking.paymentStatus =
+          booking.amountPaid >= totalAmount ? "paid" : booking.amountPaid > 0 ? "dp_paid" : "unpaid";
+        booking.updatedAt = booking.completedAt;
+      } else if (!isPast && status === "confirmed") {
+        const paidIso = clampPastIso(addMinutes(nowIso, -(1 + (seq % 5)) * 86400000));
+        const verifiedIso = clampPastIso(addMinutes(paidIso, 60 * 60000));
+        const kind = paymentOption === "full" ? "full" : "dp";
+        addVerifiedPayment(booking, {
+          kind,
+          amount: dueInfo.due,
+          method,
+          createdAt: paidIso,
+          verifiedAt: verifiedIso,
+          proofNote: proofNoteFor(method, kind === "full" ? "Pembayaran lunas" : "DP"),
+        });
+        booking.amountPaid = dueInfo.due;
+        booking.paymentStatus = dueInfo.due >= totalAmount ? "paid" : "dp_paid";
+        booking.status = "confirmed";
+        booking.holdExpiresAt = null;
+        booking.updatedAt = verifiedIso;
+      } else if (!isPast && status === "awaiting_verification") {
+        booking.status = "awaiting_verification";
+        booking.paymentStatus = "awaiting_verification";
+        booking.holdExpiresAt = null;
+        const proofMethod = method === "cash" ? "transfer" : method;
+        addUnverifiedPayment(booking, {
+          kind: paymentOption === "full" ? "full" : "dp",
+          amount: dueInfo.due,
+          method: proofMethod,
+          status: "pending",
+          createdAt: addMinutes(nowIso, -(20 + (seq % 40))),
+          proofUrl: "/images/demo/proof-sample.webp",
+          proofNote: "Bukti pembayaran klien, menunggu verifikasi owner.",
+        });
+        booking.updatedAt = addMinutes(nowIso, -15);
+      } else if (!isPast && status === "pending_payment") {
+        booking.status = "pending_payment";
+        booking.paymentStatus = "unpaid";
+        booking.holdExpiresAt = addMinutes(booking.createdAt, settings.holdMinutes);
+        addUnverifiedPayment(booking, {
+          kind: paymentOption === "full" ? "full" : "dp",
+          amount: dueInfo.due,
+          method: method === "cash" ? "transfer" : method,
+          status: "pending",
+          createdAt: booking.createdAt,
+          proofUrl: null,
+          proofNote: "",
+        });
+      } else {
+        const wasExpired = status === "expired";
+        booking.status = status;
+        booking.paymentStatus = "unpaid";
+        booking.holdExpiresAt = wasExpired
+          ? isPast
+            ? addMinutes(picked.startAt, -60 * 60000)
+            : addMinutes(nowIso, -(30 + (seq % 30)))
+          : null;
+        if (!isPast) {
+          const cancelIso = addMinutes(nowIso, -(2 + (seq % 5)) * 86400000);
+          booking.createdAt = cancelIso;
+          booking.updatedAt = cancelIso;
+        }
+        const rawRejectedIso = wasExpired
+          ? addMinutes(nowIso, -(90 + (seq % 40)))
+          : addMinutes(booking.createdAt, 60 * 60000);
+        const rejectedIso =
+          toDateKey(rawRejectedIso) < openStart
+            ? localDateTimeToIso(openStart, "07:00")
+            : clampPastIso(rawRejectedIso);
+        const rejectedMethod = method === "cash" ? "transfer" : method;
+        addUnverifiedPayment(booking, {
+          kind: paymentOption === "full" ? "full" : "dp",
+          amount: dueInfo.due,
+          method: rejectedMethod,
+          status: "rejected",
+          createdAt: rejectedIso,
+          proofUrl: "/images/demo/proof-sample.webp",
+          proofNote: "Bukti pembayaran sebelum dibatalkan (data demo).",
+          rejectionReason: wasExpired
+            ? "Kedaluwarsa: batas waktu pembayaran habis."
+            : "Dibatalkan klien sebelum verifikasi.",
+        });
+      }
+
+      const syncRoll = (seq + bookingNumber) % 7;
+      if (booking.status === "confirmed" || booking.status === "completed") {
+        if (syncRoll === 0) {
+          booking.calendarSyncStatus = "synced";
+          booking.googleEventId = `demo-gcal-${booking.id.slice(0, 8)}`;
+        } else if (syncRoll === 1) {
+          booking.calendarSyncStatus = "failed";
+          booking.calendarSyncError = "Google Calendar belum terhubung di mode demo.";
+        }
+      }
+      bookings.push(booking);
+    }
+  }
+
   const closedPeriods: ClosedPeriod[] = [
     {
       period: previousPeriod(previousPeriod(today.slice(0, 7))),
+      closedAt: nowIso,
+      closedBy: "Seed Demo",
+    },
+    {
+      period: previousPeriod(previousPeriod(previousPeriod(today.slice(0, 7)))),
       closedAt: nowIso,
       closedBy: "Seed Demo",
     },

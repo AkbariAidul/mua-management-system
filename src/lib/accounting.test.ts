@@ -35,50 +35,50 @@ describe("demo bookkeeping seed", () => {
 
   it("computes income statement for seeded period", () => {
     const report = incomeStatement(accounts, journals, journalLines, addDays(TODAY, -20), TODAY);
-    expect(report.totalRevenue).toBe(2650000);
-    expect(report.totalExpense).toBe(525000);
-    expect(report.netIncome).toBe(2125000);
+    expect(report.totalRevenue).toBe(22200000);
+    expect(report.totalExpense).toBe(1780000);
+    expect(report.netIncome).toBe(20420000);
   });
 
   it("computes a balanced balance sheet with unclosed earnings", () => {
     const bs = balanceSheet(accounts, journals, journalLines, TODAY);
     expect(bs.balanced).toBe(true);
-    expect(bs.totalAssets).toBe(7230000);
-    expect(bs.totalLiabilities).toBe(105000);
-    expect(bs.totalEquityAccounts).toBe(5000000);
-    expect(bs.unclosedEarnings).toBe(2125000);
-    expect(bs.totalEquity).toBe(7125000);
-    expect(bs.totalLiabilitiesAndEquity).toBe(7230000);
+    expect(bs.totalAssets).toBe(51910000);
+    expect(bs.totalLiabilities).toBe(4625000);
+    expect(bs.totalEquityAccounts).toBe(4250000);
+    expect(bs.unclosedEarnings).toBe(43035000);
+    expect(bs.totalEquity).toBe(47285000);
+    expect(bs.totalLiabilitiesAndEquity).toBe(51910000);
 
     const receivable = accounts.find((a) => a.systemKey === "accounts_receivable")!;
-    expect(accountMovement(receivable.id, journals, journalLines, { asOf: TODAY }).raw).toBe(1050000);
+    expect(accountMovement(receivable.id, journals, journalLines, { asOf: TODAY }).raw).toBe(9590000);
     const cash = accounts.find((a) => a.systemKey === "cash")!;
     const bank = accounts.find((a) => a.systemKey === "bank")!;
     const qris = accounts.find((a) => a.systemKey === "qris")!;
-    expect(accountMovement(cash.id, journals, journalLines, { asOf: TODAY }).raw).toBe(0);
-    expect(accountMovement(bank.id, journals, journalLines, { asOf: TODAY }).raw).toBe(5955000);
-    expect(accountMovement(qris.id, journals, journalLines, { asOf: TODAY }).raw).toBe(225000);
+    expect(accountMovement(cash.id, journals, journalLines, { asOf: TODAY }).raw).toBe(6575000);
+    expect(accountMovement(bank.id, journals, journalLines, { asOf: TODAY }).raw).toBe(18850000);
+    expect(accountMovement(qris.id, journals, journalLines, { asOf: TODAY }).raw).toBe(14545000);
   });
 
   it("reconciles equity statement with balance sheet", () => {
     const eq = equityStatement(accounts, journals, journalLines, addDays(TODAY, -20), TODAY);
-    expect(eq.beginningEquity).toBe(0);
+    expect(eq.beginningEquity).toBe(22615000);
     expect(eq.contributions).toBe(5000000);
-    expect(eq.drawings).toBe(0);
-    expect(eq.netIncome).toBe(2125000);
-    expect(eq.endingEquity).toBe(7125000);
+    expect(eq.drawings).toBe(750000);
+    expect(eq.netIncome).toBe(20420000);
+    expect(eq.endingEquity).toBe(47285000);
     expect(eq.balanced).toBe(true);
   });
 
   it("reconciles cash flow with cash balances", () => {
     const cf = cashFlowStatement(accounts, journals, journalLines, addDays(TODAY, -20), TODAY);
-    expect(cf.beginningCash).toBe(0);
-    expect(cf.endingCash).toBe(6180000);
-    expect(cf.netChange).toBe(6180000);
+    expect(cf.beginningCash).toBe(22915000);
+    expect(cf.endingCash).toBe(39970000);
+    expect(cf.netChange).toBe(17055000);
     expect(cf.balanced).toBe(true);
-    expect(cf.categories.financing.total).toBe(5000000);
-    expect(cf.categories.investing.total).toBe(0);
-    expect(cf.categories.operating.total).toBe(1180000);
+    expect(cf.categories.financing.total).toBe(4250000);
+    expect(cf.categories.investing.total).toBe(-2500000);
+    expect(cf.categories.operating.total).toBe(15305000);
   });
 });
 
@@ -112,7 +112,7 @@ describe("journal validation and ledger", () => {
     const bank = SEED_ACCOUNTS.find((a) => a.systemKey === "bank")!;
     const ledger = accountLedger(bank, journals, journalLines);
     expect(ledger.opening).toBe(0);
-    expect(ledger.closing).toBe(5955000);
+    expect(ledger.closing).toBe(18850000);
     expect(ledger.rows.length).toBeGreaterThan(0);
   });
 

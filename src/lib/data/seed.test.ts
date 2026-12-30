@@ -37,4 +37,22 @@ describe("demo seed coverage", () => {
     expect(counts["/admin/beban"]).toBe(state.expenses.length);
     expect(counts["/admin/kalender"]).toBeGreaterThan(state.timeBlocks.length);
   });
+
+  it("keeps generated bookings without conflicts or payment mismatches", () => {
+    const active = state.bookings.filter((b) => b.status !== "cancelled" && b.status !== "expired");
+    for (let i = 0; i < active.length; i++) {
+      for (let j = i + 1; j < active.length; j++) {
+        const a = active[i];
+        const b = active[j];
+        expect(a.startAt < b.endAt && b.startAt < a.endAt).toBe(false);
+      }
+    }
+    for (const booking of state.bookings) {
+      const verified = state.payments
+        .filter((p) => p.bookingId === booking.id && p.status === "verified")
+        .reduce((sum, p) => sum + p.amount, 0);
+      expect(verified).toBe(booking.amountPaid);
+      expect(booking.amountPaid).toBeLessThanOrEqual(booking.totalAmount);
+    }
+  });
 });
