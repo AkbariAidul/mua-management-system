@@ -110,7 +110,7 @@ function LoginView() {
             <ArrowLeft className="h-4 w-4" />
             Kembali ke situs
           </Link>
-          <span className="text-xs text-muted">{backend.isDemo ? "Mode demo lokal" : "Supabase"}</span>
+          {backend.isDemo ? <span className="text-xs text-muted">Mode demo lokal</span> : null}
         </div>
 
         <div className="flex flex-1 items-center justify-center px-5 pb-10 sm:px-8">
@@ -126,7 +126,7 @@ function LoginView() {
 
             {backend.isDemo ? (
               <div className="mt-5 rounded-lg border border-ochre/25 bg-ochre-soft px-4 py-3 text-xs leading-relaxed text-ochre">
-                <strong className="font-medium">Mode demo (tanpa Supabase).</strong> Masuk dengan email apa pun yang valid
+                <strong className="font-medium">Mode demo lokal.</strong> Masuk dengan email apa pun yang valid
                 dan password minimal 6 karakter. Data tersimpan di browser ini saja. Kredensial contoh sudah terisi.
               </div>
             ) : null}
@@ -167,10 +167,6 @@ function LoginView() {
                 {busy ? "Memeriksa…" : "Masuk ke panel admin"}
               </Button>
             </form>
-
-            <p className="mt-6 text-center text-xs leading-relaxed text-muted">
-              Lupa password? {backend.isDemo ? "Di mode demo, gunakan kredensial contoh di atas." : "Reset password melalui dashboard Supabase Auth (lihat docs/SETUP.md)."}
-            </p>
           </div>
         </div>
       </div>

@@ -275,7 +275,7 @@ function buildGallery(): { categories: GalleryCategory[]; items: GalleryItem[] }
 export function createDemoSettings(): AdminSettings {
   return {
     brandName: "RiasFlow",
-    tagline: "Riasan yang bikin kamu percaya diri di setiap momen.",
+    tagline: "Riasan yang bikin kamu percaya diri di setiap momen — dari wisuda, pernikahan, engagement, pesta, hingga photoshoot.",
     whatsapp: "6281234567890",
     email: "hello@riasflow.id",
     address: "Banjarmasin, Kalimantan Selatan",

@@ -1,5 +1,5 @@
 /* RiasFlow service worker: app-shell precache + safe runtime caching. */
-const VERSION = "riasflow-v7";
+const VERSION = "riasflow-v8";
 const SHELL_CACHE = `${VERSION}-shell`;
 const ASSET_CACHE = `${VERSION}-assets`;
 const IMAGE_CACHE = `${VERSION}-images`;

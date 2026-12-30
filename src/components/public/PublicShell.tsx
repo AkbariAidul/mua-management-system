@@ -170,48 +170,48 @@ export function PublicShell({ children }: { children: ReactNode }) {
               </button>
             </div>
           </div>
+        </header>
 
-          {menuOpen ? (
-            <div className="fixed inset-x-0 top-[4.25rem] bottom-0 z-50 flex flex-col overflow-y-auto bg-paper px-4 pt-2 pb-6 lg:hidden">
-              <nav className="flex flex-col" aria-label="Navigasi seluler">
-                {NAV.map((item) => (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className={`flex items-center justify-between border-b border-line py-4 font-display text-xl ${
-                      isActive(item.href) ? "text-brand" : "text-ink"
-                    }`}
-                  >
-                    {item.label}
-                  </Link>
-                ))}
+        {menuOpen ? (
+          <div className="fixed inset-x-0 top-[4.25rem] bottom-0 z-50 flex flex-col overflow-y-auto bg-paper px-4 pt-2 pb-6 lg:hidden">
+            <nav className="flex flex-col" aria-label="Navigasi seluler">
+              {NAV.map((item) => (
                 <Link
-                  href="/booking/status"
-                  className="flex items-center justify-between border-b border-line py-4 font-display text-xl text-ink"
+                  key={item.href}
+                  href={item.href}
+                  className={`flex items-center justify-between border-b border-line py-4 font-display text-xl ${
+                    isActive(item.href) ? "text-brand" : "text-ink"
+                  }`}
                 >
-                  Cek status booking
+                  {item.label}
                 </Link>
-              </nav>
-              <div className="mt-auto flex flex-col gap-3 pt-8">
-                <InstallButton className="justify-center rounded-md border border-line-strong bg-white py-2.5" />
-                <div className="grid grid-cols-2 gap-3">
-                  <a href={waHref} target="_blank" rel="noopener noreferrer">
-                    <Button variant="outline" className="w-full">
-                      <WhatsAppIcon className="h-4 w-4" />
-                      WhatsApp
-                    </Button>
-                  </a>
-                  <Link href="/booking">
-                    <Button variant="primary" className="w-full">
-                      <CalendarPlus className="h-4 w-4" />
-                      Booking
-                    </Button>
-                  </Link>
-                </div>
+              ))}
+              <Link
+                href="/booking/status"
+                className="flex items-center justify-between border-b border-line py-4 font-display text-xl text-ink"
+              >
+                Cek status booking
+              </Link>
+            </nav>
+            <div className="mt-auto flex flex-col gap-3 pt-8">
+              <InstallButton className="justify-center rounded-md border border-line-strong bg-white py-2.5" />
+              <div className="grid grid-cols-2 gap-3">
+                <a href={waHref} target="_blank" rel="noopener noreferrer">
+                  <Button variant="outline" className="w-full">
+                    <WhatsAppIcon className="h-4 w-4" />
+                    WhatsApp
+                  </Button>
+                </a>
+                <Link href="/booking">
+                  <Button variant="primary" className="w-full">
+                    <CalendarPlus className="h-4 w-4" />
+                    Booking
+                  </Button>
+                </Link>
               </div>
             </div>
-          ) : null}
-        </header>
+          </div>
+        ) : null}
 
         <main className="flex-1">
           {breadcrumb ? (
@@ -258,6 +258,11 @@ function PublicFooter({
   waHref: string;
 }) {
   const settings = data?.settings;
+  const tagline = settings?.tagline?.trim();
+  const footerTagline =
+    tagline && tagline !== "Riasan yang bikin kamu percaya diri di setiap momen."
+      ? tagline
+      : "Riasan yang bikin kamu percaya diri di setiap momen — dari wisuda, pernikahan, engagement, pesta, hingga photoshoot.";
   const year = new Date().getFullYear();
   const instagram = settings?.instagram?.replace(/^@/, "");
   const tiktok = settings?.tiktok?.replace(/^@/, "");
@@ -280,7 +285,7 @@ function PublicFooter({
           <div className="md:col-span-5">
             <BrandLogo name={brandName} tone="light" />
             <p className="mt-5 max-w-sm text-sm leading-relaxed text-white/65">
-              {settings?.tagline || "Riasan yang bikin kamu percaya diri di setiap momen."}
+              {footerTagline}
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white/70">
               {instagram ? (
@@ -365,7 +370,6 @@ function PublicFooter({
           <div className="flex flex-wrap items-center gap-4">
             <InstallButton className="text-white/70 hover:text-white" label="Pasang aplikasi" />
             {backend.isDemo ? <span className="text-white/60">Mode demo lokal</span> : null}
-            <span>Foto ilustrasi stok: Pexels</span>
           </div>
         </div>
       </div>
