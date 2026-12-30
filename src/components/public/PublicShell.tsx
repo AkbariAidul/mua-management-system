@@ -216,7 +216,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
         <main className="flex-1">
           {breadcrumb ? (
             <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6 sm:pt-5">
-              <Breadcrumb items={breadcrumb} />
+              <Breadcrumb items={breadcrumb} separator="slash" />
             </div>
           ) : null}
           {children}

@@ -10,9 +10,11 @@ export interface BreadcrumbItem {
 export function Breadcrumb({
   items,
   className,
+  separator = "chevron",
 }: {
   items: BreadcrumbItem[];
   className?: string;
+  separator?: "chevron" | "slash";
 }) {
   return (
     <nav aria-label="Breadcrumb" className={cn("min-w-0", className)}>
@@ -21,7 +23,15 @@ export function Breadcrumb({
           const current = index === items.length - 1;
           return (
             <li key={`${item.label}-${index}`} className="inline-flex min-w-0 items-center gap-1.5">
-              {index > 0 ? <ChevronRight className="h-3.5 w-3.5 shrink-0 text-line-strong" aria-hidden /> : null}
+              {index > 0 ? (
+                separator === "slash" ? (
+                  <span className="shrink-0 text-line-strong" aria-hidden>
+                    /
+                  </span>
+                ) : (
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0 text-line-strong" aria-hidden />
+                )
+              ) : null}
               {current || !item.href ? (
                 <span aria-current={current ? "page" : undefined} className="font-medium text-ink">
                   {item.label}
