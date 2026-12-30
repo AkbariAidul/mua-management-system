@@ -5,11 +5,10 @@ const ADMIN_BRAND_NAME = "RiasFlow";
 
 export function BrandLogo({
   name = ADMIN_BRAND_NAME,
-  subtitle = "Makeup artist di Banjarmasin",
+  subtitle,
   href = "/",
   tone = "dark",
   compact = false,
-  showSubtitle = true,
   className,
 }: {
   name?: string;
@@ -17,7 +16,6 @@ export function BrandLogo({
   href?: string;
   tone?: "dark" | "light";
   compact?: boolean;
-  showSubtitle?: boolean;
   className?: string;
 }) {
   return (
@@ -30,17 +28,17 @@ export function BrandLogo({
         src="/images/logo.webp"
         alt=""
         width={480}
-        height={320}
+        height={330}
         className={cn(
           "w-auto shrink-0 object-contain",
-          compact ? "h-10" : "h-11 sm:h-12",
+          compact ? "h-11" : "h-12 sm:h-14",
           tone === "light" && "brightness-0 invert",
         )}
       />
-      {showSubtitle ? (
+      {subtitle ? (
         <span
           className={cn(
-            "min-w-0 border-l pl-2.5 text-[0.68rem] leading-snug sm:text-xs",
+            "min-w-0 border-l pl-2.5 text-[0.7rem] leading-snug sm:text-xs",
             tone === "light" ? "border-white/20 text-white/60" : "border-line text-muted",
           )}
         >

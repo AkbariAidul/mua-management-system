@@ -11,7 +11,6 @@ import {
   Copy,
   Info,
   Landmark,
-  MessageCircle,
   QrCode,
   ReceiptText,
   Search,
@@ -20,6 +19,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { PublicShell, usePublicData } from "@/components/public/PublicShell";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { ImageDropzone } from "@/components/ImageDropzone";
 import { Badge, Button, Card, CopyButton, Field, Input, LoadingBlock, Textarea, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
@@ -501,7 +501,7 @@ function StatusContent({
                     <div className="mt-3 flex flex-wrap gap-2">
                       <a href={waLink(waNumber, notifMessage)} target="_blank" rel="noopener noreferrer">
                         <Button size="sm" variant="primary">
-                          <MessageCircle className="h-4 w-4" />
+                          <WhatsAppIcon className="h-4 w-4" />
                           Konfirmasi via WhatsApp
                         </Button>
                       </a>
@@ -655,7 +655,7 @@ function StatusContent({
               {waNumber ? (
                 <a href={waLink(waNumber, notifMessage)} target="_blank" rel="noopener noreferrer" className="mt-3 block">
                   <Button variant="outline" className="w-full justify-center">
-                    <MessageCircle className="h-4 w-4 text-moss" />
+                    <WhatsAppIcon className="h-4 w-4 text-moss" />
                     Hubungi owner via WhatsApp
                   </Button>
                 </a>
@@ -941,7 +941,7 @@ function ProofUploadForm({
             rel="noopener noreferrer"
           >
             <Button variant="outline" type="button">
-              <MessageCircle className="h-4 w-4 text-moss" />
+              <WhatsAppIcon className="h-4 w-4 text-moss" />
               Kirim via WhatsApp
             </Button>
           </a>

@@ -10,12 +10,12 @@ import {
   Check as CheckIcon,
   Clock,
   Info,
-  MessageCircle,
   ShieldCheck,
   UserRound,
   WalletCards,
 } from "lucide-react";
 import { PublicShell, usePublicData } from "@/components/public/PublicShell";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { SmartImage } from "@/components/SmartImage";
 import { TurnstileWidget, turnstileEnabled } from "@/components/TurnstileWidget";
 import { Badge, Button, Card, Field, Input, LoadingBlock, Textarea, useToast } from "@/components/ui";
@@ -268,7 +268,7 @@ function BookingFlow() {
   ];
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-6 pb-4 sm:px-6 sm:pt-8">
+    <div className="mx-auto max-w-6xl px-4 pt-6 pb-8 sm:px-6 sm:pt-8">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow">Booking online</p>
@@ -294,7 +294,7 @@ function BookingFlow() {
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <a href={waLink(waNumber, `Halo ${brandName}! Link penawaran khusus saya tidak aktif. Boleh minta link baru?`)} target="_blank" rel="noopener noreferrer">
               <Button variant="primary">
-                <MessageCircle className="h-4 w-4" />
+                <WhatsAppIcon className="h-4 w-4" />
                 Hubungi via WhatsApp
               </Button>
             </a>
@@ -346,12 +346,12 @@ function BookingFlow() {
           </ol>
 
           <div className="mt-7 grid gap-6 lg:grid-cols-12">
-            <div className="lg:col-span-8">
-              <Card className="p-5 sm:p-7">
+            <div className="min-w-0 lg:col-span-8">
+              <Card className="p-4 sm:p-6 lg:p-7">
                 {/* ------------------------------ Step 1 ------------------------------ */}
                 {step === 1 ? (
                   <div>
-                    <div className="flex items-start justify-between gap-4">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                       <div>
                         <h2 className="font-display text-2xl text-ink">Mau riasan apa?</h2>
                         <p className="mt-1.5 text-sm text-muted">
@@ -360,7 +360,7 @@ function BookingFlow() {
                             : "Pilih satu layanan. Harga dan durasi sudah termasuk jelas di bawah."}
                         </p>
                       </div>
-                      {!lockedByQuote ? <Badge tone="sky">Langkah 1 dari 3</Badge> : <Badge tone="sun">Penawaran khusus</Badge>}
+                      {!lockedByQuote ? <Badge tone="sky" className="self-start">Langkah 1 dari 3</Badge> : <Badge tone="sun" className="self-start">Penawaran khusus</Badge>}
                     </div>
 
                     {quoteToken && quoteState === "done" ? (
@@ -385,34 +385,36 @@ function BookingFlow() {
                               type="button"
                               onClick={() => selectService(service.id)}
                               disabled={lockedByQuote}
-                              className={`flex items-center gap-4 rounded-xl border p-3 text-left transition-colors sm:p-4 ${
+                              className={`relative flex items-start gap-3 rounded-xl border p-3 text-left transition-colors sm:gap-4 sm:p-4 ${
                                 active
                                   ? "border-brand bg-brand-soft/40"
                                   : "border-line bg-white hover:border-brand/70 hover:bg-paper"
                               } ${lockedByQuote ? "cursor-default" : ""}`}
                             >
-                              <div className="relative h-18 w-18 shrink-0 overflow-hidden rounded-xl bg-paper sm:h-20 sm:w-20">
+                              <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-paper sm:h-20 sm:w-20">
                                 <SmartImage src={service.coverUrl} alt={service.name} sizes="80px" className="h-full w-full object-cover" />
                               </div>
-                              <div className="min-w-0 flex-1">
-                                <div className="flex flex-wrap items-center gap-2">
+                              <div className="min-w-0 flex-1 pr-7">
+                                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                                   <span className="text-sm font-medium text-ink sm:text-[0.95rem]">{service.name}</span>
                                   <Badge tone="neutral" className="text-xs">{service.category}</Badge>
                                 </div>
                                 <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted">{service.description}</p>
-                                <p className="mt-1.5 text-sm font-medium text-ink">
-                                  {formatIDR(service.price)}
-                                  <span className="ml-1 text-xs font-medium text-muted">
-                                    / {service.mode === "hourly" ? "jam" : "sesi"}
+                                <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm font-medium text-ink">
+                                  <span>
+                                    {formatIDR(service.price)}
+                                    <span className="ml-1 text-xs font-medium text-muted">
+                                      / {service.mode === "hourly" ? "jam" : "sesi"}
+                                    </span>
                                   </span>
-                                  <span className="ml-2 inline-flex items-center gap-1 text-xs font-medium text-muted">
+                                  <span className="inline-flex items-center gap-1 text-xs font-medium text-muted">
                                     <Clock className="h-3 w-3" />
                                     {service.mode === "hourly" ? `min. ${service.minHours} jam` : `${service.durationMinutes} menit`}
                                   </span>
                                 </p>
                               </div>
                               <span
-                                className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border-2 transition ${
+                                className={`absolute top-3 right-3 grid h-6 w-6 place-items-center rounded-full border-2 transition sm:top-4 sm:right-4 ${
                                   active ? "border-brand bg-brand text-white" : "border-line-strong bg-white text-transparent"
                                 }`}
                                 aria-hidden
@@ -426,7 +428,7 @@ function BookingFlow() {
                     )}
 
                     <div className="mt-6 flex justify-end">
-                      <Button size="lg" disabled={!selectedService} onClick={() => goStep(2)}>
+                      <Button size="lg" className="w-full sm:w-auto" disabled={!selectedService} onClick={() => goStep(2)}>
                         Lanjut pilih jadwal
                         <ChevronRight className="h-4 w-4" />
                       </Button>
@@ -437,14 +439,14 @@ function BookingFlow() {
                 {/* ------------------------------ Step 2 ------------------------------ */}
                 {step === 2 && selectedService ? (
                   <div>
-                    <div className="flex items-start justify-between gap-4">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                       <div>
                         <h2 className="font-display text-2xl text-ink">Pilih tanggal & jam</h2>
                         <p className="mt-1.5 text-sm text-muted">
                           Jam kosong di bawah sudah memperhitungkan booking lain dan jadwal pribadi owner.
                         </p>
                       </div>
-                      <Badge tone="sky">Langkah 2 dari 3</Badge>
+                      <Badge tone="sky" className="self-start">Langkah 2 dari 3</Badge>
                     </div>
 
                     {selectedService.mode === "hourly" ? (
@@ -573,12 +575,12 @@ function BookingFlow() {
                       </p>
                     </div>
 
-                    <div className="mt-6 flex items-center justify-between gap-3">
-                      <Button variant="ghost" onClick={() => goStep(1)}>
+                    <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                      <Button variant="ghost" className="w-full sm:w-auto" onClick={() => goStep(1)}>
                         <ArrowLeft className="h-4 w-4" />
                         Kembali
                       </Button>
-                      <Button size="lg" disabled={!selectedSlot} onClick={() => goStep(3)}>
+                      <Button size="lg" className="w-full sm:w-auto" disabled={!selectedSlot} onClick={() => goStep(3)}>
                         Isi data diri
                         <ChevronRight className="h-4 w-4" />
                       </Button>
@@ -589,14 +591,14 @@ function BookingFlow() {
                 {/* ------------------------------ Step 3 ------------------------------ */}
                 {step === 3 && selectedService && selectedSlot ? (
                   <div>
-                    <div className="flex items-start justify-between gap-4">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
                       <div>
                         <h2 className="font-display text-2xl text-ink">Data diri & pembayaran</h2>
                         <p className="mt-1.5 text-sm text-muted">
                           Tidak perlu daftar akun. Nomor WhatsApp dipakai untuk konfirmasi dan link status booking.
                         </p>
                       </div>
-                      <Badge tone="sky">Langkah 3 dari 3</Badge>
+                      <Badge tone="sky" className="self-start">Langkah 3 dari 3</Badge>
                     </div>
 
                     <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -687,8 +689,8 @@ function BookingFlow() {
                       <TurnstileWidget onToken={setTurnstileToken} />
                     </div>
 
-                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
-                      <Button variant="ghost" onClick={() => goStep(2)} disabled={submitting}>
+                    <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+                      <Button variant="ghost" className="w-full sm:w-auto" onClick={() => goStep(2)} disabled={submitting}>
                         <ArrowLeft className="h-4 w-4" />
                         Ganti jadwal
                       </Button>
@@ -697,7 +699,7 @@ function BookingFlow() {
                         loading={submitting}
                         disabled={turnstileEnabled && !turnstileToken}
                         onClick={submitBooking}
-                        className="min-w-[15rem] flex-1 sm:flex-none"
+                        className="w-full sm:w-auto"
                       >
                         {submitting ? "Memproses…" : "Buat Booking & Lanjut Bayar"}
                         {!submitting ? <ChevronRight className="h-4 w-4" /> : null}
@@ -712,14 +714,14 @@ function BookingFlow() {
                   ← Lihat katalog layanan lengkap
                 </Link>
                 <a href={waLink(waNumber, waMessage)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-medium text-brand-deep hover:underline">
-                  <MessageCircle className="h-3.5 w-3.5" />
+                  <WhatsAppIcon className="h-3.5 w-3.5" />
                   Bingung? Tanya via WhatsApp
                 </a>
               </div>
             </div>
 
             {/* --------------------------- Summary sidebar --------------------------- */}
-            <aside className="lg:col-span-4">
+            <aside className="min-w-0 lg:col-span-4">
               <Card className="overflow-hidden lg:sticky lg:top-24">
                 {selectedService ? (
                   <>

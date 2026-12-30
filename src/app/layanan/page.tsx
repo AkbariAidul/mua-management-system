@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Check as CheckIcon, Clock, MessageCircle } from "lucide-react";
+import { Check as CheckIcon, Clock } from "lucide-react";
 import { PublicShell, usePublicData } from "@/components/public/PublicShell";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { SmartImage } from "@/components/SmartImage";
 import { Button, LoadingBlock, SectionTitle } from "@/components/ui";
 import { formatIDR, waLink } from "@/lib/utils";
@@ -141,7 +142,7 @@ function LayananContent() {
                       rel="noopener noreferrer"
                     >
                       <Button size="icon" variant="outline" aria-label={`Tanya ${service.name} via WhatsApp`}>
-                        <MessageCircle className="h-4 w-4" />
+                        <WhatsAppIcon className="h-4 w-4" />
                       </Button>
                     </a>
                     <Link href={`/booking?layanan=${service.slug}`}>
@@ -186,7 +187,7 @@ function LayananContent() {
         </div>
         <a href={waHref} target="_blank" rel="noopener noreferrer" className="mt-5 inline-block shrink-0 sm:mt-0">
           <Button variant="primary" className="bg-white text-brand-deep shadow-none hover:bg-brand-soft">
-            <MessageCircle className="h-4 w-4" />
+            <WhatsAppIcon className="h-4 w-4" />
             Konsultasi custom
           </Button>
         </a>

@@ -2,8 +2,9 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CalendarCheck, Check as CheckIcon, ChevronDown, Clock, MessageCircle, Send, Sparkles, Star, WalletCards } from "lucide-react";
+import { ArrowRight, CalendarCheck, Check as CheckIcon, ChevronDown, Clock, Send, Sparkles, Star, WalletCards } from "lucide-react";
 import { PublicShell, usePublicData } from "@/components/public/PublicShell";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { SmartImage } from "@/components/SmartImage";
 import { Button, Field, Input, LoadingBlock, SectionTitle, Select, Textarea, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
@@ -97,7 +98,6 @@ function HomeContent() {
   if (error && !data) return null;
 
   const dpPercent = settings?.dpPercent ?? 30;
-  const city = settings?.city || "Banjarmasin";
   const heroImage = settings?.heroImage || "/images/stock/hero-960.webp";
   const aboutImage = settings?.aboutImage || "/images/stock/about-960.webp";
   const primaryItem = previewItems[0];
@@ -111,12 +111,7 @@ function HomeContent() {
         <div className="relative mx-auto max-w-6xl px-4 pt-12 pb-10 sm:px-6 sm:pt-16 lg:pb-14">
           <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
             <div className="lg:col-span-6">
-              <p className="eyebrow">
-                <Sparkles className="h-3.5 w-3.5" />
-                Makeup artist di {city}
-              </p>
-
-              <h1 className="mt-5 font-display text-[2.4rem] leading-[1.14] text-ink sm:text-[3rem] lg:text-[3.45rem]">
+              <h1 className="font-display text-[2.4rem] leading-[1.14] text-ink sm:text-[3rem] lg:text-[3.45rem]">
                 Riasan yang bikin kamu <span className="text-brand">percaya diri</span> di setiap momen.
               </h1>
 
@@ -134,7 +129,7 @@ function HomeContent() {
                 </Link>
                 <a href={waHref} target="_blank" rel="noopener noreferrer" className="sm:w-auto">
                   <Button variant="outline" size="lg" className="w-full bg-white sm:w-auto">
-                    <MessageCircle className="h-4 w-4" />
+                    <WhatsAppIcon className="h-4 w-4" />
                     Konsultasi via WhatsApp
                   </Button>
                 </a>
@@ -433,7 +428,7 @@ function HomeContent() {
             <div className="mt-7">
               <a href={waHref} target="_blank" rel="noopener noreferrer">
                 <Button variant="outline" className="bg-white">
-                  <MessageCircle className="h-4 w-4" />
+                  <WhatsAppIcon className="h-4 w-4" />
                   Tanya-tanya dulu via WhatsApp
                 </Button>
               </a>
@@ -456,7 +451,7 @@ function HomeContent() {
             />
             <a href={waHref} target="_blank" rel="noopener noreferrer" className="mt-6 inline-block">
               <Button variant="outline" className="bg-white">
-                <MessageCircle className="h-4 w-4" />
+                <WhatsAppIcon className="h-4 w-4" />
                 Tanya via WhatsApp
               </Button>
             </a>
@@ -523,7 +518,7 @@ function HomeContent() {
                   variant="outline"
                   className="w-full border-white/40 bg-transparent text-white hover:border-white hover:bg-white/10 hover:text-white sm:w-auto"
                 >
-                  <MessageCircle className="h-4 w-4" />
+                  <WhatsAppIcon className="h-4 w-4" />
                   Konsultasi dulu
                 </Button>
               </a>

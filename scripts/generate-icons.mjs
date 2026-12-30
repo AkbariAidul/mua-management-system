@@ -11,8 +11,12 @@ const logoPath = path.join(imagesDir, "logo.png");
 await fs.mkdir(iconsDir, { recursive: true });
 await fs.mkdir(imagesDir, { recursive: true });
 
-// Header/logo lockup as WebP for fast loading.
-await sharp(logoPath).resize({ width: 480 }).webp({ quality: 90 }).toFile(path.join(imagesDir, "logo.webp"));
+// Header/logo lockup as WebP, cropped to its visible content (source bbox 376,232 788x531 + 16px padding).
+await sharp(logoPath)
+  .extract({ left: 360, top: 216, width: 820, height: 563 })
+  .resize({ width: 480 })
+  .webp({ quality: 90 })
+  .toFile(path.join(imagesDir, "logo.webp"));
 
 // Icon-only crop from the logo lockup (source is 1536x1024).
 const iconCrop = await sharp(logoPath)

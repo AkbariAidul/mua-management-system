@@ -187,7 +187,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
       <div className="min-h-dvh bg-paper">
         {/* Desktop sidebar */}
         <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 flex-col border-r border-line bg-white lg:flex">
-          <div className="flex h-16 items-center border-b border-line px-5">
+          <div className="flex h-20 items-center border-b border-line px-5">
             <BrandLogo href="/admin" name="RiasFlow" subtitle="Panel admin" />
           </div>
           <nav className="no-scrollbar flex-1 space-y-5 overflow-y-auto px-3 py-4">
@@ -231,42 +231,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
               ))}
             </SidebarSection>
           </nav>
-
-          <div className="border-t border-line p-3">
-            <div className="flex items-center gap-2.5 rounded-xl bg-paper px-3 py-2.5">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-brand-deep">
-                {(session.email[0] ?? "A").toUpperCase()}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-medium text-ink">{session.email}</p>
-                <p className="mt-0.5 text-xs text-muted">
-                  {session.isDemo ? "Mode demo lokal" : "Owner atau admin"}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={logout}
-                aria-label="Keluar"
-                title="Keluar"
-                className="grid h-8 w-8 place-items-center rounded-md text-muted transition-colors hover:bg-white hover:text-danger"
-              >
-                <LogOut className="h-4 w-4" />
-              </button>
-            </div>
-            <Link
-              href="/"
-              target="_blank"
-              className="mt-2 flex items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-medium text-muted transition-colors hover:bg-paper hover:text-ink"
-            >
-              <ExternalLink className="h-3.5 w-3.5" />
-              Lihat situs publik
-            </Link>
-          </div>
         </aside>
 
         {/* Mobile top bar */}
-        <header className="sticky top-0 z-40 flex h-14 items-center justify-between border-b border-line bg-white px-4 lg:hidden">
-          <BrandLogo href="/admin" name="RiasFlow" compact showSubtitle={false} />
+        <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-line bg-white px-4 lg:hidden">
+          <BrandLogo href="/admin" name="RiasFlow" compact />
           <div className="flex items-center gap-2">
             {backend.isDemo ? (
               <Badge tone="neutral" className="text-xs">
@@ -345,6 +314,36 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
         {/* Main content */}
         <div className="lg:pl-72">
+          <header className="sticky top-0 z-30 hidden h-16 items-center justify-end gap-2 border-b border-line bg-white/95 px-6 backdrop-blur lg:flex lg:px-8 2xl:px-10">
+            <Link
+              href="/"
+              target="_blank"
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-xs font-medium text-muted transition-colors hover:bg-paper hover:text-ink"
+            >
+              <ExternalLink className="h-3.5 w-3.5" />
+              Lihat situs publik
+            </Link>
+            <div className="flex items-center gap-2.5 rounded-xl border border-line bg-paper py-1.5 pr-1.5 pl-2">
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-brand-deep">
+                {(session.email[0] ?? "A").toUpperCase()}
+              </span>
+              <div className="min-w-0 max-w-[14rem]">
+                <p className="truncate text-xs font-medium text-ink">{session.email}</p>
+                <p className="mt-0.5 text-[0.68rem] text-muted">
+                  {session.isDemo ? "Mode demo lokal" : "Owner atau admin"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={logout}
+                aria-label="Keluar"
+                title="Keluar"
+                className="grid h-8 w-8 place-items-center rounded-md text-muted transition-colors hover:bg-white hover:text-danger"
+              >
+                <LogOut className="h-4 w-4" />
+              </button>
+            </div>
+          </header>
           <main className="mx-auto w-full max-w-[1600px] px-4 pt-5 pb-28 sm:px-6 lg:px-8 lg:pt-8 lg:pb-12 2xl:px-10">
             {loading && !snapshot ? (
               <LoadingBlock label="Memuat data admin…" />

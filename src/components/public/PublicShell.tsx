@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarPlus, Menu, MessageCircle, X } from "lucide-react";
+import { CalendarPlus, Menu, X } from "lucide-react";
 import { backend } from "@/lib/data";
 import { useAsync, useRealtimeRefresh } from "@/lib/hooks";
 import { waLink } from "@/lib/utils";
@@ -11,6 +11,7 @@ import type { PublicData } from "@/lib/types";
 import { Button } from "@/components/ui";
 import { InstallButton } from "@/components/InstallButton";
 import { BrandLogo } from "@/components/BrandLogo";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { Breadcrumb, type BreadcrumbItem } from "@/components/Breadcrumb";
 
 interface PublicContextValue {
@@ -112,7 +113,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
                 rel="noopener noreferrer"
                 className="hidden items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-ink-2 transition-colors hover:bg-paper hover:text-ink sm:inline-flex"
               >
-                <MessageCircle className="h-4 w-4" aria-hidden />
+                <WhatsAppIcon className="h-4 w-4" />
                 WhatsApp
               </a>
               <Link href="/booking" className="hidden sm:block">
@@ -158,7 +159,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
                 <div className="grid grid-cols-2 gap-3">
                   <a href={waHref} target="_blank" rel="noopener noreferrer">
                     <Button variant="outline" className="w-full">
-                      <MessageCircle className="h-4 w-4" />
+                      <WhatsAppIcon className="h-4 w-4" />
                       WhatsApp
                     </Button>
                   </a>
@@ -202,7 +203,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
           aria-label="Konsultasi via WhatsApp"
           className="fixed right-4 bottom-5 z-40 grid h-12 w-12 place-items-center rounded-full bg-moss text-white shadow-[0_12px_28px_rgba(18,128,92,0.3)] transition-transform hover:scale-105 sm:right-6"
         >
-          <MessageCircle className="h-5 w-5" />
+          <WhatsAppIcon className="h-6 w-6" />
         </a>
       </div>
     </PublicContext.Provider>
@@ -312,7 +313,7 @@ function PublicFooter({
             </ul>
             <a href={waHref} target="_blank" rel="noopener noreferrer" className="mt-5 inline-block">
               <Button size="sm" variant="primary">
-                <MessageCircle className="h-4 w-4" />
+                <WhatsAppIcon className="h-4 w-4" />
                 Chat WhatsApp
               </Button>
             </a>

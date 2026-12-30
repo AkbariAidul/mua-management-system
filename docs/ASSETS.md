@@ -53,9 +53,10 @@ Setiap foto di atas dikonversi ke WebP dalam tiga lebar (`480`, `960`, `1440` px
 | `public/images/demo/qris-sample.webp` | Gambar QRIS contoh untuk mode demo, diberi label "CONTOH". Bukan QRIS asli dan tidak bisa dibayar. |
 | `public/images/demo/proof-sample.webp` | Gambar bukti transfer contoh untuk mode demo, berlabel "CONTOH". |
 | `public/images/logo.png` | Sumber logo RiasFlow dari owner (1536×1024, latar transparan). |
-| `public/images/logo.webp` | Versi WebP logo RiasFlow untuk header, footer, dan halaman masuk. |
+| `public/images/logo.webp` | Versi WebP logo RiasFlow (dipotong ke area konten) untuk header, footer, dan halaman masuk. |
 | `public/images/og-cover.webp` | Gambar pratinjau berbagi (Open Graph), disusun dari foto hero dan logo RiasFlow. |
 | `public/icons/*.png`, `public/favicon.png`, `public/icon.svg` | Ikon PWA dan favicon, dibuat oleh `scripts/generate-icons.mjs` dari logo RiasFlow. |
+| Ikon WhatsApp di UI | `src/components/WhatsAppIcon.tsx`, dari [Simple Icons](https://simpleicons.org) (CC0), untuk tautan chat WhatsApp. |
 
 ## Font
 
