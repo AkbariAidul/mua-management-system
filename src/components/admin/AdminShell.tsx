@@ -12,6 +12,7 @@ import type { AdminSession, AdminSnapshot } from "@/lib/types";
 import { Badge, LoadingBlock, Spinner } from "@/components/ui";
 import { BrandLogo } from "@/components/BrandLogo";
 import { Breadcrumb, type BreadcrumbItem } from "@/components/Breadcrumb";
+import { AdminNotifications } from "./AdminNotifications";
 import {
   ACCOUNTING_NAV,
   CONTENT_NAV,
@@ -471,6 +472,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 <span className="hidden text-muted min-[390px]:inline">{TZ_LABEL}</span>
               </span>
             ) : null}
+            <AdminNotifications snapshot={snapshot} />
             {backend.isDemo ? (
               <Badge tone="neutral" className="hidden text-xs sm:inline-flex">
                 Demo
@@ -577,6 +579,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   <span className="text-muted">{TZ_LABEL}</span>
                 </span>
               ) : null}
+              <AdminNotifications snapshot={snapshot} />
               <div ref={accountMenuRef} className="relative">
               <button
                 type="button"
