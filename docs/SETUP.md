@@ -181,7 +181,7 @@ Melindungi formulir booking dari bot.
 
 Widget `RiasFlow Booking` (mode *Non-interactive*) sudah dibuat di akun Cloudflare untuk hostname `riasflow.pages.dev`, `localhost`, dan `127.0.0.1`. Site key sudah dipasang di environment variable Cloudflare Pages (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`). Secret key tetap harus dipasang di Supabase Edge Functions (`TURNSTILE_SECRET_KEY`) sebelum produksi; ambil dari Cloudflare Dashboard → Turnstile → widget tersebut.
 
-Token Turnstile berlaku 5 menit dan hanya bisa diverifikasi sekali. Widget di situs memakai refresh otomatis, menampilkan tombol coba lagi saat gagal, dan meminta token baru setelah percobaan booking gagal.
+Token Turnstile berlaku 5 menit dan hanya bisa diverifikasi sekali. Widget di situs memakai refresh otomatis, mencoba ulang otomatis dua kali saat challenge gagal, menampilkan tombol coba lagi saat gagal, dan meminta token baru setelah percobaan booking gagal.
 
 Jika membuat widget baru dari nol:
 
@@ -275,6 +275,7 @@ Perintah pemeriksaan:
 | Login gagal di mode produksi | Email belum dikonfirmasi | Konfirmasi user di Authentication → Users. |
 | Situs menampilkan data demo padahal sudah deploy | Env `NEXT_PUBLIC_SUPABASE_URL` / `ANON_KEY` belum terisi saat build | Isi variabel di Cloudflare Pages lalu deploy ulang. |
 | Booking gagal "Verifikasi keamanan belum selesai" | `TURNSTILE_SECRET_KEY` terpasang tetapi site key tidak ada / token tidak terkirim | Isi kedua variabel Turnstile atau kosongkan keduanya. |
+| Widget menampilkan "Verifikasi keamanan belum berhasil" | Ekstensi, pemblokir iklan, atau DevTools terbuka memblokir challenge Turnstile (misalnya kode 600010) | Tutup DevTools, matikan pemblokir untuk situs, atau coba browser lain. Widget sudah mencoba ulang otomatis dua kali. |
 | Sinkron Google gagal dengan pesan membagikan kalender | Kalender belum dibagikan ke `client_email` service account | Ulangi langkah 5b dengan izin *Make changes to events*. |
 | Sinkron Google gagal "ID Google Calendar belum diisi" | Kolom ID kalender kosong | Isi di **Pengaturan → Google Calendar** lalu Simpan. |
 | Sinkron Google gagal "GOOGLE_PRIVATE_KEY tidak valid" | Secret private key terpotong atau baris barunya rusak | Set ulang `GOOGLE_PRIVATE_KEY` (kutip tunggal, `\n` literal di PowerShell). |

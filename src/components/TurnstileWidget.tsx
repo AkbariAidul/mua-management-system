@@ -1,8 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { isRetryableTurnstileError } from "@/lib/turnstile";
 
 const SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "";
+const MAX_AUTO_RETRIES = 2;
 
 interface TurnstileApi {
   render: (el: HTMLElement, options: Record<string, unknown>) => string;
@@ -42,8 +44,10 @@ export function TurnstileWidget({ onToken }: { onToken: (token: string | null) =
   const widgetIdRef = useRef<string | null>(null);
   const onTokenRef = useRef(onToken);
   const [failed, setFailed] = useState(false);
+  const [unsupported, setUnsupported] = useState(false);
   const [challengeError, setChallengeError] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const autoRetriesRef = useRef(0);
 
   useEffect(() => {
     onTokenRef.current = onToken;
@@ -52,17 +56,33 @@ export function TurnstileWidget({ onToken }: { onToken: (token: string | null) =
   useEffect(() => {
     if (!SITE_KEY) return;
     let active = true;
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
     setFailed(false);
+    setUnsupported(false);
     setChallengeError(false);
+
+    const retryLater = () => {
+      if (!active) return;
+      if (autoRetriesRef.current >= MAX_AUTO_RETRIES) {
+        setChallengeError(true);
+        return;
+      }
+      autoRetriesRef.current += 1;
+      retryTimer = setTimeout(() => {
+        if (active) setAttempt((value) => value + 1);
+      }, 1000 * autoRetriesRef.current);
+    };
+
     loadScript()
       .then(() => {
         if (!active || !containerRef.current || !window.turnstile) return;
         widgetIdRef.current = window.turnstile.render(containerRef.current, {
           sitekey: SITE_KEY,
           theme: "light",
-          retry: "auto",
+          retry: "never",
           "refresh-expired": "auto",
           callback: (token: string) => {
+            autoRetriesRef.current = 0;
             setChallengeError(false);
             onTokenRef.current(token);
           },
@@ -71,12 +91,18 @@ export function TurnstileWidget({ onToken }: { onToken: (token: string | null) =
             onTokenRef.current(null);
           },
           "timeout-callback": () => {
-            setChallengeError(true);
             onTokenRef.current(null);
+            retryLater();
           },
-          "error-callback": () => {
-            setChallengeError(true);
+          "error-callback": (code?: number) => {
             onTokenRef.current(null);
+            console.warn("Verifikasi keamanan Turnstile gagal:", code);
+            if (isRetryableTurnstileError(code)) retryLater();
+            else setChallengeError(true);
+          },
+          "unsupported-callback": () => {
+            onTokenRef.current(null);
+            setUnsupported(true);
           },
         });
       })
@@ -85,6 +111,7 @@ export function TurnstileWidget({ onToken }: { onToken: (token: string | null) =
       });
     return () => {
       active = false;
+      if (retryTimer) clearTimeout(retryTimer);
       onTokenRef.current(null);
       const id = widgetIdRef.current;
       widgetIdRef.current = null;
@@ -101,16 +128,9 @@ export function TurnstileWidget({ onToken }: { onToken: (token: string | null) =
   const retry = useCallback(() => {
     onTokenRef.current(null);
     setFailed(false);
+    setUnsupported(false);
     setChallengeError(false);
-    const id = widgetIdRef.current;
-    if (id && window.turnstile) {
-      try {
-        window.turnstile.reset(id);
-        return;
-      } catch {
-        // fall through to remount
-      }
-    }
+    autoRetriesRef.current = 0;
     setAttempt((value) => value + 1);
   }, []);
 
@@ -125,9 +145,16 @@ export function TurnstileWidget({ onToken }: { onToken: (token: string | null) =
             Coba lagi
           </button>
         </p>
+      ) : unsupported ? (
+        <p className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-danger">
+          <span>Browser ini belum mendukung verifikasi keamanan. Coba browser lain.</span>
+          <button type="button" onClick={retry} className="underline underline-offset-2">
+            Coba lagi
+          </button>
+        </p>
       ) : challengeError ? (
         <p className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-danger">
-          <span>Verifikasi keamanan belum berhasil.</span>
+          <span>Verifikasi keamanan belum berhasil. Matikan pemblokir atau coba browser lain, lalu klik coba lagi.</span>
           <button type="button" onClick={retry} className="underline underline-offset-2">
             Coba lagi
           </button>
