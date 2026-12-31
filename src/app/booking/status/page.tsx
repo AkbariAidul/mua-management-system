@@ -19,6 +19,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { PublicShell, usePublicData } from "@/components/public/PublicShell";
+import { useRealtimeRefresh } from "@/lib/hooks";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { ImageDropzone } from "@/components/ImageDropzone";
 import { Badge, Button, Card, CopyButton, Field, Input, LoadingBlock, Textarea, useToast } from "@/components/ui";
@@ -56,6 +57,7 @@ function StatusView() {
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
   const { data: publicData } = usePublicData();
+  useRealtimeRefresh(() => setReloadKey((k) => k + 1), Boolean(token));
 
   useEffect(() => {
     try {

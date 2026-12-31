@@ -179,6 +179,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const mobileNavRef = useRef<HTMLElement>(null);
   const cacheEmailRef = useRef<string | null>(null);
   const reloadingRef = useRef(false);
+  const reloadQueuedRef = useRef(false);
 
   const fetchSnapshot = useCallback(async () => {
     const snap = await backend.adminSnapshot();
@@ -189,11 +190,18 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }, []);
 
   const reload = useCallback(async () => {
-    if (reloadingRef.current) return;
+    if (reloadingRef.current) {
+      reloadQueuedRef.current = true;
+      return;
+    }
     reloadingRef.current = true;
     try {
-      await fetchSnapshot();
+      do {
+        reloadQueuedRef.current = false;
+        await fetchSnapshot();
+      } while (reloadQueuedRef.current);
     } catch (err) {
+      reloadQueuedRef.current = false;
       const message = err instanceof Error ? err.message : "Gagal memuat data admin.";
       setError(message);
       if (/sesi admin|jwt|not admin|bukan admin/i.test(message)) {

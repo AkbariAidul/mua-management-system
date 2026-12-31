@@ -60,11 +60,15 @@ export function useRealtimeRefresh(callback: () => void, enabled = true): void {
     };
     document.addEventListener("visibilitychange", onVisibility);
     window.addEventListener("focus", schedule);
+    window.addEventListener("online", schedule);
+    window.addEventListener("pageshow", schedule);
     return () => {
       off();
       if (timer !== undefined) window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", onVisibility);
       window.removeEventListener("focus", schedule);
+      window.removeEventListener("online", schedule);
+      window.removeEventListener("pageshow", schedule);
     };
   }, [enabled]);
 }

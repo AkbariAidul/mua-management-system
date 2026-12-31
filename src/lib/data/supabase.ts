@@ -455,7 +455,22 @@ export const supabaseBackend: Backend = {
       .channel(`aliyya-sync-${crypto.randomUUID().slice(0, 8)}`)
       .on("postgres_changes", { event: "UPDATE", schema: "public", table: "realtime_signals" }, () => emitChange())
       .subscribe();
+    // Fallback ringan bila WebSocket realtime terputus: cek nomor versi sinyal saja.
+    let closed = false;
+    let lastVersion: number | null = null;
+    const checkSignal = async () => {
+      if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+      const { data, error } = await db().from("realtime_signals").select("version").eq("id", 1).maybeSingle();
+      if (closed || error || !data) return;
+      const version = num((data as Row).version);
+      if (lastVersion !== null && version !== lastVersion) emitChange();
+      lastVersion = version;
+    };
+    void checkSignal();
+    const pollTimer = setInterval(() => void checkSignal(), 20000);
     return () => {
+      closed = true;
+      clearInterval(pollTimer);
       offLocal();
       void db().removeChannel(channel);
     };

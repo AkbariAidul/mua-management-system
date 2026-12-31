@@ -108,7 +108,7 @@ function BookingListPage() {
           b.serviceName.toLowerCase().includes(needle)
         );
       })
-      .sort((a, b) => b.startAt.localeCompare(a.startAt));
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.startAt.localeCompare(a.startAt));
   }, [snapshot, query, statusFilter, dateFilter, today]);
 
   const counts = useMemo(() => {
