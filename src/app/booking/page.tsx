@@ -693,6 +693,12 @@ function BookingFlow() {
 
                     <div className="mt-5">
                       <TurnstileWidget key={turnstileAttempt} onToken={setTurnstileToken} />
+                      {turnstileEnabled ? (
+                        <p className="mt-2 text-xs leading-relaxed text-muted">
+                          Verifikasi keamanan ini hanya untuk membuat booking. Unggah bukti bayar di halaman status tanpa
+                          verifikasi keamanan tambahan.
+                        </p>
+                      ) : null}
                     </div>
 
                     <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">

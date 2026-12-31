@@ -510,12 +510,21 @@ export const supabaseBackend: Backend = {
     } | null;
     if (!res.ok) throw new Error(payload?.error || "Gagal menyimpan profil.");
     // JWT carries the old email until refreshed; RLS checks it on every admin request.
-    const { data: refreshed, error: refreshError } = await db().auth.refreshSession();
-    if (refreshError || !refreshed.session) {
-      throw new Error("Profil tersimpan, tetapi sesi perlu masuk ulang.");
+    const { data: refreshed } = await db().auth.refreshSession();
+    let user = refreshed.session?.user ?? null;
+    if (!user) {
+      // Admin password updates revoke refresh tokens; sign in again with the new password.
+      if (valid.password) {
+        const { data: relogin } = await db().auth.signInWithPassword({
+          email: valid.email,
+          password: valid.password,
+        });
+        user = relogin.session?.user ?? relogin.user ?? null;
+      }
+      if (!user) throw new Error("Profil tersimpan, tetapi sesi perlu masuk ulang.");
     }
     return (
-      sessionFromUser(refreshed.session.user) ?? {
+      sessionFromUser(user) ?? {
         email: payload?.data?.email ?? valid.email,
         isDemo: false,
         name: payload?.data?.name ?? valid.name,
