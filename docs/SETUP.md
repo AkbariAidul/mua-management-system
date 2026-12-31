@@ -28,12 +28,12 @@ Kuota free tier bisa berubah. Cek halaman harga resmi masing-masing layanan sebe
 ## 1. Buat project Supabase
 
 1. Masuk ke [supabase.com](https://supabase.com) lalu **New project**.
-2. Isi nama (mis. `aliyya-makeup`), database password, dan pilih **region Singapore** (`ap-southeast-1`).
+2. Isi nama (mis. `riasflow`), database password, dan pilih **region Singapore** (`ap-southeast-1`).
 3. Tunggu 1–2 menit sampai project siap.
 4. Buka **Project Settings → API**. Catat:
    - **Project URL** (mis. `https://abcdefgh.supabase.co`)
    - **anon / publishable key**
-5. Jangan pernah menaruh **service_role key** di frontend, GitHub, atau Cloudflare Pages. Key itu hanya dipakai Edge Functions (otomatis tersedia dari Supabase).
+5. Jangan pernah menaruh **service_role key** di frontend, GitHub, atau variabel `NEXT_PUBLIC_*`. Key itu dipakai Edge Functions Supabase (otomatis tersedia) dan server-side Cloudflare Pages Function `/api/admin-profile` (simpan sebagai secret di Cloudflare Pages, jangan plain text).
 
 ## 2. Jalankan skema database
 
@@ -179,12 +179,14 @@ Penting:
 
 Melindungi formulir booking dari bot.
 
-Widget `RiasFlow Booking` (mode *Managed*) sudah dibuat di akun Cloudflare untuk hostname `aliyya-makeup.pages.dev`, `localhost`, dan `127.0.0.1`. Site key sudah dipasang di environment variable Cloudflare Pages (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`). Secret key tetap harus dipasang di Supabase Edge Functions (`TURNSTILE_SECRET_KEY`) sebelum produksi; ambil dari Cloudflare Dashboard → Turnstile → widget tersebut.
+Widget `RiasFlow Booking` (mode *Non-interactive*) sudah dibuat di akun Cloudflare untuk hostname `riasflow.pages.dev`, `aliyya-makeup.pages.dev`, `localhost`, dan `127.0.0.1`. Site key sudah dipasang di environment variable Cloudflare Pages (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`). Secret key tetap harus dipasang di Supabase Edge Functions (`TURNSTILE_SECRET_KEY`) sebelum produksi; ambil dari Cloudflare Dashboard → Turnstile → widget tersebut.
+
+Token Turnstile berlaku 5 menit dan hanya bisa diverifikasi sekali. Widget di situs memakai refresh otomatis, menampilkan tombol coba lagi saat gagal, dan meminta token baru setelah percobaan booking gagal.
 
 Jika membuat widget baru dari nol:
 
-1. Cloudflare Dashboard → **Turnstile → Add widget**. Pilih mode *Managed*.
-2. Tambahkan hostname situs (mis. `aliyya-makeup.pages.dev` dan domain kustom bila ada).
+1. Cloudflare Dashboard → **Turnstile → Add widget**. Pilih mode *Non-interactive*.
+2. Tambahkan hostname situs (mis. `riasflow.pages.dev`, `aliyya-makeup.pages.dev` untuk domain lama, dan domain kustom bila ada).
 3. Salin **Site Key** → variabel `NEXT_PUBLIC_TURNSTILE_SITE_KEY` di Cloudflare Pages.
 4. Salin **Secret Key** → `TURNSTILE_SECRET_KEY` di secret Supabase Edge Functions (langkah 4).
 
@@ -192,7 +194,7 @@ Aturan: isi **keduanya** atau **kosongkan keduanya**. Jika hanya site key terisi
 
 ## 7. Deploy situs ke Cloudflare Pages
 
-Proyek Cloudflare Pages `aliyya-makeup` sudah terhubung ke repo GitHub `AkbariAidul/mua-management-system` (branch produksi `main`) dengan domain `https://aliyya-makeup.pages.dev`. Setiap push ke `main` memicu deploy produksi otomatis.
+Proyek Cloudflare Pages `riasflow` sudah terhubung ke repo GitHub `AkbariAidul/mua-management-system` (branch produksi `main`) dengan domain `https://riasflow.pages.dev`. Proyek lama `aliyya-makeup` tetap tersedia di `https://aliyya-makeup.pages.dev` sebagai cadangan. Setiap push ke `main` memicu deploy produksi otomatis. Folder `functions/` berisi Cloudflare Pages Function `/api/admin-profile` untuk perubahan profil admin.
 
 Jika membuat proyek baru dari nol:
 
@@ -211,10 +213,12 @@ Jika membuat proyek baru dari nol:
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon/publishable key Supabase |
    | `NEXT_PUBLIC_SITE_URL` | `https://<nama-project>.pages.dev` (ganti bila pakai domain kustom) |
    | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | site key Turnstile (opsional) |
+   | `SUPABASE_SERVICE_ROLE_KEY` | service role key Supabase (wajib tipe *Secret*, untuk Function `/api/admin-profile`) |
    | `NODE_VERSION` | `22` (tambahkan bila build gagal karena versi Node) |
 
 5. **Save and Deploy**. Karena situs memakai static export (`out/`), semua nilai `NEXT_PUBLIC_*` ditanam saat build. Setelah mengubah variabel, lakukan **Retry deployment** / deploy ulang.
 6. Domain kustom (opsional): **Custom domains → Set up a custom domain**. Jangan lupa perbarui `NEXT_PUBLIC_SITE_URL` lalu deploy ulang.
+7. Simpan `SUPABASE_SERVICE_ROLE_KEY` sebagai secret di Environment variables (Production dan Preview) sebelum menguji perubahan email atau password dari halaman **Profil**. Perubahan email langsung aktif tanpa tautan konfirmasi ke email lama atau baru; sesi admin diperbarui otomatis setelah disimpan.
 
 Cloudflare Pages dan Supabase Edge Functions sudah memakai CORS yang longgar (`*`) untuk mempermudah; ini aman karena autentikasi memakai token, bukan cookie.
 

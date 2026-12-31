@@ -7,7 +7,7 @@ import "./globals.css";
 import { ToastProvider } from "@/components/ui";
 import { ServiceWorkerRegister } from "@/components/ServiceWorkerRegister";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://aliyya-makeup.pages.dev";
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://riasflow.pages.dev";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),

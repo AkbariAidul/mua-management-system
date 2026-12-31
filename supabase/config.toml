@@ -1,4 +1,4 @@
-project_id = "aliyya-makeup"
+project_id = "riasflow"
 
 # Semua fungsi memverifikasi otorisasi sendiri:
 # - sync-calendar: token admin + tabel admin_users (requireAdmin)

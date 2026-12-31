@@ -490,21 +490,36 @@ export const supabaseBackend: Backend = {
   async updateProfile(input): Promise<AdminSession> {
     await requireAdmin();
     const valid = validateProfileInput(input);
-    const current = (await db().auth.getUser()).data.user;
-    const emailChanged = valid.email !== (current?.email ?? "").toLowerCase();
+    const { data: sessionData } = await db().auth.getSession();
+    const token = sessionData.session?.access_token;
+    if (!token) throw new Error("Sesi admin berakhir. Silakan masuk kembali.");
     // shortcut: replaced avatar files stay in the gallery bucket; add cleanup when storage grows.
-    const { data, error } = await db().auth.updateUser({
-      data: { full_name: valid.name, avatar_url: input.avatarUrl ?? null },
-      ...(emailChanged ? { email: valid.email } : {}),
-      ...(valid.password ? { password: valid.password } : {}),
-    });
-    if (error) throw new Error(error.message);
-    return (
-      sessionFromUser(data.user) ?? {
-        email: emailChanged ? current?.email ?? valid.email : valid.email,
-        isDemo: false,
+    const res = await fetch("/api/admin-profile", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({
         name: valid.name,
+        email: valid.email,
+        password: valid.password,
         avatarUrl: input.avatarUrl ?? null,
+      }),
+    });
+    const payload = (await res.json().catch(() => null)) as {
+      data?: { email?: string; name?: string; avatarUrl?: string | null };
+      error?: string;
+    } | null;
+    if (!res.ok) throw new Error(payload?.error || "Gagal menyimpan profil.");
+    // JWT carries the old email until refreshed; RLS checks it on every admin request.
+    const { data: refreshed, error: refreshError } = await db().auth.refreshSession();
+    if (refreshError || !refreshed.session) {
+      throw new Error("Profil tersimpan, tetapi sesi perlu masuk ulang.");
+    }
+    return (
+      sessionFromUser(refreshed.session.user) ?? {
+        email: payload?.data?.email ?? valid.email,
+        isDemo: false,
+        name: payload?.data?.name ?? valid.name,
+        avatarUrl: payload?.data?.avatarUrl ?? input.avatarUrl ?? null,
       }
     );
   },

@@ -47,9 +47,6 @@ export default function AdminProfilePage() {
         setEmail(updated.email || cleanEmail);
         setPassword("");
         setAvatarUrl(updated.avatarUrl ?? null);
-        if (!session.isDemo && updated.email.toLowerCase() !== cleanEmail) {
-          show("Perubahan email menunggu konfirmasi. Cek tautan di email lama dan baru.", "info");
-        }
       },
       "Profil disimpan.",
     );
@@ -99,7 +96,7 @@ export default function AdminProfilePage() {
               hint={
                 session.isDemo
                   ? "Email login demo lokal."
-                  : "Perubahan email perlu dikonfirmasi lewat tautan yang dikirim ke email lama dan baru."
+                  : "Email langsung aktif setelah disimpan. Gunakan email ini untuk masuk berikutnya."
               }
             >
               <Input
@@ -109,7 +106,7 @@ export default function AdminProfilePage() {
                 autoComplete="email"
               />
             </Field>
-            <Field label="Password baru" hint="Minimal 6 karakter. Kosongkan jika tidak diubah.">
+            <Field label="Password baru" hint="Minimal 6 karakter. Kosongkan jika tidak diubah. Password baru langsung aktif setelah disimpan.">
               <Input
                 type="password"
                 value={password}

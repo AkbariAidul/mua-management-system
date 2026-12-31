@@ -39,6 +39,7 @@ src/
       seed.ts                data awal mode demo
 public/
   manifest.webmanifest, sw.js, icons/, images/stock/, images/demo/
+functions/api/admin-profile.ts  Cloudflare Pages Function: ubah profil admin lewat Supabase Admin API
 supabase/
   migrations/0001_init.sql   skema, RLS, RPC, seed
   functions/                 Edge Functions + _shared
@@ -53,7 +54,7 @@ docs/                        SETUP, ASSETS, ARCHITECTURE
 `src/lib/data/index.ts` mengekspor satu objek `backend` bertipe `Backend` (`src/lib/backend.ts`). Semua halaman memanggil `backend.*`; tidak ada halaman yang mengimpor Supabase langsung.
 
 - `demoBackend`: state di `localStorage` (`aliyya.demo.state.v2`), sesi admin palsu di `aliyya.demo.session.v1` (email valid + password minimal 6 karakter). Data seed tanggal relatif terhadap hari ini dan mencakup semua modul admin (booking, pembayaran, konten, ulasan, blokir jadwal, beban, akuntansi, dan periode ditutup). Sidebar menampilkan badge total data per menu. Dipakai untuk pratinjau dan pengujian UI tanpa akun Supabase.
-- `supabaseBackend`: membaca/menulis tabel langsung untuk operasi admin (dijaga RLS), dan memanggil Edge Function untuk operasi publik tanpa login. Profil admin (nama, foto) disimpan di `user_metadata` Supabase Auth; perubahan email disinkronkan ke `admin_users` lewat trigger di `0004_admin_profile.sql`.
+- `supabaseBackend`: membaca/menulis tabel langsung untuk operasi admin (dijaga RLS), dan memanggil Edge Function untuk operasi publik tanpa login. Profil admin (nama, email, password, foto) diubah lewat Cloudflare Pages Function `/api/admin-profile` yang memakai Supabase Admin API dengan `email_confirm: true`, lalu klien me-refresh sesi agar JWT memakai email baru. Perubahan email disinkronkan ke `admin_users` (trigger `0004_admin_profile.sql` atau PATCH dari Function) sehingga email baru langsung aktif tanpa tautan konfirmasi.
 
 Perbedaan yang disengaja antar-adapter dijaga seminimal mungkin; logika bisnis murni (slot, harga, jurnal) tinggal di `src/lib/booking.ts` dan `src/lib/accounting.ts` dan diuji Vitest.
 

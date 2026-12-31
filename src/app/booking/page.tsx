@@ -62,6 +62,7 @@ function BookingFlow() {
   const [notes, setNotes] = useState("");
   const [paymentOption, setPaymentOption] = useState<PaymentOption>("dp");
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileAttempt, setTurnstileAttempt] = useState(0);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -221,6 +222,11 @@ function BookingFlow() {
       router.push(`/booking/status/?token=${encodeURIComponent(result.booking.lookupToken)}&new=1`);
     } catch (err) {
       show(err instanceof Error ? err.message : "Booking gagal dibuat.", "error");
+      if (turnstileEnabled) {
+        // Turnstile tokens are single-use; issue a fresh one for the next attempt.
+        setTurnstileToken(null);
+        setTurnstileAttempt((value) => value + 1);
+      }
       if (selectedService && today) {
         backend
           .getAvailability({ serviceId: selectedService.id, quoteToken: quoteToken ?? undefined, fromDate: today, days: 14, hours })
@@ -686,7 +692,7 @@ function BookingFlow() {
                     </div>
 
                     <div className="mt-5">
-                      <TurnstileWidget onToken={setTurnstileToken} />
+                      <TurnstileWidget key={turnstileAttempt} onToken={setTurnstileToken} />
                     </div>
 
                     <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
