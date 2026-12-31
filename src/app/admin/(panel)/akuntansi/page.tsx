@@ -74,8 +74,9 @@ export default function AdminAccountingHubPage() {
         <HintBanner tone="sky">
           <span className="font-medium">Alur singkat</span>
           <span className="mt-1 block">
-            Pembayaran klien → Dr Kas/Bank, Cr Uang Muka Pelanggan. Booking selesai → Dr Uang Muka + Dr Piutang, Cr
-            Pendapatan Jasa. Pelunasan → Dr Kas/Bank, Cr Piutang Usaha. Beban → Dr Beban, Cr Kas/Bank.
+            Pembayaran klien → Dr Kas/Bank, Cr Uang Muka Pelanggan. Booking selesai → jika sisa dilunasi saat jasa
+            diberikan, Dr Uang Muka + Dr Kas/Bank, Cr Pendapatan Jasa; jika belum dibayar, Dr Uang Muka + Dr Piutang Usaha,
+            Cr Pendapatan Jasa. Pelunasan piutang → Dr Kas/Bank, Cr Piutang Usaha. Beban → Dr Beban, Cr Kas/Bank.
           </span>
         </HintBanner>
       </div>

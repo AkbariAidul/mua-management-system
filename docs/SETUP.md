@@ -232,7 +232,7 @@ Cloudflare Pages dan Supabase Edge Functions sudah memakai CORS yang longgar (`*
    - booking menjadi **Terkonfirmasi**,
    - jurnal otomatis muncul di **Akuntansi → Jurnal Umum** (debit kas/bank, kredit Uang Muka Pelanggan),
    - acara muncul di Google Calendar owner (sinkron otomatis setelah verifikasi; jika gagal, klik **Sinkronkan** di halaman Kalender atau detail booking).
-6. Uji **Selesaikan** booking: pendapatan diakui, piutang tercatat bila belum lunas. Uji **Catat Pembayaran** untuk pelunasan.
+6. Uji **Selesaikan** booking. Untuk booking yang baru membayar DP, pilih apakah sisa tagihan dilunasi saat layanan selesai (masuk kas/bank) atau menjadi piutang usaha. Pastikan pendapatan diakui saat booking selesai. Uji **Catat Pembayaran** untuk melunasi piutang setelah booking selesai.
 7. Buka mode demo lokal (`pnpm dev` tanpa `.env.local`) bila ingin mencoba alur lain seperti pembatalan, beban, tutup buku tanpa menyentuh data produksi.
 
 Data booking uji coba sebaiknya bukan data pelanggan asli. Aplikasi tidak menyediakan hapus booking; koreksi dilakukan lewat pembatalan dan jurnal balik agar jejak akuntansi tetap utuh.

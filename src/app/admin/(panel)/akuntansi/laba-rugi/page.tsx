@@ -140,8 +140,9 @@ export default function IncomeStatementPage() {
           <span className="font-medium">Cara membaca</span>
           <span className="mt-1 block">
             Pendapatan diakui saat booking ditandai Selesai, bukan saat DP diterima. DP dan pelunasan sebelum layanan
-            selesai tercatat sebagai uang muka pelanggan (liabilitas). Beban dicatat dari menu Beban operasional atau
-            jurnal manual. Jurnal balik mengurangi pendapatan atau beban pada tanggal jurnal balik dibuat.
+            selesai tercatat sebagai uang muka pelanggan (liabilitas). Saat menyelesaikan booking, pilih apakah sisa
+            dilunasi saat jasa diberikan (kas/bank) atau menjadi piutang usaha. Beban dicatat dari menu Beban operasional
+            atau jurnal manual. Jurnal balik mengurangi pendapatan atau beban pada tanggal jurnal balik dibuat.
           </span>
         </HintBanner>
       </div>

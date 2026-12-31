@@ -469,20 +469,59 @@ export function CompleteBookingModal({ bookingId, onClose }: { bookingId: string
   const deposit = snapshot?.accounts.find((a) => a.systemKey === "customer_deposit");
   const receivable = snapshot?.accounts.find((a) => a.systemKey === "accounts_receivable");
   const revenue = snapshot?.accounts.find((a) => a.systemKey === "service_revenue");
+  const accounts = snapshot ? cashAccounts(snapshot) : [];
+  const [settlementMode, setSettlementMode] = useState<"receivable" | "settle">("receivable");
+  const [settleMethod, setSettleMethod] = useState<PaymentMethod>("transfer");
+  const [settleAccountId, setSettleAccountId] = useState("");
+
+  useEffect(() => {
+    if (!bookingId) return;
+    setSettlementMode("receivable");
+    setSettleMethod("transfer");
+    const bankAccountId = snapshot?.settings.bankAccounts.find((b) => b.isActive)?.accountingAccountId;
+    setSettleAccountId(
+      accounts.find((a) => a.id === bankAccountId && a.isActive)?.id ?? accounts.find((a) => a.isActive)?.id ?? "",
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bookingId]);
 
   const paidPart = booking ? Math.min(booking.amountPaid, booking.totalAmount) : 0;
   const unpaidPart = booking ? booking.totalAmount - paidPart : 0;
+  const selectedCash = accounts.find((a) => a.id === settleAccountId) ?? null;
+  const settling = unpaidPart > 0 && settlementMode === "settle";
+  const canSubmit =
+    Boolean(booking) &&
+    booking?.status === "confirmed" &&
+    Boolean(deposit && receivable && revenue) &&
+    (!settling || Boolean(selectedCash));
 
   const submit = async () => {
-    if (!booking) return;
+    if (!booking || !canSubmit) return;
     await run(
       "complete",
       async () => {
-        await backend.completeBooking(booking.id);
+        if (settling) {
+          await backend.recordPayment(booking.id, {
+            amount: unpaidPart,
+            method: settleMethod,
+            accountingAccountId: settleAccountId,
+            proofNote: "Pelunasan saat jasa selesai",
+          });
+          try {
+            await backend.completeBooking(booking.id);
+          } catch {
+            await reload();
+            throw new Error("Pelunasan sudah tercatat. Selesaikan booking sekali lagi untuk mengakui pendapatan.");
+          }
+        } else {
+          await backend.completeBooking(booking.id);
+        }
         await reload();
         onClose();
       },
-      "Booking ditandai selesai. Pendapatan jasa sudah diakui di jurnal.",
+      settling
+        ? "Booking selesai. Pelunasan sisa dicatat sebagai kas masuk dan pendapatan jasa sudah diakui."
+        : "Booking ditandai selesai. Pendapatan jasa sudah diakui di jurnal.",
     );
   };
 
@@ -497,9 +536,9 @@ export function CompleteBookingModal({ bookingId, onClose }: { bookingId: string
           <Button variant="ghost" onClick={onClose} disabled={busy !== null}>
             Batal
           </Button>
-          <Button variant="primary" loading={busy === "complete"} onClick={submit} disabled={!booking || booking.status !== "confirmed"}>
+          <Button variant="primary" loading={busy === "complete"} onClick={submit} disabled={!canSubmit}>
             <CheckIcon className="h-4 w-4" />
-            Tandai Selesai
+            {settling ? "Selesai & Catat Pelunasan" : "Tandai Selesai"}
           </Button>
         </>
       }
@@ -512,32 +551,111 @@ export function CompleteBookingModal({ bookingId, onClose }: { bookingId: string
             Layanan sudah selesai dilakukan? Pendapatan sebesar total layanan akan diakui pada tanggal hari ini (WITA),
             bukan saat pembayaran diterima. Setelah selesai, booking tidak bisa dibatalkan; koreksi memakai jurnal balik.
           </p>
-          <div className="rounded-xl border border-line bg-ink p-4 font-sans tabular-nums text-xs leading-relaxed text-white/65">
-            <p className="mb-2 font-sans text-xs font-medium text-white/60">Jurnal pengakuan pendapatan</p>
-            {paidPart > 0 ? (
-              <p>
-                Dr {deposit.name} <span className="text-white">{formatIDR(paidPart)}</span>
-              </p>
-            ) : null}
-            {unpaidPart > 0 ? (
-              <p>
-                Dr {receivable.name} <span className="text-white">{formatIDR(unpaidPart)}</span>
-              </p>
-            ) : null}
-            <p>
-              Cr {revenue.name} <span className="text-white">{formatIDR(booking.totalAmount)}</span>
-            </p>
-          </div>
+
           {unpaidPart > 0 ? (
+            <Field
+              label="Status sisa pembayaran saat jasa selesai"
+              hint="Pilih pelunasan langsung atau biarkan sisa menjadi piutang usaha."
+            >
+              <Select
+                value={settlementMode}
+                onChange={(e) => setSettlementMode(e.target.value as "receivable" | "settle")}
+              >
+                <option value="receivable">Belum dibayar, sisa jadi piutang usaha</option>
+                <option value="settle">Lunas saat jasa selesai, catat kas masuk</option>
+              </Select>
+            </Field>
+          ) : null}
+
+          {settling ? (
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Metode pelunasan">
+                <Select value={settleMethod} onChange={(e) => setSettleMethod(e.target.value as PaymentMethod)}>
+                  {METHOD_OPTIONS.map((m) => (
+                    <option key={m.value} value={m.value}>
+                      {m.label}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label="Masuk ke akun kas/bank" hint={`Mencatat pelunasan ${formatIDR(unpaidPart)}.`}>
+                <Select value={settleAccountId} onChange={(e) => setSettleAccountId(e.target.value)}>
+                  <option value="">Pilih akun</option>
+                  {accounts.map((acc) => (
+                    <option key={acc.id} value={acc.id}>
+                      {acc.code} · {acc.name}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+            </div>
+          ) : null}
+
+          <div className="rounded-xl border border-line bg-ink p-4 font-sans tabular-nums text-xs leading-relaxed text-white/65">
+            <p className="mb-2 font-sans text-xs font-medium text-white/60">
+              {settling ? "Jurnal saat booking selesai" : "Jurnal pengakuan pendapatan"}
+            </p>
+            {settling && selectedCash ? (
+              <>
+                <p>Pelunasan sisa:</p>
+                <p>
+                  Dr {selectedCash.name} <span className="text-white">{formatIDR(unpaidPart)}</span>
+                </p>
+                <p>
+                  Cr {deposit.name} <span className="text-white">{formatIDR(unpaidPart)}</span>
+                </p>
+                <p className="mt-2">Pengakuan pendapatan:</p>
+                <p>
+                  Dr {deposit.name} <span className="text-white">{formatIDR(booking.totalAmount)}</span>
+                </p>
+                <p>
+                  Cr {revenue.name} <span className="text-white">{formatIDR(booking.totalAmount)}</span>
+                </p>
+              </>
+            ) : settling ? (
+              <p>Pilih akun kas/bank tujuan pelunasan untuk melihat jurnal.</p>
+            ) : (
+              <>
+                {paidPart > 0 ? (
+                  <p>
+                    Dr {deposit.name} <span className="text-white">{formatIDR(paidPart)}</span>
+                  </p>
+                ) : null}
+                {unpaidPart > 0 ? (
+                  <p>
+                    Dr {receivable.name} <span className="text-white">{formatIDR(unpaidPart)}</span>
+                  </p>
+                ) : null}
+                <p>
+                  Cr {revenue.name} <span className="text-white">{formatIDR(booking.totalAmount)}</span>
+                </p>
+              </>
+            )}
+          </div>
+
+          {unpaidPart > 0 && settling ? (
+            selectedCash ? (
+              <div className="rounded-xl border border-moss/25 bg-moss-soft px-4 py-3 text-xs leading-relaxed text-moss">
+                Sisa <strong className="font-medium">{formatIDR(unpaidPart)}</strong> dicatat sebagai pelunasan kas masuk ke{" "}
+                <strong className="font-medium">{selectedCash.name}</strong>. Setelah itu seluruh uang muka pelanggan{" "}
+                {formatIDR(booking.totalAmount)} dipindahkan menjadi pendapatan.
+              </div>
+            ) : (
+              <div className="rounded-xl border border-danger/25 bg-danger-soft px-4 py-3 text-xs leading-relaxed text-danger">
+                Pilih akun kas/bank tujuan pelunasan terlebih dahulu.
+              </div>
+            )
+          ) : unpaidPart > 0 ? (
             <div className="rounded-xl border border-ochre/25 bg-ochre-soft px-4 py-3 text-xs leading-relaxed text-ochre">
               Masih ada sisa pembayaran <strong className="font-medium">{formatIDR(unpaidPart)}</strong>. Sisa ini tercatat
-              sebagai piutang usaha. Setelah klien melunasi, catat lewat tombol <strong>Catat Pelunasan</strong>.
+              sebagai piutang usaha. Setelah klien melunasi, catat lewat tombol <strong>Catat Pembayaran</strong>.
             </div>
           ) : (
             <div className="rounded-xl border border-moss/25 bg-moss-soft px-4 py-3 text-xs leading-relaxed text-moss">
               Booking sudah lunas. Seluruh uang muka pelanggan ({formatIDR(paidPart)}) akan dipindahkan menjadi pendapatan.
             </div>
           )}
+
           {booking.status !== "confirmed" ? (
             <div className="rounded-xl border border-danger/25 bg-danger-soft px-4 py-3 text-xs text-danger">
               Hanya booking berstatus Terkonfirmasi yang bisa diselesaikan.
