@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
 import { PublicShell, usePublicData } from "@/components/public/PublicShell";
 import { SmartImage } from "@/components/SmartImage";
@@ -17,15 +16,8 @@ export default function GaleriPage() {
 
 function GaleriContent() {
   const { data, loading, error } = usePublicData();
-  const [categoryParam, setCategoryParam] = useState<string | null>(null);
+  const [categoryId, setCategoryId] = useState<string>("all");
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
-
-  useEffect(() => {
-    const sync = () => setCategoryParam(new URLSearchParams(window.location.search).get("kategori"));
-    sync();
-    window.addEventListener("popstate", sync);
-    return () => window.removeEventListener("popstate", sync);
-  }, []);
 
   const items = data?.galleryItems ?? [];
   const categories = data?.galleryCategories ?? [];
@@ -33,18 +25,10 @@ function GaleriContent() {
     () => categories.filter((c) => items.some((i) => i.categoryId === c.id)),
     [categories, items],
   );
-  const activeCategoryItem = categoriesWithItems.find(
-    (c) => c.slug === categoryParam || c.id === categoryParam,
-  );
-  const categoryId = activeCategoryItem?.id ?? "all";
   const filtered = useMemo(
     () => (categoryId === "all" ? items : items.filter((i) => i.categoryId === categoryId)),
     [categoryId, items],
   );
-
-  useEffect(() => {
-    setActiveIndex(null);
-  }, [categoryId]);
 
   const close = useCallback(() => setActiveIndex(null), []);
   const step = useCallback(
@@ -93,9 +77,12 @@ function GaleriContent() {
       </div>
 
       <div className="no-scrollbar mt-8 flex gap-2 overflow-x-auto pb-1">
-        <Link
-          href="/galeri"
-          onClick={() => setCategoryParam(null)}
+        <button
+          type="button"
+          onClick={() => {
+            setCategoryId("all");
+            setActiveIndex(null);
+          }}
           className={`shrink-0 rounded-full px-4 py-2 text-sm transition-colors ${
             categoryId === "all"
               ? "bg-brand font-semibold text-white shadow-[0_6px_16px_rgba(122,36,27,0.22)]"
@@ -103,12 +90,15 @@ function GaleriContent() {
           }`}
         >
           Semua
-        </Link>
+        </button>
         {categoriesWithItems.map((cat) => (
-          <Link
+          <button
             key={cat.id}
-            href={`/galeri?kategori=${encodeURIComponent(cat.slug)}`}
-            onClick={() => setCategoryParam(cat.slug)}
+            type="button"
+            onClick={() => {
+              setCategoryId(cat.id);
+              setActiveIndex(null);
+            }}
             className={`shrink-0 rounded-full px-4 py-2 text-sm transition-colors ${
               categoryId === cat.id
                 ? "bg-brand font-semibold text-white shadow-[0_6px_16px_rgba(122,36,27,0.22)]"
@@ -116,12 +106,14 @@ function GaleriContent() {
             }`}
           >
             {cat.name}
-          </Link>
+          </button>
         ))}
       </div>
 
-      {activeCategoryItem ? (
-        <p className="mt-4 text-sm text-muted">{activeCategoryItem.description}</p>
+      {categoryId !== "all" ? (
+        <p className="mt-4 text-sm text-muted">
+          {categories.find((c) => c.id === categoryId)?.description}
+        </p>
       ) : null}
 
       {filtered.length === 0 ? (
