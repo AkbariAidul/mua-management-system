@@ -38,6 +38,11 @@ function loadScript(): Promise<void> {
   return scriptPromise;
 }
 
+export function preloadTurnstile() {
+  if (!SITE_KEY || typeof window === "undefined" || window.turnstile) return;
+  void loadScript().catch(() => undefined);
+}
+
 /** Cloudflare Turnstile (free). Renders nothing when the site key is not configured. */
 export function TurnstileWidget({ onToken }: { onToken: (token: string | null) => void }) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -46,6 +51,7 @@ export function TurnstileWidget({ onToken }: { onToken: (token: string | null) =
   const [failed, setFailed] = useState(false);
   const [unsupported, setUnsupported] = useState(false);
   const [challengeError, setChallengeError] = useState(false);
+  const [hasToken, setHasToken] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const autoRetriesRef = useRef(0);
 
@@ -84,23 +90,28 @@ export function TurnstileWidget({ onToken }: { onToken: (token: string | null) =
           callback: (token: string) => {
             autoRetriesRef.current = 0;
             setChallengeError(false);
+            setHasToken(true);
             onTokenRef.current(token);
           },
           "expired-callback": () => {
+            setHasToken(false);
             setChallengeError(false);
             onTokenRef.current(null);
           },
           "timeout-callback": () => {
+            setHasToken(false);
             onTokenRef.current(null);
             retryLater();
           },
           "error-callback": (code?: number) => {
+            setHasToken(false);
             onTokenRef.current(null);
             console.warn("Verifikasi keamanan Turnstile gagal:", code);
             if (isRetryableTurnstileError(code)) retryLater();
             else setChallengeError(true);
           },
           "unsupported-callback": () => {
+            setHasToken(false);
             onTokenRef.current(null);
             setUnsupported(true);
           },
@@ -130,6 +141,7 @@ export function TurnstileWidget({ onToken }: { onToken: (token: string | null) =
     setFailed(false);
     setUnsupported(false);
     setChallengeError(false);
+    setHasToken(false);
     autoRetriesRef.current = 0;
     setAttempt((value) => value + 1);
   }, []);
@@ -159,6 +171,8 @@ export function TurnstileWidget({ onToken }: { onToken: (token: string | null) =
             Coba lagi
           </button>
         </p>
+      ) : !hasToken ? (
+        <p className="mt-2 text-xs text-muted">Menyiapkan verifikasi keamanan...</p>
       ) : null}
     </div>
   );

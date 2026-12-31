@@ -181,7 +181,7 @@ Melindungi formulir booking dari bot.
 
 Widget `RiasFlow Booking` (mode *Non-interactive*) sudah dibuat di akun Cloudflare untuk hostname `riasflow.pages.dev`, `localhost`, dan `127.0.0.1`. Site key sudah dipasang di environment variable Cloudflare Pages (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`). Secret key tetap harus dipasang di Supabase Edge Functions (`TURNSTILE_SECRET_KEY`) sebelum produksi; ambil dari Cloudflare Dashboard → Turnstile → widget tersebut.
 
-Token Turnstile berlaku 5 menit dan hanya bisa diverifikasi sekali. Widget di situs memakai refresh otomatis, mencoba ulang otomatis dua kali saat challenge gagal, menampilkan tombol coba lagi saat gagal, dan meminta token baru setelah percobaan booking gagal.
+Skrip Turnstile dimuat sejak halaman booking dibuka agar widget lebih cepat muncul. Token Turnstile berlaku 5 menit dan hanya bisa diverifikasi sekali. Widget di situs memakai refresh otomatis, mencoba ulang otomatis dua kali saat challenge gagal, menampilkan tombol coba lagi saat gagal, dan meminta token baru setelah percobaan booking gagal.
 
 Jika membuat widget baru dari nol:
 

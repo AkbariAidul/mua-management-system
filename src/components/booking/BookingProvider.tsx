@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { usePublicData } from "@/components/public/PublicShell";
-import { turnstileEnabled } from "@/components/TurnstileWidget";
+import { preloadTurnstile, turnstileEnabled } from "@/components/TurnstileWidget";
 import { useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
 import { calculateDue, calculateTotal, serviceDurationMinutes } from "@/lib/booking";
@@ -138,6 +138,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
   const quoteToken = hydrated ? urlQuote : null;
 
   useEffect(() => {
+    preloadTurnstile();
     const draft = readDraft();
     if (draft) {
       selectedServiceIdRef.current = draft.selectedServiceId;
