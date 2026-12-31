@@ -11,6 +11,7 @@ import type { PublicData } from "@/lib/types";
 import { Button } from "@/components/ui";
 import { InstallButton } from "@/components/InstallButton";
 import { BrandLogo } from "@/components/BrandLogo";
+import { SmartImage } from "@/components/SmartImage";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { Breadcrumb, type BreadcrumbItem } from "@/components/Breadcrumb";
 
@@ -458,6 +459,18 @@ function PublicFooter({
             © {year} {brandName}. Semua hak dilindungi.
           </p>
           <div className="flex flex-wrap items-center gap-4">
+            <span className="inline-flex items-center gap-2">
+              Dikembangkan oleh
+              <span className="inline-flex items-center rounded-full bg-white px-3 py-1.5">
+                <SmartImage
+                  src="/images/shift-digital.png"
+                  alt="Shift Digital Indonesia"
+                  width={360}
+                  height={104}
+                  className="h-5 w-auto"
+                />
+              </span>
+            </span>
             <InstallButton className="text-white/70 hover:bg-white/10 hover:text-white" label="Pasang aplikasi" />
             {backend.isDemo ? <span className="text-white/60">Mode demo lokal</span> : null}
           </div>
