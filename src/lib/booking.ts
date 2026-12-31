@@ -11,6 +11,7 @@ import {
 } from "./time";
 import type {
   Booking,
+  BookingLocationType,
   BookingStatus,
   DayAvailability,
   GoogleBusyEvent,
@@ -43,6 +44,79 @@ export const PAYMENT_STATUS_LABEL: Record<PaymentStatus, string> = {
   dp_paid: "DP terbayar",
   paid: "Lunas",
 };
+
+export const BOOKING_LOCATION_LABEL: Record<BookingLocationType, string> = {
+  studio: "Di studio",
+  onsite: "Onsite",
+};
+
+export interface BookingLocationInput {
+  locationType?: string | null;
+  eventAddress?: string | null;
+  eventMapsUrl?: string | null;
+  peopleCount?: number | string | null;
+}
+
+export interface NormalizedBookingLocation {
+  locationType: BookingLocationType;
+  eventAddress: string;
+  eventMapsUrl: string;
+  peopleCount: number | null;
+}
+
+/** Validates operational booking fields. Studio bookings clear the onsite address. */
+export function normalizeBookingLocation(input: BookingLocationInput): NormalizedBookingLocation {
+  const locationType: BookingLocationType = input.locationType === "onsite" ? "onsite" : "studio";
+  const rawAddress = (input.eventAddress ?? "").trim();
+  const rawMaps = (input.eventMapsUrl ?? "").trim();
+  if (rawAddress.length > 300) throw new Error("Alamat lokasi maksimal 300 karakter.");
+  if (locationType === "onsite" && rawAddress.length < 5) {
+    throw new Error("Alamat lokasi onsite wajib diisi minimal 5 karakter.");
+  }
+  if (rawMaps.length > 500) throw new Error("Link Google Maps maksimal 500 karakter.");
+  if (rawMaps) {
+    let parsed: URL;
+    try {
+      parsed = new URL(rawMaps);
+    } catch {
+      throw new Error("Link Google Maps harus berupa URL http atau https yang valid.");
+    }
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      throw new Error("Link Google Maps harus berupa URL http atau https yang valid.");
+    }
+  }
+  let peopleCount: number | null = null;
+  const rawPeople = input.peopleCount;
+  if (rawPeople !== null && rawPeople !== undefined && String(rawPeople).trim() !== "") {
+    peopleCount = Number(rawPeople);
+    if (!Number.isInteger(peopleCount) || peopleCount < 1 || peopleCount > 100) {
+      throw new Error("Jumlah orang harus bilangan bulat 1 sampai 100.");
+    }
+  }
+  return {
+    locationType,
+    eventAddress: locationType === "onsite" ? rawAddress : "",
+    eventMapsUrl: rawMaps,
+    peopleCount,
+  };
+}
+
+export function formatBookingLocationText(
+  booking: Pick<Booking, "locationType" | "eventAddress" | "eventMapsUrl" | "peopleCount">,
+  settings?: { address?: string; city?: string } | null,
+): string {
+  const base =
+    booking.locationType === "onsite"
+      ? booking.eventAddress || "Alamat onsite"
+      : [settings?.address, settings?.city]
+          .map((part) => (part ?? "").trim())
+          .filter(Boolean)
+          .join(", ") || "Studio";
+  const extra: string[] = [];
+  if (booking.locationType === "onsite" && booking.eventMapsUrl) extra.push(booking.eventMapsUrl);
+  if (booking.peopleCount) extra.push(`${booking.peopleCount} orang`);
+  return extra.length > 0 ? `${base} (${extra.join(", ")})` : base;
+}
 
 export const PAYMENT_METHOD_LABEL: Record<PaymentMethod, string> = {
   transfer: "Transfer bank",

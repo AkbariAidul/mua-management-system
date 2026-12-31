@@ -62,9 +62,17 @@ function buildEvent(booking: Row, settings: Row | null): CalendarEventInput {
   if (typeof booking.notes === "string" && booking.notes.trim()) {
     lines.push(`Catatan: ${booking.notes.trim()}`);
   }
-  const location = [settings?.address, settings?.city]
+  const studioLocation = [settings?.address, settings?.city]
     .filter((part): part is string => typeof part === "string" && part.trim().length > 0)
     .join(", ");
+  const locationType = booking.location_type === "onsite" ? "onsite" : "studio";
+  const eventAddress = typeof booking.event_address === "string" ? booking.event_address.trim() : "";
+  const eventMapsUrl = typeof booking.event_maps_url === "string" ? booking.event_maps_url.trim() : "";
+  const peopleCount = Number(booking.people_count);
+  const location = locationType === "onsite" ? eventAddress || studioLocation : studioLocation;
+  lines.push(`Lokasi: ${locationType === "onsite" ? "Onsite" : "Studio"}${location ? ` · ${location}` : ""}`);
+  if (locationType === "onsite" && eventMapsUrl) lines.push(`Google Maps: ${eventMapsUrl}`);
+  if (Number.isInteger(peopleCount) && peopleCount > 0) lines.push(`Jumlah orang: ${peopleCount}`);
   return {
     summary: `Makeup ${String(booking.service_name)} - ${String(booking.customer_name)}`,
     description: lines.join("\n"),

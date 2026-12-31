@@ -2,7 +2,15 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Bell, CalendarClock, ChevronRight, ReceiptText, type LucideIcon } from "lucide-react";
+import { Bell, BellRing, CalendarClock, ChevronRight, ReceiptText, type LucideIcon } from "lucide-react";
+import { backend } from "@/lib/data";
+import {
+  currentPushSubscription,
+  isPushConfigured,
+  pushSupported,
+  subscribeToPush,
+  unsubscribeFromPush,
+} from "@/lib/push";
 import { formatDateRangeLong, formatDateTimeID } from "@/lib/time";
 import { cn, formatIDR } from "@/lib/utils";
 import type { AdminSnapshot } from "@/lib/types";
@@ -16,9 +24,67 @@ interface NotificationItem {
   icon: LucideIcon;
 }
 
-export function AdminNotifications({ snapshot }: { snapshot: AdminSnapshot | null }) {
+export function AdminNotifications({
+  snapshot,
+  canPush = false,
+}: {
+  snapshot: AdminSnapshot | null;
+  canPush?: boolean;
+}) {
   const [open, setOpen] = useState(false);
+  const [pushReady, setPushReady] = useState(false);
+  const [pushOn, setPushOn] = useState(false);
+  const [pushDenied, setPushDenied] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushError, setPushError] = useState<string | null>(null);
   const rootRef = useRef<HTMLDivElement>(null);
+  const pushConfigured = isPushConfigured();
+
+  useEffect(() => {
+    if (!canPush || !pushConfigured || !pushSupported()) return;
+    let cancelled = false;
+    setPushReady(true);
+    setPushDenied(typeof Notification !== "undefined" && Notification.permission === "denied");
+    currentPushSubscription()
+      .then((sub) => {
+        if (!cancelled) setPushOn(Boolean(sub));
+      })
+      .catch(() => {
+        if (!cancelled) setPushOn(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [canPush, pushConfigured]);
+
+  const enablePush = async () => {
+    setPushBusy(true);
+    setPushError(null);
+    try {
+      const payload = await subscribeToPush();
+      await backend.savePushSubscription(payload);
+      setPushOn(true);
+      setPushDenied(false);
+    } catch (err) {
+      setPushError(err instanceof Error ? err.message : "Gagal mengaktifkan notifikasi.");
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  const disablePush = async () => {
+    setPushBusy(true);
+    setPushError(null);
+    try {
+      const endpoint = await unsubscribeFromPush();
+      if (endpoint) await backend.removePushSubscription(endpoint).catch(() => undefined);
+      setPushOn(false);
+    } catch (err) {
+      setPushError(err instanceof Error ? err.message : "Gagal mematikan notifikasi.");
+    } finally {
+      setPushBusy(false);
+    }
+  };
 
   const items = useMemo<NotificationItem[]>(() => {
     if (!snapshot) return [];
@@ -134,6 +200,39 @@ export function AdminNotifications({ snapshot }: { snapshot: AdminSnapshot | nul
               ))}
             </div>
           )}
+          {canPush && pushConfigured ? (
+            <div className="border-t border-line bg-paper px-4 py-3">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-ink">
+                <BellRing className="h-3.5 w-3.5 text-brand" />
+                Notifikasi HP
+              </p>
+              {!pushReady && !pushSupported() ? (
+                <p className="mt-1 text-[0.7rem] leading-relaxed text-muted">
+                  Browser ini belum mendukung notifikasi Web Push.
+                </p>
+              ) : (
+                <>
+                  <p className="mt-1 text-[0.7rem] leading-relaxed text-muted">
+                    {pushOn
+                      ? "Notifikasi aktif di perangkat ini."
+                      : pushDenied
+                        ? "Izin notifikasi browser ditolak. Ubah izin situs untuk mengaktifkan."
+                        : "Aktifkan pengingat booking dan pembayaran di perangkat ini."}
+                  </p>
+                  {pushError ? <p className="mt-1 text-[0.7rem] leading-relaxed text-danger">{pushError}</p> : null}
+                  <button
+                    type="button"
+                    disabled={pushBusy || pushDenied}
+                    onClick={() => (pushOn ? void disablePush() : void enablePush())}
+                    className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-line-strong bg-white px-3 py-1.5 text-xs font-medium text-ink-2 transition-colors hover:border-brand hover:text-brand disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    <BellRing className="h-3.5 w-3.5" />
+                    {pushBusy ? "Memproses…" : pushOn ? "Matikan notifikasi" : "Aktifkan notifikasi"}
+                  </button>
+                </>
+              )}
+            </div>
+          ) : null}
         </div>
       ) : null}
     </div>

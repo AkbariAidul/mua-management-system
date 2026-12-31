@@ -5,6 +5,7 @@
 import { handle, json, preflight, HttpError } from "../_shared/http.ts";
 import { serviceClient } from "../_shared/supabase.ts";
 import { mapBankRow, mapBookingRow, mapPaymentRow, mapServiceRow, mapSettingsRow } from "../_shared/mappers.ts";
+import { notifyOwners } from "../_shared/push.ts";
 
 const PROOF_BUCKET = "proofs";
 const SIGNED_URL_TTL = 3600;
@@ -224,6 +225,18 @@ async function submitProof(sb: ReturnType<typeof serviceClient>, form: FormData)
     .update({ status: "awaiting_verification", payment_status: "awaiting_verification", updated_at: nowIso })
     .eq("id", booking.id);
   if (bookingError) throw bookingError;
+
+  try {
+    const amount = Number(booking.amount_due) || 0;
+    await notifyOwners(sb, {
+      title: "Bukti bayar masuk",
+      body: `${String(booking.customer_name)} mengirim bukti untuk ${String(booking.code)} (${String(booking.service_name)}) sebesar Rp ${amount.toLocaleString("id-ID")}.`,
+      url: `/admin/booking?q=${encodeURIComponent(String(booking.code))}`,
+      tag: `booking-${String(booking.id)}`,
+    });
+  } catch (err) {
+    console.warn("Push bukti bayar dilewati:", err instanceof Error ? err.message : err);
+  }
 
   return { ok: true };
 }

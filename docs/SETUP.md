@@ -37,12 +37,12 @@ Kuota free tier bisa berubah. Cek halaman harga resmi masing-masing layanan sebe
 
 ## 2. Jalankan skema database
 
-File `supabase/migrations/0001_init.sql` membuat semua tabel, RLS, fungsi RPC, bucket Storage (`gallery` publik, `proofs` privat), dan data contoh (20 akun, 1 rekening, 7 layanan, 6 kategori, 24 foto galeri). Jalankan juga `0002_reviews_realtime_brand.sql`, `0003_brand_riasflow.sql`, `0004_admin_profile.sql`, `0005_usage_stats.sql`, `0006_reviews_auto_publish.sql`, dan `0007_complete_booking_settled.sql` untuk ulasan, realtime, nama brand terbaru, sinkronisasi profil admin, ukuran data aplikasi, ulasan yang langsung tampil di beranda, dan pelunasan sisa dalam satu jurnal gabungan saat jasa selesai. Untuk database yang sudah berjalan, cukup jalankan `0007_complete_booking_settled.sql`.
+File `supabase/migrations/0001_init.sql` membuat semua tabel, RLS, fungsi RPC, bucket Storage (`gallery` publik, `proofs` privat), dan data contoh (20 akun, 1 rekening, 7 layanan, 6 kategori, 24 foto galeri). Jalankan juga `0002_reviews_realtime_brand.sql`, `0003_brand_riasflow.sql`, `0004_admin_profile.sql`, `0005_usage_stats.sql`, `0006_reviews_auto_publish.sql`, `0007_complete_booking_settled.sql`, dan `0008_operations_roles_push.sql` untuk ulasan, realtime, nama brand terbaru, sinkronisasi profil admin, ukuran data aplikasi, ulasan yang langsung tampil di beranda, pelunasan sisa dalam satu jurnal gabungan saat jasa selesai, detail lokasi booking, peran staf, catatan pelanggan, dan Web Push. Untuk database yang sudah berjalan, cukup jalankan `0006`, `0007`, lalu `0008` secara berurutan.
 
 **Cara termudah (SQL Editor):**
 
 1. Supabase Dashboard → **SQL Editor** → **New query**.
-2. Salin seluruh isi file migrasi di `supabase/migrations/` secara berurutan (`0001` sampai `0007`), tempel, lalu **Run**.
+2. Salin seluruh isi file migrasi di `supabase/migrations/` secara berurutan (`0001` sampai `0008`), tempel, lalu **Run**.
 3. Pastikan tidak ada error.
 
 **Cara alternatif (Supabase CLI):**
@@ -63,7 +63,7 @@ Data demo berisi 117 booking, 152 pembayaran, 217 jurnal, 487 baris jurnal, 28 b
 
 **Cara langsung tanpa copy-paste (disarankan):**
 
-1. Jalankan migrasi `0001` sampai `0007` terlebih dahulu.
+1. Jalankan migrasi `0001` sampai `0008` terlebih dahulu.
 2. Buka Supabase Dashboard → **Project Settings** → **API Keys**, salin service role key atau secret key.
 3. Tambahkan ke `.env.local` (file ini sudah diabaikan Git):
    `SUPABASE_SERVICE_ROLE_KEY=isi-key`
@@ -84,20 +84,34 @@ File `supabase/seed.sql` berisi SQL lengkap. Jika editor terasa berat, pakai car
 3. Buka **SQL Editor**, jalankan:
 
    ```sql
-   insert into public.admin_users (email)
-   values ('email-owner@gmail.com')
-   on conflict (email) do nothing;
+   insert into public.admin_users (email, role)
+   values ('email-owner@gmail.com', 'owner')
+   on conflict (email) do update set role = excluded.role;
    ```
 
    Ganti dengan email admin yang sama persis. Hanya email di tabel `admin_users` yang boleh membuka panel admin.
 
-4. Disarankan: **Authentication → Sign In / Providers → Email**, matikan opsi yang mengizinkan pendaftaran publik (*Allow new users to sign up*), supaya tidak ada orang lain yang membuat akun. Panel admin tetap aman karena dijaga tabel `admin_users`, tetapi menutup pendaftaran lebih rapi.
+4. **Peran admin:** setelah migrasi `0008`, kolom `role` berisi `owner` atau `staff`. Admin lama otomatis menjadi `owner`; admin baru default-nya `staff`. Owner melihat semua menu, termasuk akuntansi, beban, pengaturan, dan Web Push. Staf hanya melihat booking, pembayaran, kalender, tindak lanjut, piutang, pelanggan, layanan, galeri, dan ulasan. Untuk menambah staf baru, buat akun Authentications lalu jalankan:
+
+   ```sql
+   insert into public.admin_users (email, role)
+   values ('email-staff@gmail.com', 'staff')
+   on conflict (email) do update set role = excluded.role;
+   ```
+
+   Untuk mengubah admin menjadi owner:
+
+   ```sql
+   update public.admin_users set role = 'owner' where email = 'email-owner@gmail.com';
+   ```
+
+5. Disarankan: **Authentication → Sign In / Providers → Email**, matikan opsi yang mengizinkan pendaftaran publik (*Allow new users to sign up*), supaya tidak ada orang lain yang membuat akun. Panel admin tetap aman karena dijaga tabel `admin_users`, tetapi menutup pendaftaran lebih rapi.
 
 Login admin ada di `/admin/login`.
 
 ## 4. Deploy Edge Functions
 
-Ada empat fungsi di `supabase/functions/`:
+Ada lima fungsi di `supabase/functions/`:
 
 | Fungsi | Akses | Kegunaan |
 | --- | --- | --- |
@@ -105,8 +119,9 @@ Ada empat fungsi di `supabase/functions/`:
 | `create-booking` | publik | Membuat booking + pembayaran tertunda lewat RPC `secure_create_booking` (anti-bentrok, Turnstile opsional). |
 | `booking-portal` | publik dengan token | Menampilkan status booking dan menerima unggahan bukti bayar. |
 | `sync-calendar` | admin | Membaca jadwal sibuk Google Calendar dan menulis/memperbarui acara booking. |
+| `send-push` | admin | Mengirim notifikasi Web Push ke perangkat owner, mis. saat booking dibatalkan. |
 
-Semua fungsi memverifikasi otorisasinya sendiri. Karena itu `supabase/config.toml` menyetel `verify_jwt = false` untuk keempatnya; `sync-calendar` tetap mewajibkan token admin, sedangkan tiga fungsi lain hanya melayani data publik atau token booking.
+Semua fungsi memverifikasi otorisasinya sendiri. Karena itu `supabase/config.toml` menyetel `verify_jwt = false` untuk kelimanya; `sync-calendar` dan `send-push` tetap mewajibkan token admin, sedangkan tiga fungsi lain hanya melayani data publik atau token booking.
 
 **Deploy (CLI, tanpa Docker):**
 
@@ -117,11 +132,12 @@ npx supabase functions deploy availability
 npx supabase functions deploy create-booking
 npx supabase functions deploy booking-portal
 npx supabase functions deploy sync-calendar
+npx supabase functions deploy send-push
 ```
 
 Folder `_shared` ikut ter-bundle otomatis oleh CLI.
 
-**Atur secret** untuk Google Calendar (langkah 5) dan Turnstile (langkah 6). Contoh setelah nilainya tersedia:
+**Atur secret** untuk Google Calendar (langkah 5), Turnstile (langkah 6), dan Web Push (opsional). Contoh setelah nilainya tersedia:
 
 ```powershell
 npx supabase secrets set GOOGLE_SERVICE_ACCOUNT_EMAIL="nama@proyek.iam.gserviceaccount.com" GOOGLE_PRIVATE_KEY='-----BEGIN PRIVATE KEY-----\n...isi key...\n-----END PRIVATE KEY-----\n' GOOGLE_CALENDAR_ID="email-owner@gmail.com" TURNSTILE_SECRET_KEY="isi-secret-turnstile"
@@ -132,6 +148,8 @@ npx supabase secrets set GOOGLE_SERVICE_ACCOUNT_EMAIL="nama@proyek.iam.gservicea
 - Secret juga bisa diisi lewat Dashboard → **Edge Functions → Secrets** (tempel private key utuh dengan baris baru asli).
 - `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` sudah otomatis tersedia di Edge Functions; tidak perlu diisi manual.
 - Setelah mengubah secret, fungsi langsung memakai nilai baru tanpa deploy ulang.
+
+**Web Push (opsional):** buat pasangan kunci VAPID (mis. dengan `npx web-push generate-vapid-keys`). Isi `VAPID_PRIVATE_KEY` dan `VAPID_SUBJECT` (contoh `mailto:email-owner@gmail.com`) sebagai secret Edge Functions, lalu isi kunci publik yang sama ke `NEXT_PUBLIC_VAPID_PUBLIC_KEY` di Cloudflare Pages. Jika `VAPID_PUBLIC_KEY` tidak diisi sebagai secret, fungsi `send-push` menghitung kunci publik dari private key. Tanpa kunci VAPID, tombol notifikasi disembunyikan dan semua notifikasi dilewati tanpa mengganggu booking. Setelah owner mengaktifkan notifikasi di panel admin, langganan perangkat disimpan di tabel `push_subscriptions` (perlu migrasi `0008`). Notifikasi otomatis dikirim untuk booking baru, bukti pembayaran masuk, dan pembatalan booking.
 
 ## 5. Google Calendar (satu arah)
 
@@ -213,6 +231,7 @@ Jika membuat proyek baru dari nol:
    | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon/publishable key Supabase |
    | `NEXT_PUBLIC_SITE_URL` | `https://<nama-project>.pages.dev` (ganti bila pakai domain kustom) |
    | `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | site key Turnstile (opsional) |
+   | `NEXT_PUBLIC_VAPID_PUBLIC_KEY` | kunci publik VAPID Web Push (opsional) |
    | `SUPABASE_SERVICE_ROLE_KEY` | service role key Supabase (wajib tipe *Secret*, untuk Function `/api/admin-profile`) |
    | `NODE_VERSION` | `22` (tambahkan bila build gagal karena versi Node) |
 
@@ -227,13 +246,14 @@ Cloudflare Pages dan Supabase Edge Functions sudah memakai CORS yang longgar (`*
 1. Buka beranda, `/layanan`, `/galeri`, `/booking`. Pastikan foto tampil (`.webp`) dan tombol WhatsApp mengarah ke nomor owner (atur di **Pengaturan → Profil**).
 2. Login `/admin/login` dengan akun admin. Jika muncul pesan "Akun ini bukan admin", ulangi langkah 3.
 3. Di **Pengaturan**, lengkapi profil, nomor WhatsApp, rekening, QRIS asli, persentase DP, batas waktu pembayaran, jam buka mingguan, dan ID Google Calendar.
-4. Buat booking uji coba dari `/booking`. Simpan link status (`/booking/status/?token=...`).
+4. Buat booking uji coba dari `/booking`. Simpan link status (`/booking/status/?token=...`). Buka tombol **Lihat invoice atau cetak** di halaman status dan invoice di detail booking admin untuk memastikan cetak/PDF bekerja.
 5. Unggah bukti bayar di halaman status. Di panel admin → **Pembayaran**, verifikasi. Pastikan:
    - booking menjadi **Terkonfirmasi**,
    - jurnal otomatis muncul di **Akuntansi → Jurnal Umum** (debit kas/bank, kredit Uang Muka Pelanggan),
    - acara muncul di Google Calendar owner (sinkron otomatis setelah verifikasi; jika gagal, klik **Sinkronkan** di halaman Kalender atau detail booking).
 6. Uji **Selesaikan** booking. Untuk booking yang baru membayar DP, pilih apakah sisa tagihan dilunasi saat layanan selesai (masuk kas/bank) atau menjadi piutang usaha. Pastikan pendapatan diakui saat booking selesai. Uji **Catat Pembayaran** untuk melunasi piutang setelah booking selesai.
-7. Buka mode demo lokal (`pnpm dev` tanpa `.env.local`) bila ingin mencoba alur lain seperti pembatalan, beban, tutup buku tanpa menyentuh data produksi.
+7. Uji halaman **Tindak lanjut**, **Piutang**, dan **Pelanggan**. Isi catatan pelanggan, unduh CSV, lalu coba tombol WhatsApp tagihan. Bila ingin menguji peran staf, buat akun staf seperti di langkah 3 dan pastikan menu akuntansi, beban, pengaturan, serta Web Push tidak tampil untuk staf.
+8. Buka mode demo lokal (`pnpm dev` tanpa `.env.local`) bila ingin mencoba alur lain seperti pembatalan, beban, tutup buku tanpa menyentuh data produksi.
 
 Data booking uji coba sebaiknya bukan data pelanggan asli. Aplikasi tidak menyediakan hapus booking; koreksi dilakukan lewat pembatalan dan jurnal balik agar jejak akuntansi tetap utuh.
 

@@ -24,9 +24,11 @@ import { ImageDropzone } from "@/components/ImageDropzone";
 import { Badge, Button, Card, CopyButton, Field, ImagePreview, Input, LoadingBlock, Textarea, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
 import {
+  BOOKING_LOCATION_LABEL,
   BOOKING_STATUS_LABEL,
   PAYMENT_METHOD_LABEL,
   PAYMENT_STATUS_LABEL,
+  formatBookingLocationText,
 } from "@/lib/booking";
 import { formatDateRangeLong, formatDateTimeID, toTimeKey } from "@/lib/time";
 import { compressProof } from "@/lib/image";
@@ -644,6 +646,24 @@ function StatusContent({
                   <dt className="text-muted">Dibuat</dt>
                   <dd className="text-right text-xs font-medium text-ink">{formatDateTimeID(booking.createdAt)}</dd>
                 </div>
+                <div className="border-t border-dashed border-line pt-2.5">
+                  <dt className="text-xs font-medium text-muted">Lokasi</dt>
+                  <dd className="mt-1 break-words text-xs leading-relaxed text-ink-2">
+                    {BOOKING_LOCATION_LABEL[booking.locationType]} · {formatBookingLocationText(booking, settings)}
+                  </dd>
+                  {booking.locationType === "onsite" && booking.eventMapsUrl ? (
+                    <dd className="mt-1">
+                      <a
+                        href={booking.eventMapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-medium text-brand hover:underline"
+                      >
+                        Buka Google Maps
+                      </a>
+                    </dd>
+                  ) : null}
+                </div>
                 {booking.notes ? (
                   <div className="border-t border-dashed border-line pt-2.5">
                     <dt className="text-xs font-medium text-muted">Catatan</dt>
@@ -666,6 +686,12 @@ function StatusContent({
                 <span className="min-w-0 flex-1 truncate tabular-nums text-xs text-muted">{statusUrl || `…/booking/status/?token=${token}`}</span>
                 <CopyButton text={statusUrl} label="Salin link" />
               </div>
+              <Link href={`/booking/invoice/?token=${encodeURIComponent(token)}`} className="mt-2 block">
+                <Button variant="outline" className="w-full justify-center">
+                  <ReceiptText className="h-4 w-4 text-brand" />
+                  Lihat invoice atau cetak
+                </Button>
+              </Link>
               {waNumber ? (
                 <a href={waLink(waNumber, notifMessage)} target="_blank" rel="noopener noreferrer" className="mt-3 block">
                   <Button variant="outline" className="w-full justify-center">

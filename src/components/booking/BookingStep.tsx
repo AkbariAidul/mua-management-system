@@ -10,15 +10,17 @@ import {
   Check as CheckIcon,
   Clock,
   Info,
+  MapPin,
   ShieldCheck,
   UserRound,
+  Users,
   WalletCards,
 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { SmartImage } from "@/components/SmartImage";
 import { TurnstileWidget, turnstileEnabled } from "@/components/TurnstileWidget";
 import { Badge, Button, Card, Field, Input, LoadingBlock, Textarea } from "@/components/ui";
-import { SLOT_STEP_MINUTES } from "@/lib/booking";
+import { BOOKING_LOCATION_LABEL, SLOT_STEP_MINUTES } from "@/lib/booking";
 import { addDays, formatDateID, formatDateShort, formatTimeRange, toTimeKey, todayDateKey, weekdayOfDate } from "@/lib/time";
 import { formatIDR, waLink } from "@/lib/utils";
 import { useBooking } from "./BookingProvider";
@@ -58,6 +60,14 @@ export function BookingStep({ step }: { step: BookingStepId }) {
     setCustomerPhone,
     notes,
     setNotes,
+    locationType,
+    setLocationType,
+    eventAddress,
+    setEventAddress,
+    eventMapsUrl,
+    setEventMapsUrl,
+    peopleCount,
+    setPeopleCount,
     setPaymentOption,
     turnstileToken,
     setTurnstileToken,
@@ -512,11 +522,95 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                       />
                     </Field>
                   </div>
-                  <Field label="Catatan untuk owner (opsional)" className="mt-4" hint="Misalnya: warna outfit, request look, atau info tambahan.">
+                  <div className="mt-5 rounded-xl border border-line bg-paper p-4">
+                    <p className="label mb-0 flex items-center gap-1.5">
+                      <MapPin className="h-4 w-4 text-brand" />
+                      Lokasi layanan
+                    </p>
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                      <button
+                        type="button"
+                        onClick={() => setLocationType("studio")}
+                        aria-pressed={locationType === "studio"}
+                        className={`rounded-xl border px-4 py-3 text-left transition ${
+                          locationType === "studio"
+                            ? "border-brand bg-brand-soft/40"
+                            : "border-line bg-white hover:border-brand/70"
+                        }`}
+                      >
+                        <span className="block text-sm font-medium text-ink">{BOOKING_LOCATION_LABEL.studio}</span>
+                        <span className="mt-1 block text-xs leading-relaxed text-muted">
+                          Klien datang ke studio owner.
+                        </span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLocationType("onsite")}
+                        aria-pressed={locationType === "onsite"}
+                        className={`rounded-xl border px-4 py-3 text-left transition ${
+                          locationType === "onsite"
+                            ? "border-brand bg-brand-soft/40"
+                            : "border-line bg-white hover:border-brand/70"
+                        }`}
+                      >
+                        <span className="block text-sm font-medium text-ink">{BOOKING_LOCATION_LABEL.onsite}</span>
+                        <span className="mt-1 block text-xs leading-relaxed text-muted">
+                          Owner datang ke lokasi acara.
+                        </span>
+                      </button>
+                    </div>
+                    {locationType === "onsite" ? (
+                      <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                        <Field label="Alamat lokasi acara">
+                          <Input
+                            value={eventAddress}
+                            onChange={(e) => setEventAddress(e.target.value)}
+                            placeholder="Nama gedung, jalan, kota"
+                            maxLength={300}
+                            minLength={5}
+                            required
+                            autoComplete="off"
+                          />
+                        </Field>
+                        <Field label="Link Google Maps (opsional)" hint="Tempel link share lokasi agar mudah dicari.">
+                          <Input
+                            type="url"
+                            value={eventMapsUrl}
+                            onChange={(e) => setEventMapsUrl(e.target.value)}
+                            placeholder="https://maps.google.com/…"
+                            maxLength={500}
+                            autoComplete="off"
+                          />
+                        </Field>
+                      </div>
+                    ) : (
+                      <p className="mt-3 text-xs leading-relaxed text-muted">
+                        Alamat studio:{" "}
+                        <span className="font-medium text-ink-2">
+                          {[settings?.address, settings?.city].map((part) => (part ?? "").trim()).filter(Boolean).join(", ") || "akan dikonfirmasi owner via WhatsApp"}
+                        </span>
+                      </p>
+                    )}
+                    <div className="mt-4 max-w-xs">
+                      <Field label="Jumlah orang yang dirias (opsional)" hint="Isi 1 sampai 100 orang.">
+                        <Input
+                          value={peopleCount}
+                          onChange={(e) => setPeopleCount(e.target.value.replace(/[^\d]/g, "").slice(0, 3))}
+                          placeholder="Contoh: 2"
+                          inputMode="numeric"
+                          pattern="[0-9]*"
+                          maxLength={3}
+                          autoComplete="off"
+                        />
+                      </Field>
+                    </div>
+                  </div>
+
+                  <Field label="Catatan & kebutuhan tambahan (opsional)" className="mt-4" hint="Warna outfit, request look, atau kebutuhan lain yang perlu disiapkan owner.">
                     <Textarea
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
-                      placeholder="Ceritakan singkat acara dan look yang kamu inginkan…"
+                      placeholder="Ceritakan singkat acara, look yang kamu inginkan, dan kebutuhan tambahan…"
                       maxLength={500}
                       rows={3}
                     />
@@ -645,6 +739,26 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                       <span className="text-muted">Durasi</span>
                       <span className="text-right font-medium text-ink">
                         {selectedService.mode === "hourly" ? `${hours ?? selectedService.minHours} jam` : `${selectedService.durationMinutes} menit`}
+                      </span>
+                    </div>
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="flex items-center gap-1 text-muted">
+                        <MapPin className="h-3.5 w-3.5" />
+                        Lokasi
+                      </span>
+                      <span className="min-w-0 text-right font-medium text-ink">
+                        {BOOKING_LOCATION_LABEL[locationType]}
+                        <span className="mt-0.5 block text-xs font-normal break-words text-muted">
+                          {locationType === "onsite"
+                            ? eventAddress.trim() || "Alamat belum diisi"
+                            : [settings?.address, settings?.city].map((part) => (part ?? "").trim()).filter(Boolean).join(", ") || "Studio"}
+                        </span>
+                        {peopleCount.trim() ? (
+                          <span className="mt-0.5 flex items-center justify-end gap-1 text-xs font-normal text-muted">
+                            <Users className="h-3 w-3" />
+                            {peopleCount.trim()} orang
+                          </span>
+                        ) : null}
                       </span>
                     </div>
                     <div className="border-t border-dashed border-line pt-3">

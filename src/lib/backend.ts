@@ -19,11 +19,13 @@ import type {
   GalleryItemInput,
   GoogleBusyEvent,
   Journal,
+  CustomerNote,
   ManualJournalInput,
   Payment,
   PaymentKind,
   PaymentMethod,
   PublicData,
+  PushSubscriptionPayload,
   RecordPaymentInput,
   Review,
   ReviewInput,
@@ -72,6 +74,11 @@ export interface Backend {
   // Admin snapshot and data usage
   adminSnapshot(): Promise<AdminSnapshot>;
   getDataUsage(): Promise<DataUsage>;
+
+  // Customers and notifications
+  saveCustomerNote(input: { phone: string; notes: string }): Promise<CustomerNote>;
+  savePushSubscription(input: PushSubscriptionPayload): Promise<void>;
+  removePushSubscription(endpoint: string): Promise<void>;
 
   // Services
   saveService(input: ServiceInput): Promise<Service>;

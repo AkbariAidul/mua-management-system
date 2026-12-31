@@ -4,12 +4,13 @@ import { SUPABASE_ANON_KEY, SUPABASE_URL, publicSettings } from "@/lib/backend";
 import { validateProfileInput } from "@/lib/profile";
 import { addDays } from "@/lib/time";
 import { imageExtension, imageMime } from "@/lib/image";
-import { slugify, uid } from "@/lib/utils";
+import { normalizePhone, slugify, uid } from "@/lib/utils";
 import { emitChange, onLocalChange } from "./events";
 import type {
   Account,
   AccountInput,
   AdminData,
+  AdminRole,
   AdminSession,
   AdminSettings,
   AdminSnapshot,
@@ -102,12 +103,38 @@ const num = (v: unknown, fallback = 0): number => (typeof v === "number" ? v : N
 const bool = (v: unknown): boolean => v === true;
 const strArray = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
-function sessionFromUser(user: User | null | undefined): AdminSession | null {
+function sessionFromUser(user: User | null | undefined, role: AdminRole = "owner"): AdminSession | null {
   if (!user) return null;
   const meta = user.user_metadata ?? {};
   const name = str(meta.full_name) || str(meta.name) || undefined;
   const avatarUrl = str(meta.avatar_url) || null;
-  return { email: user.email ?? "", isDemo: false, name, avatarUrl };
+  return { email: user.email ?? "", isDemo: false, name, avatarUrl, role };
+}
+
+function isMissingSchema(error: { code?: string; message?: string } | null | undefined, names: string[]): boolean {
+  if (!error) return false;
+  const code = error.code ?? "";
+  const message = error.message ?? "";
+  return (
+    code === "42P01" ||
+    code === "42703" ||
+    code === "PGRST202" ||
+    code === "PGRST204" ||
+    code === "PGRST205" ||
+    names.some((name) => message.includes(name))
+  );
+}
+
+async function currentAdminRole(): Promise<AdminRole> {
+  try {
+    const role = await rpc<unknown>("admin_role");
+    return role === "staff" ? "staff" : "owner";
+  } catch (error) {
+    const e = error as { code?: string; message?: string };
+    // shortcut: sebelum migrasi 0008, fungsi admin_role belum ada; anggap owner sampai migrasi diterapkan.
+    if (isMissingSchema({ code: e.code, message: e.message }, ["admin_role"])) return "owner";
+    return "owner";
+  }
 }
 
 function authStorageKey(): string {
@@ -314,6 +341,10 @@ function mapBooking(row: Row): Booking {
     customerName: str(row.customer_name),
     customerPhone: str(row.customer_phone),
     notes: str(row.notes),
+    locationType: row.location_type === "onsite" ? "onsite" : "studio",
+    eventAddress: str(row.event_address),
+    eventMapsUrl: str(row.event_maps_url),
+    peopleCount: row.people_count === null || row.people_count === undefined ? null : num(row.people_count) || null,
     holdExpiresAt: (row.hold_expires_at as string | null) ?? null,
     googleEventId: (row.google_event_id as string | null) ?? null,
     calendarSyncStatus: str(row.calendar_sync_status, "not_synced") as Booking["calendarSyncStatus"],
@@ -412,6 +443,15 @@ function mapReview(row: Row): Review {
   };
 }
 
+function mapCustomerNote(row: Row) {
+  return {
+    id: str(row.id),
+    phone: str(row.phone),
+    notes: str(row.notes),
+    updatedAt: str(row.updated_at) || str(row.created_at),
+  };
+}
+
 async function signedUrlMap(paths: Array<string | null | undefined>): Promise<Map<string, string>> {
   const unique = Array.from(new Set(paths.filter((p): p is string => !!p)));
   const map = new Map<string, string>();
@@ -444,6 +484,12 @@ async function requireAdmin(): Promise<void> {
     throw error;
   }
   if (!allowed) throw new Error("Akun ini bukan admin. Tambahkan email Anda ke tabel admin_users.");
+}
+
+async function requireOwner(): Promise<void> {
+  await requireAdmin();
+  const role = await currentAdminRole();
+  if (role !== "owner") throw new Error("Aksi ini hanya untuk owner.");
 }
 
 /* --------------------------------- Adapter --------------------------------- */
@@ -544,7 +590,9 @@ export const supabaseBackend: Backend = {
 
   async getSession(): Promise<AdminSession | null> {
     const { session } = await currentAuthSession();
-    return sessionFromUser(session?.user);
+    if (!session?.user) return null;
+    const role = await currentAdminRole();
+    return sessionFromUser(session.user, role);
   },
 
   async login(email, password): Promise<AdminSession> {
@@ -558,7 +606,8 @@ export const supabaseBackend: Backend = {
       await db().auth.signOut();
       throw new Error("Akun ini bukan admin. Tambahkan email Anda ke tabel admin_users di Supabase.");
     }
-    return sessionFromUser(data.user) ?? { email: data.user?.email ?? email, isDemo: false };
+    const role = await currentAdminRole();
+    return sessionFromUser(data.user, role) ?? { email: data.user?.email ?? email, isDemo: false, role };
   },
 
   async logout() {
@@ -604,10 +653,12 @@ export const supabaseBackend: Backend = {
       }
       if (!user) throw new Error("Profil tersimpan, tetapi sesi perlu masuk ulang.");
     }
+    const role = await currentAdminRole();
     return (
-      sessionFromUser(user) ?? {
+      sessionFromUser(user, role) ?? {
         email: payload?.data?.email ?? valid.email,
         isDemo: false,
+        role,
         name: payload?.data?.name ?? valid.name,
         avatarUrl: payload?.data?.avatarUrl ?? input.avatarUrl ?? null,
       }
@@ -627,7 +678,7 @@ export const supabaseBackend: Backend = {
   async adminSnapshot(): Promise<AdminSnapshot> {
     await requireAdmin();
     const today = new Date().toISOString().slice(0, 10);
-    const [settingsRes, banksRes, servicesRes, catsRes, itemsRes, bookingsRes, paymentsRes, hoursRes, blocksRes, accountsRes, journalsRes, linesRes, closedRes, expensesRes, reviewsRes] =
+    const [settingsRes, banksRes, servicesRes, catsRes, itemsRes, bookingsRes, paymentsRes, hoursRes, blocksRes, accountsRes, journalsRes, linesRes, closedRes, expensesRes, reviewsRes, notesRes] =
       await Promise.all([
         db().from("settings").select("*").eq("id", 1).single(),
         db().from("bank_accounts").select("*").order("sort_order"),
@@ -644,6 +695,7 @@ export const supabaseBackend: Backend = {
         db().from("closed_periods").select("*").order("period"),
         db().from("expenses").select("*").order("date", { ascending: false }),
         db().from("reviews").select("*").order("created_at", { ascending: false }),
+        db().from("customer_notes").select("*").order("updated_at", { ascending: false }),
       ]);
 
     const settings = mapSettings(unwrap(settingsRes) as Row, (unwrap(banksRes) as Row[]).map(mapBankAccount));
@@ -660,6 +712,10 @@ export const supabaseBackend: Backend = {
     const closedPeriods = (unwrap(closedRes) as Row[]).map(mapClosedPeriod);
     const expenseRows = unwrap(expensesRes) as Row[];
     const reviews = (unwrap(reviewsRes) as Row[]).map(mapReview);
+    // shortcut: sebelum migrasi 0008 tabel customer_notes belum ada; anggap kosong sampai migrasi diterapkan.
+    const customerNotes = isMissingSchema(notesRes.error, ["customer_notes"])
+      ? []
+      : (unwrap(notesRes) as Row[]).map(mapCustomerNote);
 
     const [signed, googleBusy] = await Promise.all([
       signedUrlMap([
@@ -686,8 +742,55 @@ export const supabaseBackend: Backend = {
       closedPeriods,
       expenses,
       reviews,
+      customerNotes,
     };
     return { ...data, googleBusy };
+  },
+
+  async saveCustomerNote(input) {
+    await requireAdmin();
+    const phone = normalizePhone(input.phone);
+    const notes = input.notes.trim().slice(0, 1000);
+    if (phone.length < 8) throw new Error("Nomor WhatsApp pelanggan tidak valid.");
+    if (!notes) {
+      const { error } = await db().from("customer_notes").delete().eq("phone", phone);
+      if (error && !isMissingSchema(error, ["customer_notes"])) throw new Error(error.message);
+      return { id: "", phone, notes: "", updatedAt: new Date().toISOString() };
+    }
+    const row = { phone, notes, updated_at: new Date().toISOString() };
+    const result = await db().from("customer_notes").upsert(row, { onConflict: "phone" }).select("*").single();
+    if (result.error) {
+      if (isMissingSchema(result.error, ["customer_notes"])) {
+        throw new Error("Fitur catatan pelanggan memerlukan migrasi database 0008.");
+      }
+      throw new Error(result.error.message || "Gagal menyimpan catatan pelanggan.");
+    }
+    return mapCustomerNote(unwrap(result) as Row);
+  },
+
+  async savePushSubscription(input) {
+    await requireOwner();
+    const { session } = await currentAuthSession();
+    const row = {
+      user_email: session?.user?.email ?? "",
+      endpoint: input.endpoint,
+      p256dh: input.keys.p256dh,
+      auth: input.keys.auth,
+      updated_at: new Date().toISOString(),
+    };
+    const { error } = await db().from("push_subscriptions").upsert(row, { onConflict: "endpoint" });
+    if (error) {
+      if (isMissingSchema(error, ["push_subscriptions"])) {
+        throw new Error("Fitur Web Push memerlukan migrasi database 0008.");
+      }
+      throw new Error(error.message || "Gagal menyimpan langganan notifikasi.");
+    }
+  },
+
+  async removePushSubscription(endpoint) {
+    await requireOwner();
+    const { error } = await db().from("push_subscriptions").delete().eq("endpoint", endpoint);
+    if (error && !isMissingSchema(error, ["push_subscriptions"])) throw new Error(error.message);
   },
 
   async saveService(input: ServiceInput): Promise<Service> {
@@ -793,7 +896,7 @@ export const supabaseBackend: Backend = {
   },
 
   async saveSettings(settings: AdminSettings): Promise<AdminSettings> {
-    await requireAdmin();
+    await requireOwner();
     await rpc("admin_save_settings", {
       p_settings: {
         brandName: settings.brandName,
@@ -820,7 +923,7 @@ export const supabaseBackend: Backend = {
   },
 
   async saveWeeklyHours(hours: WeeklyHour[]) {
-    await requireAdmin();
+    await requireOwner();
     const rows = hours.map((h) => ({
       weekday: h.weekday,
       is_open: h.isOpen,
@@ -915,6 +1018,8 @@ export const supabaseBackend: Backend = {
       p_booking_id: bookingId,
       p_refund_account_id: opts.refundAccountId ?? null,
     });
+    // shortcut: push pembatalan opsional; aman diabaikan bila Edge Function send-push belum dideploy.
+    void invokeFn("send-push", { action: "booking-cancelled", bookingId }).catch(() => undefined);
   },
 
   async syncBookingCalendar(bookingId): Promise<SyncResult> {
@@ -927,7 +1032,7 @@ export const supabaseBackend: Backend = {
   },
 
   async createExpense(input: ExpenseInput): Promise<Expense> {
-    await requireAdmin();
+    await requireOwner();
     let receiptPath: string | null = null;
     if (input.receiptFile) {
       receiptPath = `receipts/${crypto.randomUUID()}.${imageExtension(input.receiptFile)}`;
@@ -945,10 +1050,12 @@ export const supabaseBackend: Backend = {
   },
 
   async voidExpense(id) {
+    await requireOwner();
     await rpc("admin_void_expense", { p_expense_id: id });
   },
 
   async saveAccount(input: AccountInput): Promise<Account> {
+    await requireOwner();
     const data = await rpc<Row>("admin_save_account", {
       p_id: input.id ?? null,
       p_code: input.code,
@@ -962,10 +1069,12 @@ export const supabaseBackend: Backend = {
   },
 
   async toggleAccount(id, isActive) {
+    await requireOwner();
     await rpc("admin_toggle_account", { p_id: id, p_is_active: isActive });
   },
 
   async createManualJournal(input: ManualJournalInput): Promise<Journal> {
+    await requireOwner();
     const data = await rpc<Row>("admin_create_journal", {
       p_date: input.date,
       p_memo: input.memo,
@@ -975,11 +1084,13 @@ export const supabaseBackend: Backend = {
   },
 
   async reverseJournal(journalId): Promise<Journal> {
+    await requireOwner();
     const data = await rpc<Row>("admin_reverse_journal", { p_journal_id: journalId });
     return mapJournal(data);
   },
 
   async closePeriod(period) {
+    await requireOwner();
     await rpc("admin_close_period", { p_period: period });
   },
 

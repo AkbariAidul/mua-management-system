@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
   CalendarClock,
@@ -27,7 +28,8 @@ import {
 import { HintBanner, TableShell } from "@/components/admin/AdminKit";
 import { Badge, Button, Card, CopyButton, EmptyState, ImagePreview, Input, LoadingBlock, Modal, PageHeader, Select, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
-import { PAYMENT_METHOD_LABEL } from "@/lib/booking";
+import { BOOKING_LOCATION_LABEL, PAYMENT_METHOD_LABEL, formatBookingLocationText } from "@/lib/booking";
+import { bookingWaConfirmMessage, followUpWaMessage } from "@/lib/operations";
 import { formatDateID, formatDateRangeLong, formatDateTimeID, formatTimeRange, toDateKey, todayDateKey } from "@/lib/time";
 import { formatIDR, normalizePhone, waLink } from "@/lib/utils";
 import type { BookingStatus, Payment } from "@/lib/types";
@@ -338,13 +340,14 @@ function BookingDetailModal({
 
   const settings = snapshot.settings;
   const remaining = Math.max(0, booking.totalAmount - booking.amountPaid);
-  const statusUrl = `${window.location.origin}/booking/status/?token=${booking.lookupToken}`;
+  const origin = window.location.origin;
+  const statusUrl = `${origin}/booking/status/?token=${booking.lookupToken}`;
+  const invoiceUrl = `/admin/invoice?booking=${encodeURIComponent(booking.id)}`;
   const canSync = booking.status === "confirmed" || booking.status === "completed";
   const hasPending = payments.some((p) => p.status === "pending");
-  const waConfirm = waLink(
-    booking.customerPhone,
-    `Halo ${booking.customerName}, ini ${settings.brandName}. Booking ${booking.code} (${booking.serviceName}) pada ${formatDateRangeLong(booking.startAt, booking.endAt)} sudah terkonfirmasi. Sampai jumpa!`,
-  );
+  const waConfirm = waLink(booking.customerPhone, bookingWaConfirmMessage(booking, settings));
+  const waFollowUp = (group: "unpaid" | "verification" | "remaining" | "review") =>
+    waLink(booking.customerPhone, followUpWaMessage(group, booking, settings, origin));
 
   const syncCalendar = async () => {
     setSyncing(true);
@@ -428,10 +431,38 @@ function BookingDetailModal({
                   Chat klien
                 </Button>
               </a>
-              {booking.status === "confirmed" || booking.status === "awaiting_verification" ? (
+              {booking.status === "pending_payment" ? (
+                <a href={waFollowUp("unpaid")} target="_blank" rel="noopener noreferrer">
+                  <Button size="sm" variant="outline">
+                    Ingatkan bayar
+                  </Button>
+                </a>
+              ) : null}
+              {booking.status === "awaiting_verification" ? (
+                <a href={waFollowUp("verification")} target="_blank" rel="noopener noreferrer">
+                  <Button size="sm" variant="outline">
+                    Konfirmasi bukti diterima
+                  </Button>
+                </a>
+              ) : null}
+              {booking.status === "confirmed" ? (
                 <a href={waConfirm} target="_blank" rel="noopener noreferrer">
                   <Button size="sm" variant="outline">
                     Kirim konfirmasi WA
+                  </Button>
+                </a>
+              ) : null}
+              {remaining > 0 && (booking.status === "confirmed" || booking.status === "completed") ? (
+                <a href={waFollowUp("remaining")} target="_blank" rel="noopener noreferrer">
+                  <Button size="sm" variant="outline">
+                    Tagih sisa
+                  </Button>
+                </a>
+              ) : null}
+              {booking.status === "completed" ? (
+                <a href={waFollowUp("review")} target="_blank" rel="noopener noreferrer">
+                  <Button size="sm" variant="outline">
+                    Minta ulasan
                   </Button>
                 </a>
               ) : null}
@@ -469,6 +500,21 @@ function BookingDetailModal({
               {formatTimeRange(booking.startAt, booking.endAt)} ·{" "}
               {booking.serviceMode === "hourly" ? `${booking.hours ?? 1} jam` : "paket sesi"}
             </p>
+            <p className="mt-1 break-words text-xs text-ink-2">
+              <span className="text-muted">Lokasi:</span> {BOOKING_LOCATION_LABEL[booking.locationType]} ·{" "}
+              {formatBookingLocationText(booking, settings)}
+            </p>
+            {booking.locationType === "onsite" && booking.eventMapsUrl ? (
+              <a
+                href={booking.eventMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-brand hover:underline"
+              >
+                <ExternalLink className="h-3 w-3" />
+                Buka Google Maps
+              </a>
+            ) : null}
             <p className="mt-1 text-xs text-muted">Jeda bersih {booking.bufferMinutes} menit setelah sesi.</p>
           </div>
           <div className="rounded-2xl border border-line bg-white shadow-card p-4">
@@ -546,10 +592,16 @@ function BookingDetailModal({
             <span className="min-w-0 flex-1 truncate tabular-nums text-xs text-muted">{statusUrl}</span>
             <CopyButton text={statusUrl} label="Salin link" />
           </div>
-          <a href={statusUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1.5 text-xs font-medium text-brand hover:underline">
-            <ExternalLink className="h-3.5 w-3.5" />
-            Buka halaman status klien
-          </a>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+            <a href={statusUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 text-xs font-medium text-brand hover:underline">
+              <ExternalLink className="h-3.5 w-3.5" />
+              Buka halaman status klien
+            </a>
+            <Link href={invoiceUrl} className="inline-flex items-center gap-1.5 text-xs font-medium text-brand hover:underline">
+              <ReceiptText className="h-3.5 w-3.5" />
+              Buka invoice atau cetak
+            </Link>
+          </div>
         </div>
 
         {booking.status === "pending_payment" && !hasPending ? (

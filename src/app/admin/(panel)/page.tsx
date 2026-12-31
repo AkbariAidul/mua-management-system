@@ -7,8 +7,10 @@ import {
   CalendarCheck,
   CalendarDays,
   Clock,
+  HandCoins,
   Images,
   Landmark,
+  MessageCircle,
   ReceiptText,
   Scissors,
   Star,
@@ -29,6 +31,7 @@ import {
 import { BookingStatusBadge } from "@/components/admin/StatusBadges";
 import { Button, Card, EmptyState, PageHeader } from "@/components/ui";
 import { balanceSheet, cashBalance, incomeStatement } from "@/lib/accounting";
+import { listReceivables } from "@/lib/operations";
 import { formatDateID, formatDateRangeLong, formatDateTimeID, formatTimeRange, periodBounds, previousPeriod, toDateKey, todayDateKey, toTimeKey } from "@/lib/time";
 import { formatIDR, formatNumberID, waLink } from "@/lib/utils";
 
@@ -210,12 +213,17 @@ export default function AdminDashboardPage() {
     new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Makassar", hour: "2-digit", hour12: false }).format(clock),
   );
   const greeting = hour < 11 ? "Selamat pagi" : hour < 15 ? "Selamat siang" : hour < 18 ? "Selamat sore" : "Selamat malam";
+  const isOwner = session.role !== "staff";
 
   const servicesActive = snapshot.services.filter((service) => service.isActive).length;
   const galleryPublished = snapshot.galleryItems.filter((item) => item.isPublished).length;
   const reviewsPublished = snapshot.reviews.filter((review) => review.isPublished).length;
   const reviewsPending = snapshot.reviews.filter((review) => !review.isPublished).length;
   const expensesPosted = snapshot.expenses.filter((expense) => expense.status === "posted").length;
+  const followUpCount = snapshot.bookings.filter(
+    (booking) => booking.status === "pending_payment" || booking.status === "awaiting_verification",
+  ).length;
+  const receivables = listReceivables(snapshot.bookings);
 
   const quickLinks = [
     {
@@ -223,6 +231,18 @@ export default function AdminDashboardPage() {
       label: "Booking",
       hint: `${snapshot.bookings.length} total`,
       icon: CalendarCheck,
+    },
+    {
+      href: "/admin/tindak-lanjut",
+      label: "Tindak lanjut",
+      hint: followUpCount > 0 ? `${followUpCount} perlu dicek` : "Tidak ada antrean",
+      icon: MessageCircle,
+    },
+    {
+      href: "/admin/piutang",
+      label: "Piutang",
+      hint: receivables.length > 0 ? `${receivables.length} booking belum lunas` : "Semua lunas",
+      icon: HandCoins,
     },
     {
       href: "/admin/layanan",
@@ -242,30 +262,34 @@ export default function AdminDashboardPage() {
       hint: reviewsPending > 0 ? `${reviewsPublished} tampil · ${reviewsPending} disembunyikan` : `${reviewsPublished} tampil`,
       icon: Star,
     },
-    {
-      href: "/admin/beban",
-      label: "Beban operasional",
-      hint: `${expensesPosted} transaksi`,
-      icon: ReceiptText,
-    },
-    {
-      href: "/admin/akuntansi/jurnal",
-      label: "Jurnal umum",
-      hint: `${snapshot.journals.length} jurnal`,
-      icon: BookOpenText,
-    },
-    {
-      href: "/admin/akuntansi/tutup-buku",
-      label: "Tutup buku",
-      hint: `${snapshot.closedPeriods.length} periode`,
-      icon: Clock,
-    },
-    {
-      href: "/admin/pengaturan",
-      label: "Pengaturan",
-      hint: "Profil dan aplikasi",
-      icon: Landmark,
-    },
+    ...(isOwner
+      ? [
+          {
+            href: "/admin/beban",
+            label: "Beban operasional",
+            hint: `${expensesPosted} transaksi`,
+            icon: ReceiptText,
+          },
+          {
+            href: "/admin/akuntansi/jurnal",
+            label: "Jurnal umum",
+            hint: `${snapshot.journals.length} jurnal`,
+            icon: BookOpenText,
+          },
+          {
+            href: "/admin/akuntansi/tutup-buku",
+            label: "Tutup buku",
+            hint: `${snapshot.closedPeriods.length} periode`,
+            icon: Clock,
+          },
+          {
+            href: "/admin/pengaturan",
+            label: "Pengaturan",
+            hint: "Profil dan aplikasi",
+            icon: Landmark,
+          },
+        ]
+      : []),
   ];
 
   const revenueSeries = {
@@ -323,53 +347,59 @@ export default function AdminDashboardPage() {
           tone="sun"
           href="/admin/pembayaran"
         />
-        <StatCard
-          label="Pendapatan bulan ini"
-          value={formatIDR(income.totalRevenue)}
-          hint={`Laba bersih ${formatIDR(income.netIncome)}`}
-          icon={TrendingUp}
-          tone="sky"
-          href="/admin/akuntansi/laba-rugi"
-        />
-        <StatCard
-          label="Kas & bank"
-          value={formatIDR(cash)}
-          hint="Saldo seluruh akun kas/bank"
-          icon={Landmark}
-          tone="mint"
-          href="/admin/akuntansi/neraca"
-        />
+        {isOwner ? (
+          <>
+            <StatCard
+              label="Pendapatan bulan ini"
+              value={formatIDR(income.totalRevenue)}
+              hint={`Laba bersih ${formatIDR(income.netIncome)}`}
+              icon={TrendingUp}
+              tone="sky"
+              href="/admin/akuntansi/laba-rugi"
+            />
+            <StatCard
+              label="Kas & bank"
+              value={formatIDR(cash)}
+              hint="Saldo seluruh akun kas/bank"
+              icon={Landmark}
+              tone="mint"
+              href="/admin/akuntansi/neraca"
+            />
+          </>
+        ) : null}
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <Card className="overflow-hidden lg:col-span-8">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 px-4 py-3.5 sm:px-5">
-            <div>
-              <h2 className="text-sm font-medium text-ink">Tren pendapatan dan beban</h2>
-              <p className="mt-0.5 text-xs text-muted">Enam bulan terakhir</p>
+        {isOwner ? (
+          <Card className="overflow-hidden lg:col-span-8">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 px-4 py-3.5 sm:px-5">
+              <div>
+                <h2 className="text-sm font-medium text-ink">Tren pendapatan dan beban</h2>
+                <p className="mt-0.5 text-xs text-muted">Enam bulan terakhir</p>
+              </div>
+              <div className="flex items-center gap-3 text-xs text-muted">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CHART_COLORS.brand }} />
+                  Pendapatan
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CHART_COLORS.ochre }} />
+                  Beban
+                </span>
+              </div>
             </div>
-            <div className="flex items-center gap-3 text-xs text-muted">
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CHART_COLORS.brand }} />
-                Pendapatan
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: CHART_COLORS.ochre }} />
-                Beban
-              </span>
+            <div className="p-4 sm:p-5">
+              <LineAreaChart
+                labels={monthlyFinance.map((item) => item.label)}
+                series={[revenueSeries, expenseSeries]}
+                formatAxis={(value) => `Rp ${compactIDR(value)}`}
+                formatValue={formatIDR}
+              />
             </div>
-          </div>
-          <div className="p-4 sm:p-5">
-            <LineAreaChart
-              labels={monthlyFinance.map((item) => item.label)}
-              series={[revenueSeries, expenseSeries]}
-              formatAxis={(value) => `Rp ${compactIDR(value)}`}
-              formatValue={formatIDR}
-            />
-          </div>
-        </Card>
+          </Card>
+        ) : null}
 
-        <Card className="overflow-hidden lg:col-span-4">
+        <Card className={`overflow-hidden ${isOwner ? "lg:col-span-4" : "lg:col-span-12"}`}>
           <div className="flex items-center justify-between gap-3 border-b border-line/70 px-4 py-3.5 sm:px-5">
             <h2 className="text-sm font-medium text-ink">Status booking</h2>
             <SeeAllLink href="/admin/booking">Detail</SeeAllLink>
@@ -491,47 +521,49 @@ export default function AdminDashboardPage() {
         </Card>
 
         <div className="space-y-5 lg:col-span-5">
-          <Card className="p-4 sm:p-5">
-            <div className="flex items-center justify-between gap-3">
-              <h2 className="text-sm font-medium text-ink">Keuangan bulan ini</h2>
-              <SeeAllLink href="/admin/akuntansi">Ringkasan</SeeAllLink>
-            </div>
-            <dl className="mt-3 space-y-2.5 text-sm">
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted">Pendapatan jasa</dt>
-                <dd className="font-medium text-ink">{formatIDR(income.totalRevenue)}</dd>
+          {isOwner ? (
+            <Card className="p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="text-sm font-medium text-ink">Keuangan bulan ini</h2>
+                <SeeAllLink href="/admin/akuntansi">Ringkasan</SeeAllLink>
               </div>
-              <div className="flex justify-between gap-3">
-                <dt className="text-muted">Beban operasional</dt>
-                <dd className="font-medium text-ink">{formatIDR(income.totalExpense)}</dd>
+              <dl className="mt-3 space-y-2.5 text-sm">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">Pendapatan jasa</dt>
+                  <dd className="font-medium text-ink">{formatIDR(income.totalRevenue)}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">Beban operasional</dt>
+                  <dd className="font-medium text-ink">{formatIDR(income.totalExpense)}</dd>
+                </div>
+                <div className="flex justify-between gap-3 border-t border-dashed border-line pt-2.5">
+                  <dt className="font-medium text-ink">Laba bersih</dt>
+                  <dd className={`font-display text-lg ${income.netIncome >= 0 ? "text-moss" : "text-danger"}`}>
+                    {formatIDR(income.netIncome)}
+                  </dd>
+                </div>
+              </dl>
+              <div className="mt-4 grid grid-cols-2 gap-2.5">
+                <div className="rounded-xl bg-paper px-3 py-2.5">
+                  <p className="text-xs font-medium text-muted">Uang muka klien</p>
+                  <p className="mt-1 text-sm font-medium text-ink">{formatIDR(deposit)}</p>
+                </div>
+                <div className="rounded-xl bg-paper px-3 py-2.5">
+                  <p className="text-xs font-medium text-muted">Piutang usaha</p>
+                  <p className="mt-1 text-sm font-medium text-ink">{formatIDR(receivable)}</p>
+                </div>
               </div>
-              <div className="flex justify-between gap-3 border-t border-dashed border-line pt-2.5">
-                <dt className="font-medium text-ink">Laba bersih</dt>
-                <dd className={`font-display text-lg ${income.netIncome >= 0 ? "text-moss" : "text-danger"}`}>
-                  {formatIDR(income.netIncome)}
-                </dd>
-              </div>
-            </dl>
-            <div className="mt-4 grid grid-cols-2 gap-2.5">
-              <div className="rounded-xl bg-paper px-3 py-2.5">
-                <p className="text-xs font-medium text-muted">Uang muka klien</p>
-                <p className="mt-1 text-sm font-medium text-ink">{formatIDR(deposit)}</p>
-              </div>
-              <div className="rounded-xl bg-paper px-3 py-2.5">
-                <p className="text-xs font-medium text-muted">Piutang usaha</p>
-                <p className="mt-1 text-sm font-medium text-ink">{formatIDR(receivable)}</p>
-              </div>
-            </div>
-            <p className="mt-3 text-xs leading-relaxed text-muted">
-              Total aset {formatIDR(bs.totalAssets)} = liabilitas {formatIDR(bs.totalLiabilities)} + ekuitas {formatIDR(bs.totalEquity)}.
-              {bs.balanced ? " Neraca seimbang." : " Neraca belum seimbang. Cek jurnal."}
-            </p>
-            {!bs.balanced ? (
-              <HintBanner tone="rose" className="mt-3">
-                Neraca belum seimbang. Periksa jurnal manual atau hubungi bantuan sebelum menutup buku.
-              </HintBanner>
-            ) : null}
-          </Card>
+              <p className="mt-3 text-xs leading-relaxed text-muted">
+                Total aset {formatIDR(bs.totalAssets)} = liabilitas {formatIDR(bs.totalLiabilities)} + ekuitas {formatIDR(bs.totalEquity)}.
+                {bs.balanced ? " Neraca seimbang." : " Neraca belum seimbang. Cek jurnal."}
+              </p>
+              {!bs.balanced ? (
+                <HintBanner tone="rose" className="mt-3">
+                  Neraca belum seimbang. Periksa jurnal manual atau hubungi bantuan sebelum menutup buku.
+                </HintBanner>
+              ) : null}
+            </Card>
+          ) : null}
 
           <Card className="p-4 sm:p-5">
             <div className="flex items-center justify-between gap-3">

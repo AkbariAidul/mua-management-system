@@ -6,13 +6,16 @@ import {
   CalendarDays,
   ChevronRight,
   ExternalLink,
+  HandCoins,
   Images,
   Landmark,
   LogOut,
+  MessageCircle,
   ReceiptText,
   Scissors,
   Settings,
   Star,
+  UsersRound,
   WalletCards,
 } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminShell";
@@ -22,8 +25,9 @@ import { useRouter } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 
 export default function AdminMorePage() {
-  const { snapshot } = useAdmin();
+  const { snapshot, session } = useAdmin();
   const router = useRouter();
+  const isOwner = session.role !== "staff";
 
   if (!snapshot) return null;
 
@@ -68,6 +72,14 @@ export default function AdminMorePage() {
           badge={pending > 0 ? pending : undefined}
         />
         <Row href="/admin/kalender" icon={CalendarDays} label="Kalender" hint="Jadwal dan blokir waktu" />
+        <Row
+          href="/admin/tindak-lanjut"
+          icon={MessageCircle}
+          label="Tindak lanjut"
+          hint="Template WhatsApp siap kirim"
+        />
+        <Row href="/admin/piutang" icon={HandCoins} label="Piutang" hint="Sisa tagihan klien" />
+        <Row href="/admin/pelanggan" icon={UsersRound} label="Pelanggan" hint="Riwayat dan catatan pelanggan" />
       </Section>
 
       <Section title="Konten">
@@ -86,14 +98,18 @@ export default function AdminMorePage() {
         />
       </Section>
 
-      <Section title="Keuangan">
-        <Row href="/admin/beban" icon={ReceiptText} label="Beban operasional" hint={`${snapshot.expenses.length} catatan`} />
-        <Row href="/admin/akuntansi" icon={Landmark} label="Akuntansi" hint="Bagan akun, jurnal, dan laporan" />
-      </Section>
+      {isOwner ? (
+        <>
+          <Section title="Keuangan">
+            <Row href="/admin/beban" icon={ReceiptText} label="Beban operasional" hint={`${snapshot.expenses.length} catatan`} />
+            <Row href="/admin/akuntansi" icon={Landmark} label="Akuntansi" hint="Bagan akun, jurnal, dan laporan" />
+          </Section>
 
-      <Section title="Sistem">
-        <Row href="/admin/pengaturan" icon={Settings} label="Pengaturan" hint="Profil, jam buka, pembayaran, Google Calendar" />
-      </Section>
+          <Section title="Sistem">
+            <Row href="/admin/pengaturan" icon={Settings} label="Pengaturan" hint="Profil, jam buka, pembayaran, Google Calendar" />
+          </Section>
+        </>
+      ) : null}
 
       <Card className="overflow-hidden">
         <button

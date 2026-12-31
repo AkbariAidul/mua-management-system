@@ -6,10 +6,15 @@ import { usePublicData } from "@/components/public/PublicShell";
 import { preloadTurnstile, turnstileEnabled } from "@/components/TurnstileWidget";
 import { useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
-import { calculateDue, calculateTotal, serviceDurationMinutes } from "@/lib/booking";
+import {
+  calculateDue,
+  calculateTotal,
+  normalizeBookingLocation,
+  serviceDurationMinutes,
+} from "@/lib/booking";
 import { todayDateKey } from "@/lib/time";
 import { isValidPhone, normalizePhone } from "@/lib/utils";
-import type { DayAvailability, PaymentOption, PublicData, Service } from "@/lib/types";
+import type { BookingLocationType, DayAvailability, PaymentOption, PublicData, Service } from "@/lib/types";
 
 const DRAFT_KEY = "aliyya.bookingDraft.v1";
 
@@ -23,6 +28,10 @@ type BookingDraft = {
   customerName: string;
   customerPhone: string;
   notes: string;
+  locationType: BookingLocationType;
+  eventAddress: string;
+  eventMapsUrl: string;
+  peopleCount: string;
   paymentOption: PaymentOption;
 };
 
@@ -40,6 +49,10 @@ function readDraft(): BookingDraft | null {
       customerName: typeof parsed.customerName === "string" ? parsed.customerName : "",
       customerPhone: typeof parsed.customerPhone === "string" ? parsed.customerPhone : "",
       notes: typeof parsed.notes === "string" ? parsed.notes : "",
+      locationType: parsed.locationType === "onsite" ? "onsite" : "studio",
+      eventAddress: typeof parsed.eventAddress === "string" ? parsed.eventAddress : "",
+      eventMapsUrl: typeof parsed.eventMapsUrl === "string" ? parsed.eventMapsUrl : "",
+      peopleCount: typeof parsed.peopleCount === "string" || typeof parsed.peopleCount === "number" ? String(parsed.peopleCount) : "",
       paymentOption: parsed.paymentOption === "full" ? "full" : "dp",
     };
   } catch {
@@ -78,6 +91,14 @@ export interface BookingContextValue {
   setCustomerPhone: (value: string) => void;
   notes: string;
   setNotes: (value: string) => void;
+  locationType: BookingLocationType;
+  setLocationType: (value: BookingLocationType) => void;
+  eventAddress: string;
+  setEventAddress: (value: string) => void;
+  eventMapsUrl: string;
+  setEventMapsUrl: (value: string) => void;
+  peopleCount: string;
+  setPeopleCount: (value: string) => void;
   paymentOption: PaymentOption;
   setPaymentOption: (value: PaymentOption) => void;
   turnstileToken: string | null;
@@ -127,6 +148,10 @@ export function BookingProvider({ children }: { children: ReactNode }) {
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [notes, setNotes] = useState("");
+  const [locationType, setLocationType] = useState<BookingLocationType>("studio");
+  const [eventAddress, setEventAddress] = useState("");
+  const [eventMapsUrl, setEventMapsUrl] = useState("");
+  const [peopleCount, setPeopleCount] = useState("");
   const [paymentOption, setPaymentOption] = useState<PaymentOption>("dp");
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileAttempt, setTurnstileAttempt] = useState(0);
@@ -150,6 +175,10 @@ export function BookingProvider({ children }: { children: ReactNode }) {
       setCustomerName(draft.customerName);
       setCustomerPhone(draft.customerPhone);
       setNotes(draft.notes);
+      setLocationType(draft.locationType);
+      setEventAddress(draft.eventAddress);
+      setEventMapsUrl(draft.eventMapsUrl);
+      setPeopleCount(draft.peopleCount);
       setPaymentOption(draft.paymentOption);
     }
     setToday(todayDateKey());
@@ -217,6 +246,10 @@ export function BookingProvider({ children }: { children: ReactNode }) {
       customerName,
       customerPhone,
       notes,
+      locationType,
+      eventAddress,
+      eventMapsUrl,
+      peopleCount,
       paymentOption,
     };
     try {
@@ -224,7 +257,21 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     } catch {
       // Storage may be blocked; in-memory navigation still works.
     }
-  }, [hydrated, selectedServiceId, hours, dateKey, slotStart, customerName, customerPhone, notes, paymentOption]);
+  }, [
+    hydrated,
+    selectedServiceId,
+    hours,
+    dateKey,
+    slotStart,
+    customerName,
+    customerPhone,
+    notes,
+    locationType,
+    eventAddress,
+    eventMapsUrl,
+    peopleCount,
+    paymentOption,
+  ]);
 
   const allServices = useMemo(() => {
     const list = data?.services ?? [];
@@ -342,6 +389,13 @@ export function BookingProvider({ children }: { children: ReactNode }) {
       show("Nomor WhatsApp tidak valid. Contoh: 081234567890.", "error");
       return;
     }
+    let location: ReturnType<typeof normalizeBookingLocation>;
+    try {
+      location = normalizeBookingLocation({ locationType, eventAddress, eventMapsUrl, peopleCount });
+    } catch (err) {
+      show(err instanceof Error ? err.message : "Detail lokasi tidak valid.", "error");
+      return;
+    }
     if (turnstileEnabled && !turnstileToken) {
       show("Selesaikan verifikasi keamanan terlebih dahulu.", "error");
       return;
@@ -356,6 +410,10 @@ export function BookingProvider({ children }: { children: ReactNode }) {
         customerName: customerName.trim(),
         customerPhone: normalizePhone(customerPhone),
         notes: notes.trim(),
+        locationType: location.locationType,
+        eventAddress: location.eventAddress,
+        eventMapsUrl: location.eventMapsUrl,
+        peopleCount: location.peopleCount,
         paymentOption: effectiveOption,
         turnstileToken,
       });
@@ -394,6 +452,10 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     quoteToken,
     hours,
     notes,
+    locationType,
+    eventAddress,
+    eventMapsUrl,
+    peopleCount,
     effectiveOption,
     router,
     show,
@@ -431,6 +493,14 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     setCustomerPhone,
     notes,
     setNotes,
+    locationType,
+    setLocationType,
+    eventAddress,
+    setEventAddress,
+    eventMapsUrl,
+    setEventMapsUrl,
+    peopleCount,
+    setPeopleCount,
     paymentOption,
     setPaymentOption,
     turnstileToken,

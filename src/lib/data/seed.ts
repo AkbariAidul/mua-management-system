@@ -13,6 +13,7 @@ import type {
   AdminSettings,
   Booking,
   ClosedPeriod,
+  CustomerNote,
   Expense,
   GalleryCategory,
   GalleryItem,
@@ -776,6 +777,10 @@ export function createSeedState(now: Date = new Date()): AdminData {
       amountDue: b.totalAmount,
       amountPaid: 0,
       notes: "",
+      locationType: "studio",
+      eventAddress: "",
+      eventMapsUrl: "",
+      peopleCount: null,
       holdExpiresAt: null,
       googleEventId: null,
       calendarSyncStatus: "not_synced",
@@ -825,6 +830,10 @@ export function createSeedState(now: Date = new Date()): AdminData {
       customerName: "Rahma Aulia",
       customerPhone: "6281234567802",
       notes: "Akad dan resepsi. Sisa pembayaran disepakati saat acara.",
+      locationType: "onsite",
+      eventAddress: "Masjid Raya Sabilal Muhtadin, Banjarmasin",
+      eventMapsUrl: "https://maps.google.com/?q=Masjid+Raya+Sabilal+Muhtadin+Banjarmasin",
+      peopleCount: 2,
       completedAt: b2Date + "T23:59:59+08:00",
       createdAt: new Date(new Date(b2Start).getTime() - 14 * 86400000).toISOString(),
     }),
@@ -865,6 +874,10 @@ export function createSeedState(now: Date = new Date()): AdminData {
       customerName: "Salsabila Zahra",
       customerPhone: "6281234567804",
       notes: "Wisuda pukul 10.00, minta look fresh.",
+      locationType: "onsite",
+      eventAddress: "Gedung Serbaguna ULM, Jl. Brigjen H. Hasan Basry, Banjarmasin",
+      eventMapsUrl: "",
+      peopleCount: 1,
       createdAt: new Date(new Date(b4Start).getTime() - 4 * 86400000).toISOString(),
     }),
     mkBooking({
@@ -1686,6 +1699,27 @@ export function createSeedState(now: Date = new Date()): AdminData {
     },
   ];
 
+  const customerNotes: CustomerNote[] = [
+    {
+      id: "c0000000-0000-4000-8000-000000000001",
+      phone: "6281234567801",
+      notes: "Kulit sensitif, minta produk tanpa pewangi kuat.",
+      updatedAt: addMinutes(nowIso, -240),
+    },
+    {
+      id: "c0000000-0000-4000-8000-000000000002",
+      phone: "6281234567802",
+      notes: "Sudah pernah makeup pernikahan. Suka look klasik elegan.",
+      updatedAt: addMinutes(nowIso, -480),
+    },
+    {
+      id: "c0000000-0000-4000-8000-000000000004",
+      phone: "6281234567804",
+      notes: "Wisuda pagi, minta hasil tahan lama sampai sesi foto.",
+      updatedAt: addMinutes(nowIso, -120),
+    },
+  ];
+
   return {
     settings,
     services,
@@ -1701,6 +1735,7 @@ export function createSeedState(now: Date = new Date()): AdminData {
     closedPeriods,
     expenses,
     reviews,
+    customerNotes,
   };
 }
 

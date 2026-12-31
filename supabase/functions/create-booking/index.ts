@@ -6,6 +6,7 @@ import { serviceClient } from "../_shared/supabase.ts";
 import { addMinutes } from "../_shared/wita.ts";
 import { mapBookingRow, mapPaymentRow } from "../_shared/mappers.ts";
 import { googleFreeBusy, loadGoogleConfig } from "../_shared/google.ts";
+import { notifyOwners } from "../_shared/push.ts";
 
 async function verifyTurnstile(token: string, remoteIp: string | null): Promise<void> {
   const secret = Deno.env.get("TURNSTILE_SECRET_KEY") ?? "";
@@ -38,6 +39,34 @@ Deno.serve(async (req) => {
     }
     const start = new Date(body.startAt);
     if (!Number.isFinite(start.getTime())) return json({ error: "Jadwal tidak valid." }, 400);
+
+    const locationType = body.locationType === "onsite" ? "onsite" : "studio";
+    const rawAddress = typeof body.eventAddress === "string" ? body.eventAddress.trim() : "";
+    const rawMaps = typeof body.eventMapsUrl === "string" ? body.eventMapsUrl.trim() : "";
+    if (rawAddress.length > 300) return json({ error: "Alamat lokasi maksimal 300 karakter." }, 400);
+    if (locationType === "onsite" && rawAddress.length < 5) {
+      return json({ error: "Alamat lokasi onsite wajib diisi minimal 5 karakter." }, 400);
+    }
+    if (rawMaps.length > 500) return json({ error: "Link Google Maps maksimal 500 karakter." }, 400);
+    if (rawMaps) {
+      let parsed: URL;
+      try {
+        parsed = new URL(rawMaps);
+      } catch {
+        return json({ error: "Link Google Maps harus berupa URL http atau https yang valid." }, 400);
+      }
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        return json({ error: "Link Google Maps harus berupa URL http atau https yang valid." }, 400);
+      }
+    }
+    let peopleCount: number | null = null;
+    if (body.peopleCount !== null && body.peopleCount !== undefined && String(body.peopleCount).trim() !== "") {
+      peopleCount = Number(body.peopleCount);
+      if (!Number.isInteger(peopleCount) || peopleCount < 1 || peopleCount > 100) {
+        return json({ error: "Jumlah orang harus bilangan bulat 1 sampai 100." }, 400);
+      }
+    }
+    const eventAddress = locationType === "onsite" ? rawAddress : "";
 
     await verifyTurnstile(
       typeof body.turnstileToken === "string" ? body.turnstileToken : "",
@@ -77,8 +106,37 @@ Deno.serve(async (req) => {
     if (!result?.booking || !result?.payment) {
       throw new HttpError(500, "Respons server tidak lengkap. Coba lagi.");
     }
+    let bookingRow = result.booking;
+    const needsLocationUpdate =
+      locationType !== "studio" || Boolean(eventAddress) || Boolean(rawMaps) || peopleCount !== null;
+    if (needsLocationUpdate && typeof bookingRow.id === "string") {
+      const locationPatch = {
+        location_type: locationType,
+        event_address: eventAddress,
+        event_maps_url: rawMaps,
+        people_count: peopleCount,
+      };
+      const { error: locationError } = await sb.from("bookings").update(locationPatch).eq("id", bookingRow.id);
+      if (!locationError) {
+        bookingRow = { ...bookingRow, ...locationPatch };
+      } else {
+        // shortcut: kolom lokasi belum ada sebelum migrasi 0008; booking tetap tersimpan tanpa detail lokasi.
+        console.warn("Detail lokasi booking dilewati:", locationError.message);
+      }
+    }
+    const mappedBooking = mapBookingRow(bookingRow);
+    try {
+      await notifyOwners(sb, {
+        title: "Booking baru",
+        body: `${mappedBooking.customerName} · ${mappedBooking.serviceName} · ${mappedBooking.code}`,
+        url: `/admin/booking?q=${encodeURIComponent(mappedBooking.code)}`,
+        tag: `booking-${mappedBooking.id}`,
+      });
+    } catch (err) {
+      console.warn("Push booking baru dilewati:", err instanceof Error ? err.message : err);
+    }
     return json({
-      booking: mapBookingRow(result.booking),
+      booking: mappedBooking,
       payment: mapPaymentRow(result.payment, null),
     });
   });

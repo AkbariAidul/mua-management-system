@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import {
+  BOOKING_LOCATION_LABEL,
   calculateDue,
   calculateTotal,
   collectBusyIntervals,
   derivePaymentStatus,
+  formatBookingLocationText,
   generateStartTimes,
   getDayAvailability,
   holdsSlot,
+  normalizeBookingLocation,
   serviceDurationMinutes,
   validateServicePricing,
 } from "./booking";
@@ -136,5 +139,68 @@ describe("demo seed", () => {
     expect(derivePaymentStatus({ totalAmount: 350000 }, 0, true)).toBe("awaiting_verification");
     expect(derivePaymentStatus({ totalAmount: 350000 }, 105000, false)).toBe("dp_paid");
     expect(derivePaymentStatus({ totalAmount: 350000 }, 350000, false)).toBe("paid");
+  });
+});
+
+describe("booking operational location", () => {
+  it("validates studio and onsite details", () => {
+    expect(
+      normalizeBookingLocation({
+        locationType: "onsite",
+        eventAddress: "  Jl. Melati No. 5  ",
+        eventMapsUrl: "https://maps.app.goo.gl/abc",
+        peopleCount: "3",
+      }),
+    ).toEqual({
+      locationType: "onsite",
+      eventAddress: "Jl. Melati No. 5",
+      eventMapsUrl: "https://maps.app.goo.gl/abc",
+      peopleCount: 3,
+    });
+    expect(
+      normalizeBookingLocation({
+        locationType: "studio",
+        eventAddress: "Alamat lama",
+        eventMapsUrl: "",
+        peopleCount: "",
+      }),
+    ).toEqual({
+      locationType: "studio",
+      eventAddress: "",
+      eventMapsUrl: "",
+      peopleCount: null,
+    });
+    expect(() => normalizeBookingLocation({ locationType: "onsite", eventAddress: "ok" })).toThrow(/minimal 5/);
+    expect(() =>
+      normalizeBookingLocation({ locationType: "onsite", eventAddress: "Jl. Melati", eventMapsUrl: "javascript:alert(1)" }),
+    ).toThrow(/URL http atau https/);
+    expect(() =>
+      normalizeBookingLocation({ locationType: "studio", peopleCount: 0 }),
+    ).toThrow(/1 sampai 100/);
+    expect(() =>
+      normalizeBookingLocation({ locationType: "studio", peopleCount: 1.5 }),
+    ).toThrow(/1 sampai 100/);
+  });
+
+  it("formats location text for studio and onsite", () => {
+    const settings = { address: "Jl. Studio No. 1", city: "Makassar" };
+    expect(
+      formatBookingLocationText(
+        { locationType: "studio", eventAddress: "", eventMapsUrl: "", peopleCount: 2 },
+        settings,
+      ),
+    ).toBe("Jl. Studio No. 1, Makassar (2 orang)");
+    expect(
+      formatBookingLocationText(
+        {
+          locationType: "onsite",
+          eventAddress: "Hotel Melati",
+          eventMapsUrl: "https://maps.app.goo.gl/abc",
+          peopleCount: null,
+        },
+        settings,
+      ),
+    ).toBe("Hotel Melati (https://maps.app.goo.gl/abc)");
+    expect(BOOKING_LOCATION_LABEL.onsite).toBe("Onsite");
   });
 });

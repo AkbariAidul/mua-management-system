@@ -16,6 +16,7 @@ import { AdminNotifications } from "./AdminNotifications";
 import {
   ACCOUNTING_NAV,
   CONTENT_NAV,
+  CUSTOMER_NAV,
   FINANCE_EXTRA_NAV,
   MOBILE_TABS,
   PRIMARY_NAV,
@@ -87,6 +88,7 @@ function adminBreadcrumbs(pathname: string): BreadcrumbItem[] {
   const items: BreadcrumbItem[] = [{ label: "Admin", href: "/admin" }];
   if (pathname === "/admin") return [...items, { label: "Dashboard" }];
   if (pathname === PROFILE_HREF) return [...items, { label: "Profil" }];
+  if (pathname === "/admin/invoice") return [...items, { label: "Invoice" }];
   if (pathname.startsWith("/admin/akuntansi")) {
     if (pathname === "/admin/akuntansi") {
       items.push({ label: "Akuntansi" });
@@ -97,11 +99,19 @@ function adminBreadcrumbs(pathname: string): BreadcrumbItem[] {
     items.push({ label: item?.label ?? "Ringkasan" });
     return items;
   }
-  const current = [...PRIMARY_NAV, ...CONTENT_NAV, ...FINANCE_EXTRA_NAV, SETTINGS_NAV].find(
+  const current = [...PRIMARY_NAV, ...CUSTOMER_NAV, ...CONTENT_NAV, ...FINANCE_EXTRA_NAV, SETTINGS_NAV].find(
     (item) => item.href === pathname,
   );
   items.push({ label: current?.label ?? "Halaman" });
   return items;
+}
+
+function isOwnerOnlyPath(pathname: string): boolean {
+  return (
+    pathname.startsWith("/admin/akuntansi") ||
+    pathname === "/admin/beban" ||
+    pathname === "/admin/pengaturan"
+  );
 }
 
 function SidebarLink({
@@ -362,6 +372,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const isActiveGroup = (items: NavItem[]) => items.some((i) => isNavActive(pathname, i.href));
   const breadcrumbs = adminBreadcrumbs(pathname);
   const profileActive = pathname === PROFILE_HREF;
+  const isOwner = session.role !== "staff";
+  const roleLabel = isOwner ? "Owner" : "Staf";
+  const mobileTabs = isOwner ? MOBILE_TABS : MOBILE_TABS.filter((tab) => tab.href !== "/admin/akuntansi");
+  const blockedForStaff = !isOwner && isOwnerOnlyPath(pathname);
 
   return (
     <AdminContext.Provider value={ctxValue}>
@@ -370,7 +384,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <aside
           id="admin-sidebar"
           className={cn(
-            "fixed inset-y-0 left-0 z-40 hidden flex-col bg-brand transition-[width] duration-300 ease-in-out lg:flex",
+            "fixed inset-y-0 left-0 z-40 hidden flex-col bg-brand transition-[width] duration-300 ease-in-out lg:flex print:hidden",
             sidebarCollapsed ? "w-20" : "w-60",
           )}
         >
@@ -406,6 +420,18 @@ export function AdminShell({ children }: { children: ReactNode }) {
               ))}
             </SidebarSection>
 
+            <SidebarSection title="Pelanggan" collapsed={sidebarCollapsed}>
+              {CUSTOMER_NAV.map((item) => (
+                <SidebarLink
+                  key={item.href}
+                  item={item}
+                  pathname={pathname}
+                  badge={counts[item.href]}
+                  collapsed={sidebarCollapsed}
+                />
+              ))}
+            </SidebarSection>
+
             <SidebarSection title="Konten" collapsed={sidebarCollapsed}>
               {CONTENT_NAV.map((item) => (
                 <SidebarLink
@@ -418,69 +444,73 @@ export function AdminShell({ children }: { children: ReactNode }) {
               ))}
             </SidebarSection>
 
-            <div>
-              {sidebarCollapsed ? (
-                <div className="mx-2 mb-2 border-t border-white/15" aria-hidden="true" />
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setAccountingOpen((v) => !v)}
-                  aria-expanded={accountingOpen}
-                  aria-controls="sidebar-accounting-links"
-                  className={cn(
-                    "mb-1.5 flex w-full items-center justify-between rounded-full px-3 py-2 text-left transition-colors duration-200 hover:bg-white/10",
-                    isActiveGroup(ACCOUNTING_NAV) && "bg-white/10",
-                  )}
-                >
-                  <span className="text-xs font-medium text-white/60">Akuntansi</span>
-                  <ChevronDown
+            {isOwner ? (
+              <div>
+                {sidebarCollapsed ? (
+                  <div className="mx-2 mb-2 border-t border-white/15" aria-hidden="true" />
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setAccountingOpen((v) => !v)}
+                    aria-expanded={accountingOpen}
+                    aria-controls="sidebar-accounting-links"
                     className={cn(
-                      "h-4 w-4 text-white/60 transition-transform duration-300 ease-out",
-                      accountingOpen && "rotate-180",
+                      "mb-1.5 flex w-full items-center justify-between rounded-full px-3 py-2 text-left transition-colors duration-200 hover:bg-white/10",
+                      isActiveGroup(ACCOUNTING_NAV) && "bg-white/10",
                     )}
-                  />
-                </button>
-              )}
-              <div
-                id="sidebar-accounting-links"
-                className={cn(
-                  "grid transition-[grid-template-rows,opacity] duration-300 ease-out",
-                  accountingOpen || sidebarCollapsed ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+                  >
+                    <span className="text-xs font-medium text-white/60">Akuntansi</span>
+                    <ChevronDown
+                      className={cn(
+                        "h-4 w-4 text-white/60 transition-transform duration-300 ease-out",
+                        accountingOpen && "rotate-180",
+                      )}
+                    />
+                  </button>
                 )}
-                inert={!(accountingOpen || sidebarCollapsed)}
-              >
-                <div className="overflow-hidden">
-                  <div className={cn("space-y-0.5", !sidebarCollapsed && "border-l border-white/15 pl-2")}>
-                    {ACCOUNTING_NAV.map((item) => (
-                      <SidebarLink
-                        key={item.href}
-                        item={item}
-                        pathname={pathname}
-                        badge={counts[item.href]}
-                        collapsed={sidebarCollapsed}
-                      />
-                    ))}
+                <div
+                  id="sidebar-accounting-links"
+                  className={cn(
+                    "grid transition-[grid-template-rows,opacity] duration-300 ease-out",
+                    accountingOpen || sidebarCollapsed ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+                  )}
+                  inert={!(accountingOpen || sidebarCollapsed)}
+                >
+                  <div className="overflow-hidden">
+                    <div className={cn("space-y-0.5", !sidebarCollapsed && "border-l border-white/15 pl-2")}>
+                      {ACCOUNTING_NAV.map((item) => (
+                        <SidebarLink
+                          key={item.href}
+                          item={item}
+                          pathname={pathname}
+                          badge={counts[item.href]}
+                          collapsed={sidebarCollapsed}
+                        />
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
+            ) : null}
 
-            <SidebarSection title="Lainnya" collapsed={sidebarCollapsed}>
-              {[...FINANCE_EXTRA_NAV, SETTINGS_NAV].map((item) => (
-                <SidebarLink
-                  key={item.href}
-                  item={item}
-                  pathname={pathname}
-                  badge={counts[item.href]}
-                  collapsed={sidebarCollapsed}
-                />
-              ))}
-            </SidebarSection>
+            {isOwner ? (
+              <SidebarSection title="Lainnya" collapsed={sidebarCollapsed}>
+                {[...FINANCE_EXTRA_NAV, SETTINGS_NAV].map((item) => (
+                  <SidebarLink
+                    key={item.href}
+                    item={item}
+                    pathname={pathname}
+                    badge={counts[item.href]}
+                    collapsed={sidebarCollapsed}
+                  />
+                ))}
+              </SidebarSection>
+            ) : null}
           </nav>
         </aside>
 
         {/* Mobile top bar */}
-        <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-line bg-white px-4 lg:hidden">
+        <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-line bg-white px-4 lg:hidden print:hidden">
           <BrandLogo href="/admin" name="RiasFlow" compact />
           <div className="flex items-center gap-2">
             {clock ? (
@@ -492,7 +522,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 <span className="hidden text-muted min-[390px]:inline">{TZ_LABEL}</span>
               </span>
             ) : null}
-            <AdminNotifications snapshot={snapshot} />
+            <AdminNotifications snapshot={snapshot} canPush={isOwner} />
             {backend.isDemo ? (
               <Badge tone="neutral" className="hidden text-xs sm:inline-flex">
                 Demo
@@ -517,7 +547,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
               <div className="flex h-16 items-center justify-between border-b border-white/15 px-4">
                 <div>
                   <p className="font-display text-lg text-white">Menu admin</p>
-                  <p className="mt-0.5 truncate text-xs text-white/70">{session.email}</p>
+                  <p className="mt-0.5 truncate text-xs text-white/70">
+                    {session.email} · {roleLabel}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -534,21 +566,30 @@ export function AdminShell({ children }: { children: ReactNode }) {
                     <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
                   ))}
                 </SidebarSection>
+                <SidebarSection title="Pelanggan">
+                  {CUSTOMER_NAV.map((item) => (
+                    <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
+                  ))}
+                </SidebarSection>
                 <SidebarSection title="Konten">
                   {CONTENT_NAV.map((item) => (
                     <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
                   ))}
                 </SidebarSection>
-                <SidebarSection title="Akuntansi">
-                  {ACCOUNTING_NAV.map((item) => (
-                    <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
-                  ))}
-                </SidebarSection>
-                <SidebarSection title="Lainnya">
-                  {[...FINANCE_EXTRA_NAV, SETTINGS_NAV].map((item) => (
-                    <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
-                  ))}
-                </SidebarSection>
+                {isOwner ? (
+                  <>
+                    <SidebarSection title="Akuntansi">
+                      {ACCOUNTING_NAV.map((item) => (
+                        <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
+                      ))}
+                    </SidebarSection>
+                    <SidebarSection title="Lainnya">
+                      {[...FINANCE_EXTRA_NAV, SETTINGS_NAV].map((item) => (
+                        <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
+                      ))}
+                    </SidebarSection>
+                  </>
+                ) : null}
               </nav>
               <div className="space-y-2 border-t border-white/15 p-4">
                 <Link
@@ -583,8 +624,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
         ) : null}
 
         {/* Main content */}
-        <div className={cn("transition-[padding-left] duration-300 ease-in-out", sidebarCollapsed ? "lg:pl-20" : "lg:pl-60")}>
-          <header className="sticky top-0 z-30 hidden h-16 items-center justify-between gap-4 border-b border-line bg-white/95 px-6 backdrop-blur lg:flex lg:px-8 2xl:px-10">
+        <div className={cn("transition-[padding-left] duration-300 ease-in-out print:pl-0", sidebarCollapsed ? "lg:pl-20" : "lg:pl-60")}>
+          <header className="sticky top-0 z-30 hidden h-16 items-center justify-between gap-4 border-b border-line bg-white/95 px-6 backdrop-blur lg:flex lg:px-8 2xl:px-10 print:hidden">
             <Breadcrumb items={breadcrumbs} className="min-w-0" />
             <div className="flex items-center gap-3">
               {clock ? (
@@ -599,7 +640,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   <span className="text-muted">{TZ_LABEL}</span>
                 </span>
               ) : null}
-              <AdminNotifications snapshot={snapshot} />
+              <AdminNotifications snapshot={snapshot} canPush={isOwner} />
               <div ref={accountMenuRef} className="relative">
               <button
                 type="button"
@@ -624,7 +665,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                     <p className="truncate text-sm font-medium text-ink">{displayName}</p>
                     <p className="mt-0.5 truncate text-xs text-muted">{session.email}</p>
                     <p className="mt-1 text-[0.68rem] text-muted">
-                      {session.isDemo ? "Mode demo lokal" : "Owner atau admin"}
+                      {session.isDemo ? `Mode demo lokal · ${roleLabel}` : roleLabel}
                     </p>
                   </div>
                   <Link
@@ -668,7 +709,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             </div>
             </div>
           </header>
-          <main className="mx-auto w-full max-w-[1600px] px-4 pt-3 pb-28 sm:px-6 lg:px-8 lg:pt-4 lg:pb-12 2xl:px-10">
+          <main className="mx-auto w-full max-w-[1600px] px-4 pt-3 pb-28 sm:px-6 lg:px-8 lg:pt-4 lg:pb-12 2xl:px-10 print:max-w-none print:p-0">
             {loading && !snapshot ? (
               <LoadingBlock label="Memuat data admin…" />
             ) : error && !snapshot ? (
@@ -695,16 +736,36 @@ export function AdminShell({ children }: { children: ReactNode }) {
                     </button>
                   </div>
                 ) : null}
-                {children}
+                {blockedForStaff ? (
+                  <div className="rounded-xl border border-ochre/25 bg-ochre-soft p-6 text-center">
+                    <p className="font-medium text-ochre">Halaman khusus owner</p>
+                    <p className="mt-1 text-sm leading-relaxed text-ochre">
+                      Akun staf tidak dapat membuka halaman ini. Hubungi owner bila perlu bantuan.
+                    </p>
+                    <Link
+                      href="/admin"
+                      className="mt-4 inline-flex rounded-full bg-ink px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-ink-2"
+                    >
+                      Kembali ke dashboard
+                    </Link>
+                  </div>
+                ) : (
+                  children
+                )}
               </>
             )}
           </main>
         </div>
 
         {/* Mobile bottom tab bar */}
-        <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white lg:hidden">
-          <div className="mx-auto grid max-w-lg grid-cols-5 px-2 pt-1.5 pb-1.5 sm:px-4">
-            {MOBILE_TABS.map((tab) => {
+        <nav className="safe-bottom fixed inset-x-0 bottom-0 z-40 border-t border-line bg-white lg:hidden print:hidden">
+          <div
+            className={cn(
+              "mx-auto grid max-w-lg px-2 pt-1.5 pb-1.5 sm:px-4",
+              mobileTabs.length === 5 ? "grid-cols-5" : "grid-cols-4",
+            )}
+          >
+            {mobileTabs.map((tab) => {
               const active = tab.href === "/admin/akuntansi"
                 ? pathname.startsWith("/admin/akuntansi")
                 : isNavActive(pathname, tab.href);

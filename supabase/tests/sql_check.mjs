@@ -9,6 +9,7 @@ const migration3 = readFileSync(new URL("../migrations/0003_brand_riasflow.sql",
 const migration5 = readFileSync(new URL("../migrations/0005_usage_stats.sql", import.meta.url), "utf8");
 const migration6 = readFileSync(new URL("../migrations/0006_reviews_auto_publish.sql", import.meta.url), "utf8");
 const migration7 = readFileSync(new URL("../migrations/0007_complete_booking_settled.sql", import.meta.url), "utf8");
+const migration8 = readFileSync(new URL("../migrations/0008_operations_roles_push.sql", import.meta.url), "utf8");
 
 const ID = {
   svcWisuda: "10000000-0000-4000-8000-000000000001",
@@ -939,6 +940,141 @@ await db.query(`select public.admin_verify_payment(p_payment_id => $1, p_account
   ok("all journal entries balanced and uniquely numbered");
 }
 
+/* ------------------- operations, roles, customer notes, push -------------- */
+{
+  await setActor("postgres");
+  assert.equal(
+    (await one(`select count(*)::int as c from information_schema.columns where table_schema = 'public' and table_name = 'admin_users' and column_name = 'role'`)).c,
+    0,
+    "role column must not exist before migration 0008",
+  );
+  await db.exec(migration8);
+
+  assert.equal((await one(`select role from admin_users where email = 'owner@aliyya.local'`)).role, "owner");
+  await db.query(`insert into public.admin_users (email) values ('staff@aliyya.local')`);
+  assert.equal((await one(`select role from admin_users where email = 'staff@aliyya.local'`)).role, "staff");
+  await expectError(() => db.query(`insert into public.admin_users (email, role) values ('x@aliyya.local', 'superuser')`), /admin_users_role_check|check constraint/);
+
+  const target = await one(`select id from bookings order by created_at limit 1`);
+  assert.equal((await one(`select location_type, event_address, event_maps_url, people_count from bookings where id = $1`, [target.id])).location_type, "studio");
+  await db.query(
+    `update public.bookings set location_type = 'onsite', event_address = 'Jl. Melati No. 5', event_maps_url = 'https://maps.app.goo.gl/abc', people_count = 4 where id = $1`,
+    [target.id],
+  );
+  assert.equal((await one(`select event_address, people_count from bookings where id = $1`, [target.id])).people_count, 4);
+  await expectError(
+    () => db.query(`update public.bookings set location_type = 'rumah' where id = $1`, [target.id]),
+    /bookings_location_type_check|check constraint/,
+  );
+  await expectError(
+    () => db.query(`update public.bookings set people_count = 101 where id = $1`, [target.id]),
+    /bookings_people_count_check|check constraint/,
+  );
+
+  await setActor("authenticated", "Owner@Aliyya.local");
+  assert.equal((await one(`select public.is_owner() as v`)).v, true);
+  assert.equal((await one(`select public.admin_role() as v`)).v, "owner");
+  await expectError(() => db.query(`select public._require_owner()`), /permission denied/);
+
+  await setActor("authenticated", "Staff@Aliyya.local");
+  assert.equal((await one(`select public.is_admin() as v`)).v, true);
+  assert.equal((await one(`select public.is_owner() as v`)).v, false);
+  assert.equal((await one(`select public.admin_role() as v`)).v, "staff");
+  await expectError(
+    () => db.query(`select public.admin_save_settings(p_settings => '{"brandName":"RiasFlow"}'::jsonb, p_banks => '[]'::jsonb)`),
+    /hanya untuk owner/,
+  );
+  await expectError(
+    () => db.query(`select public.admin_create_expense(current_date, 'Uji staf', 1000, $1, $2, null)`, [ID.expSupplies, ID.cash]),
+    /hanya untuk owner/,
+  );
+  await expectError(
+    () => db.query(`select public.admin_save_account(null, '9999', 'Akun staf', 'expense', 'debit', false, true)`),
+    /hanya untuk owner/,
+  );
+  await expectError(
+    () => db.query(`select public.admin_create_journal(current_date, 'Uji staf', '[]'::jsonb)`),
+    /hanya untuk owner/,
+  );
+  await expectError(
+    () => db.query(`select public.admin_close_period('2020-01')`),
+    /hanya untuk owner/,
+  );
+  const staffUpdated = await one(
+    `with u as (update public.weekly_hours set open_time = '10:30' where weekday = 1 returning 1) select count(*)::int as c from u`,
+  );
+  assert.equal(staffUpdated.c, 0, "staff cannot update weekly_hours");
+  await db.query(`insert into public.customer_notes (phone, notes) values ('081200000000', 'Catatan staf')`);
+  assert.equal((await one(`select notes from customer_notes where phone = '081200000000'`)).notes, "Catatan staf");
+  await db.query(`delete from public.customer_notes where phone = '081200000000'`);
+  await expectError(
+    () => db.query(`insert into public.push_subscriptions (endpoint, p256dh, auth) values ('https://push.example/staff', 'k', 'a')`),
+    /row-level security|permission denied/,
+  );
+  assert.equal((await one(`select count(*)::int as c from push_subscriptions`)).c, 0);
+
+  await setActor("authenticated", "bukan@admin.local");
+  assert.equal((await one(`select count(*)::int as c from customer_notes`)).c, 0);
+  await expectError(
+    () => db.query(`insert into public.customer_notes (phone, notes) values ('081200000000', 'ok')`),
+    /row-level security|permission denied/,
+  );
+  assert.equal((await one(`select count(*)::int as c from push_subscriptions`)).c, 0);
+  await expectError(
+    () => db.query(`insert into public.push_subscriptions (endpoint, p256dh, auth) values ('https://push.example/nonadmin', 'k', 'a')`),
+    /row-level security|permission denied/,
+  );
+
+  await setActor("anon");
+  await expectError(() => db.query(`select count(*)::int as c from customer_notes`), /permission denied/);
+  await expectError(
+    () => db.query(`insert into public.customer_notes (phone, notes) values ('081200000000', 'ok')`),
+    /permission denied|row-level security/,
+  );
+  await expectError(() => db.query(`select count(*)::int as c from push_subscriptions`), /permission denied/);
+  await expectError(
+    () => db.query(`insert into public.push_subscriptions (endpoint, p256dh, auth) values ('https://push.example/anon', 'k', 'a')`),
+    /permission denied|row-level security/,
+  );
+
+  await setActor("authenticated", "Owner@Aliyya.local");
+  await db.query(`select public.admin_save_settings(p_settings => $1::jsonb, p_banks => $2::jsonb)`, [
+    JSON.stringify({ brandName: "RiasFlow", dpPercent: 30, holdMinutes: 60, reminderMinutes: [1440, 120] }),
+    JSON.stringify([
+      { bankName: "BCA", accountNumber: "1234567890", accountHolder: "RiasFlow", accountingAccountId: ID.bank, isActive: true, sortOrder: 1 },
+    ]),
+  ]);
+  assert.equal((await one(`select brand_name from settings where id = 1`)).brand_name, "RiasFlow");
+  const ownerJournal = await callComposite(
+    `public.admin_create_journal(p_date => '${today}'::date, p_memo => 'Uji owner 0008', p_lines => $1::jsonb)`,
+    [
+      JSON.stringify([
+        { accountId: ID.cash, debit: 1000, credit: 0, memo: "Uji" },
+        { accountId: ID.equity, debit: 0, credit: 1000, memo: "Uji" },
+      ]),
+    ],
+  );
+  assert.equal(ownerJournal.memo, "Uji owner 0008");
+  const ownerUpdated = await one(
+    `with u as (update public.weekly_hours set open_time = '10:30' where weekday = 1 returning 1) select count(*)::int as c from u`,
+  );
+  assert.equal(ownerUpdated.c, 1, "owner can update weekly_hours");
+  await db.query(`insert into public.customer_notes (phone, notes) values ('081234567890', 'Alergi lateks')`);
+  await db.query(
+    `insert into public.push_subscriptions (endpoint, p256dh, auth) values ('https://push.example/owner', 'k', 'a')`,
+  );
+  assert.equal((await one(`select notes from customer_notes where phone = '081234567890'`)).notes, "Alergi lateks");
+  assert.equal((await one(`select count(*)::int as c from push_subscriptions`)).c, 1);
+
+  await setActor("postgres");
+  await db.exec(migration8);
+  assert.equal((await one(`select role from admin_users where email = 'owner@aliyya.local'`)).role, "owner");
+  assert.equal((await one(`select role from admin_users where email = 'staff@aliyya.local'`)).role, "staff");
+  assert.equal((await one(`select event_address from bookings where id = $1`, [target.id])).event_address, "Jl. Melati No. 5");
+  assert.equal((await one(`select count(*)::int as c from push_subscriptions`)).c, 1);
+  ok("migration 0008: role backfill/default, owner-only RPCs and weekly hours, RLS notes/push, location checks, idempotent");
+}
+
 await setActor("postgres");
 {
   const seedSql = readFileSync(new URL("../seed.sql", import.meta.url), "utf8");
@@ -966,6 +1102,8 @@ await setActor("postgres");
   });
   assert.equal((await one(`select brand_name from settings where id = 1`)).brand_name, "RiasFlow");
   assert.equal((await one(`select count(*)::int as c from admin_users where email = 'owner@aliyya.local'`)).c, 1);
+  assert.equal((await one(`select role from admin_users where email = 'owner@aliyya.local'`)).role, "owner");
+  assert.equal((await one(`select count(*)::int as c from bookings where location_type <> 'studio'`)).c, 0);
   assert.equal((await one(`select count(*)::int as c from reviews where not is_published`)).c, 0);
   const totals = await one(`select coalesce(sum(debit), 0)::bigint as d, coalesce(sum(credit), 0)::bigint as c from journal_lines`);
   assert.equal(String(totals.d), String(totals.c), "seeded ledger must be balanced");

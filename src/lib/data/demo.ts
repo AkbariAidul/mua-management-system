@@ -7,11 +7,12 @@ import {
   collectBusyIntervals,
   derivePaymentStatus,
   getRangeAvailability,
+  normalizeBookingLocation,
   validateServicePricing,
 } from "@/lib/booking";
 import { validateProfileInput } from "@/lib/profile";
 import { addMinutes, localDateTimeToIso, toDateKey, todayDateKey } from "@/lib/time";
-import { slugify, uid } from "@/lib/utils";
+import { normalizePhone, slugify, uid } from "@/lib/utils";
 import type {
   Account,
   AccountInput,
@@ -24,6 +25,7 @@ import type {
   CompleteBookingInput,
   CreateBookingInput,
   CreateBookingResult,
+  CustomerNote,
   DayAvailability,
   Expense,
   ExpenseInput,
@@ -39,6 +41,7 @@ import type {
   PaymentKind,
   PaymentMethod,
   PublicData,
+  PushSubscriptionPayload,
   RecordPaymentInput,
   Review,
   ReviewInput,
@@ -89,6 +92,13 @@ function loadState(): AdminData {
   }
   const state = JSON.parse(raw) as AdminData;
   if (!Array.isArray(state.reviews)) state.reviews = [];
+  if (!Array.isArray(state.customerNotes)) state.customerNotes = [];
+  for (const booking of state.bookings) {
+    booking.locationType = booking.locationType === "onsite" ? "onsite" : "studio";
+    booking.eventAddress = typeof booking.eventAddress === "string" ? booking.eventAddress : "";
+    booking.eventMapsUrl = typeof booking.eventMapsUrl === "string" ? booking.eventMapsUrl : "";
+    booking.peopleCount = typeof booking.peopleCount === "number" ? booking.peopleCount : null;
+  }
   sweepExpired(state);
   return state;
 }
@@ -129,7 +139,8 @@ function getSessionSync(): AdminSession | null {
   const raw = window.localStorage.getItem(SESSION_KEY);
   if (!raw) return null;
   try {
-    return JSON.parse(raw) as AdminSession;
+    const session = JSON.parse(raw) as AdminSession;
+    return { ...session, role: session.role === "staff" ? "staff" : "owner" };
   } catch {
     return null;
   }
@@ -138,6 +149,12 @@ function getSessionSync(): AdminSession | null {
 function requireSession(): AdminSession {
   const session = getSessionSync();
   if (!session) throw new Error("Sesi admin berakhir. Silakan masuk kembali.");
+  return session;
+}
+
+function requireOwner(): AdminSession {
+  const session = requireSession();
+  if (session.role !== "owner") throw new Error("Aksi ini hanya untuk owner.");
   return session;
 }
 
@@ -317,6 +334,7 @@ export const demoBackend: Backend = {
       throw new Error("Nomor WhatsApp tidak valid. Contoh: 081234567890.");
     }
     const notes = (input.notes ?? "").trim().slice(0, 500);
+    const location = normalizeBookingLocation(input);
     const now = new Date();
     const startMs = new Date(input.startAt).getTime();
     if (!Number.isFinite(startMs)) throw new Error("Jadwal tidak valid.");
@@ -360,6 +378,10 @@ export const demoBackend: Backend = {
       customerName: name,
       customerPhone: phone,
       notes,
+      locationType: location.locationType,
+      eventAddress: location.eventAddress,
+      eventMapsUrl: location.eventMapsUrl,
+      peopleCount: location.peopleCount,
       holdExpiresAt: addMinutes(nowIso, state.settings.holdMinutes),
       googleEventId: null,
       calendarSyncStatus: "not_synced",
@@ -484,7 +506,7 @@ export const demoBackend: Backend = {
     const cleanEmail = email.trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) throw new Error("Format email tidak valid.");
     if (password.length < 6) throw new Error("Password minimal 6 karakter.");
-    const session: AdminSession = { email: cleanEmail, isDemo: true, name: cleanEmail.split("@")[0] };
+    const session: AdminSession = { email: cleanEmail, isDemo: true, name: cleanEmail.split("@")[0], role: "owner" };
     if (hasStorage()) window.localStorage.setItem(SESSION_KEY, JSON.stringify(session));
     return session;
   },
@@ -498,6 +520,7 @@ export const demoBackend: Backend = {
     const valid = validateProfileInput(input);
     const next: AdminSession = {
       ...session,
+      role: session.role ?? "owner",
       email: valid.email,
       name: valid.name,
       avatarUrl: input.avatarUrl ?? null,
@@ -515,6 +538,43 @@ export const demoBackend: Backend = {
   async getDataUsage() {
     requireSession();
     return { databaseBytes: 0 };
+  },
+
+  async saveCustomerNote(input): Promise<CustomerNote> {
+    requireSession();
+    const state = loadState();
+    const phone = normalizePhone(input.phone);
+    const notes = input.notes.trim().slice(0, 1000);
+    if (phone.length < 8) throw new Error("Nomor WhatsApp pelanggan tidak valid.");
+    const now = new Date().toISOString();
+    if (!notes) {
+      state.customerNotes = state.customerNotes.filter((note) => normalizePhone(note.phone) !== phone);
+      saveState(state);
+      return { id: "", phone, notes: "", updatedAt: now };
+    }
+    const existing = state.customerNotes.find((note) => normalizePhone(note.phone) === phone);
+    if (existing) {
+      existing.phone = phone;
+      existing.notes = notes;
+      existing.updatedAt = now;
+      saveState(state);
+      return clone(existing);
+    }
+    const note: CustomerNote = { id: uid(), phone, notes, updatedAt: now };
+    state.customerNotes.push(note);
+    saveState(state);
+    return clone(note);
+  },
+
+  async savePushSubscription(input: PushSubscriptionPayload) {
+    requireOwner();
+    if (!/^https?:\/\//.test(input.endpoint)) throw new Error("Endpoint langganan notifikasi tidak valid.");
+    if (!input.keys.p256dh || !input.keys.auth) throw new Error("Kunci langganan notifikasi tidak lengkap.");
+  },
+
+  async removePushSubscription(endpoint) {
+    requireOwner();
+    if (!endpoint) throw new Error("Endpoint langganan notifikasi tidak valid.");
   },
 
   async saveService(input: ServiceInput): Promise<Service> {
@@ -696,7 +756,7 @@ export const demoBackend: Backend = {
   },
 
   async saveSettings(settings: AdminSettings): Promise<AdminSettings> {
-    requireSession();
+    requireOwner();
     const state = loadState();
     if (!settings.brandName.trim()) throw new Error("Nama brand wajib diisi.");
     if (!/^\d{1,3}$/.test(String(settings.dpPercent)) || settings.dpPercent < 1 || settings.dpPercent > 99) {
@@ -725,7 +785,7 @@ export const demoBackend: Backend = {
   },
 
   async saveWeeklyHours(hours: WeeklyHour[]) {
-    requireSession();
+    requireOwner();
     const state = loadState();
     if (hours.length !== 7) throw new Error("Jadwal mingguan harus berisi 7 hari.");
     for (const day of hours) {
@@ -1072,7 +1132,7 @@ export const demoBackend: Backend = {
   },
 
   async createExpense(input: ExpenseInput): Promise<Expense> {
-    const session = requireSession();
+    const session = requireOwner();
     const state = loadState();
     const description = input.description.trim();
     const amount = Math.round(input.amount);
@@ -1117,7 +1177,7 @@ export const demoBackend: Backend = {
   },
 
   async voidExpense(id) {
-    const session = requireSession();
+    const session = requireOwner();
     const state = loadState();
     const expense = state.expenses.find((e) => e.id === id);
     if (!expense) throw new Error("Beban tidak ditemukan.");
@@ -1140,7 +1200,7 @@ export const demoBackend: Backend = {
   },
 
   async saveAccount(input: AccountInput): Promise<Account> {
-    requireSession();
+    requireOwner();
     const state = loadState();
     const code = input.code.trim();
     const name = input.name.trim();
@@ -1184,7 +1244,7 @@ export const demoBackend: Backend = {
   },
 
   async toggleAccount(id, isActive) {
-    requireSession();
+    requireOwner();
     const state = loadState();
     const account = state.accounts.find((a) => a.id === id);
     if (!account) throw new Error("Akun tidak ditemukan.");
@@ -1195,7 +1255,7 @@ export const demoBackend: Backend = {
   },
 
   async createManualJournal(input: ManualJournalInput): Promise<Journal> {
-    const session = requireSession();
+    const session = requireOwner();
     const state = loadState();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)) throw new Error("Tanggal jurnal tidak valid.");
     if (input.memo.trim().length < 3) throw new Error("Memo jurnal minimal 3 karakter.");
@@ -1211,7 +1271,7 @@ export const demoBackend: Backend = {
   },
 
   async reverseJournal(journalId): Promise<Journal> {
-    const session = requireSession();
+    const session = requireOwner();
     const state = loadState();
     const original = state.journals.find((j) => j.id === journalId);
     if (!original) throw new Error("Jurnal tidak ditemukan.");
@@ -1232,7 +1292,7 @@ export const demoBackend: Backend = {
   },
 
   async closePeriod(period) {
-    const session = requireSession();
+    const session = requireOwner();
     const state = loadState();
     if (!/^\d{4}-\d{2}$/.test(period)) throw new Error("Format periode harus YYYY-MM.");
     if (state.closedPeriods.some((p) => p.period === period)) throw new Error("Periode ini sudah ditutup.");

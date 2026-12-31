@@ -111,6 +111,8 @@ export type PaymentMethod = "transfer" | "qris" | "cash";
 export type PaymentKind = "full" | "dp" | "settlement";
 export type PaymentRecordStatus = "pending" | "verified" | "rejected";
 export type CalendarSyncStatus = "not_synced" | "synced" | "failed";
+export type BookingLocationType = "studio" | "onsite";
+export type AdminRole = "owner" | "staff";
 
 export interface Booking {
   id: UUID;
@@ -133,6 +135,10 @@ export interface Booking {
   customerName: string;
   customerPhone: string;
   notes: string;
+  locationType: BookingLocationType;
+  eventAddress: string;
+  eventMapsUrl: string;
+  peopleCount: number | null;
   holdExpiresAt: string | null;
   googleEventId: string | null;
   calendarSyncStatus: CalendarSyncStatus;
@@ -247,6 +253,13 @@ export interface SubmitReviewInput {
   serviceName?: string;
 }
 
+export interface CustomerNote {
+  id: UUID;
+  phone: string;
+  notes: string;
+  updatedAt: string;
+}
+
 export interface AdminData {
   settings: AdminSettings;
   services: Service[];
@@ -262,6 +275,7 @@ export interface AdminData {
   closedPeriods: ClosedPeriod[];
   expenses: Expense[];
   reviews: Review[];
+  customerNotes: CustomerNote[];
 }
 
 export interface DaySlot {
@@ -285,6 +299,10 @@ export interface CreateBookingInput {
   customerName: string;
   customerPhone: string;
   notes?: string;
+  locationType?: BookingLocationType;
+  eventAddress?: string;
+  eventMapsUrl?: string;
+  peopleCount?: number | null;
   paymentOption: PaymentOption;
   turnstileToken?: string | null;
 }
@@ -380,6 +398,15 @@ export interface AdminSession {
   isDemo: boolean;
   name?: string;
   avatarUrl?: string | null;
+  role?: AdminRole;
+}
+
+export interface PushSubscriptionPayload {
+  endpoint: string;
+  keys: {
+    p256dh: string;
+    auth: string;
+  };
 }
 
 export interface UpdateProfileInput {

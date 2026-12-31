@@ -3,12 +3,14 @@ import {
   CalendarDays,
   ClipboardList,
   FileBarChart2,
+  HandCoins,
   Images,
   Landmark,
   LayoutDashboard,
   LayoutGrid,
   ListTree,
   Lock,
+  MessageCircle,
   NotebookTabs,
   PieChart,
   ReceiptText,
@@ -17,11 +19,13 @@ import {
   Scissors,
   Star,
   TrendingUp,
+  UsersRound,
   WalletCards,
   Waves,
   type LucideIcon,
 } from "lucide-react";
 import { holdsSlot } from "@/lib/booking";
+import { buildCustomerSummaries, listReceivables } from "@/lib/operations";
 import type { AdminData } from "@/lib/types";
 
 export interface NavItem {
@@ -35,6 +39,12 @@ export const PRIMARY_NAV: NavItem[] = [
   { href: "/admin/booking", label: "Booking", icon: ClipboardList },
   { href: "/admin/kalender", label: "Kalender", icon: CalendarDays },
   { href: "/admin/pembayaran", label: "Pembayaran", icon: WalletCards },
+];
+
+export const CUSTOMER_NAV: NavItem[] = [
+  { href: "/admin/tindak-lanjut", label: "Tindak lanjut", icon: MessageCircle },
+  { href: "/admin/piutang", label: "Piutang", icon: HandCoins },
+  { href: "/admin/pelanggan", label: "Pelanggan", icon: UsersRound },
 ];
 
 export const CONTENT_NAV: NavItem[] = [
@@ -89,14 +99,20 @@ type SidebarData = Pick<
   | "journalLines"
   | "closedPeriods"
   | "expenses"
->;
+> & { customerNotes?: AdminData["customerNotes"] };
 
 /** Total badge per sidebar menu; laporan/ringkasan tidak punya koleksi sendiri. */
 export function sidebarCounts(data: SidebarData, nowIso: string = new Date().toISOString()): Record<string, number> {
+  const followUpCount = data.bookings.filter(
+    (b) => b.status === "pending_payment" || b.status === "awaiting_verification",
+  ).length;
   return {
     "/admin/booking": data.bookings.length,
     "/admin/kalender": data.bookings.filter((b) => holdsSlot(b, nowIso)).length + data.timeBlocks.length,
     "/admin/pembayaran": data.payments.length,
+    "/admin/tindak-lanjut": followUpCount,
+    "/admin/piutang": listReceivables(data.bookings).length,
+    "/admin/pelanggan": buildCustomerSummaries(data).length,
     "/admin/layanan": data.services.length,
     "/admin/galeri": data.galleryItems.length,
     "/admin/ulasan": data.reviews.length,
