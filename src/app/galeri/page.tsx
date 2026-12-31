@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { ChevronLeft, ChevronRight, Expand, X } from "lucide-react";
 import { PublicShell, usePublicData } from "@/components/public/PublicShell";
 import { SmartImage } from "@/components/SmartImage";
@@ -16,8 +17,15 @@ export default function GaleriPage() {
 
 function GaleriContent() {
   const { data, loading, error } = usePublicData();
-  const [categoryId, setCategoryId] = useState<string>("all");
+  const [categoryParam, setCategoryParam] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+
+  useEffect(() => {
+    const sync = () => setCategoryParam(new URLSearchParams(window.location.search).get("kategori"));
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, []);
 
   const items = data?.galleryItems ?? [];
   const categories = data?.galleryCategories ?? [];
@@ -25,10 +33,18 @@ function GaleriContent() {
     () => categories.filter((c) => items.some((i) => i.categoryId === c.id)),
     [categories, items],
   );
+  const activeCategoryItem = categoriesWithItems.find(
+    (c) => c.slug === categoryParam || c.id === categoryParam,
+  );
+  const categoryId = activeCategoryItem?.id ?? "all";
   const filtered = useMemo(
     () => (categoryId === "all" ? items : items.filter((i) => i.categoryId === categoryId)),
     [categoryId, items],
   );
+
+  useEffect(() => {
+    setActiveIndex(null);
+  }, [categoryId]);
 
   const close = useCallback(() => setActiveIndex(null), []);
   const step = useCallback(
@@ -74,18 +90,12 @@ function GaleriContent() {
           Riasan wisuda, pengantin, engagement, pesta, photoshoot, sampai di balik layar. Pilih kategori untuk melihat
           koleksi lainnya.
         </p>
-        <p className="mt-4 border-l-2 border-line-strong pl-3 text-xs leading-relaxed text-muted">
-          Foto pada galeri ini adalah ilustrasi stok gratis (Pexels) dan akan diganti dengan dokumentasi asli klien.
-        </p>
       </div>
 
       <div className="no-scrollbar mt-8 flex gap-2 overflow-x-auto pb-1">
-        <button
-          type="button"
-          onClick={() => {
-            setCategoryId("all");
-            setActiveIndex(null);
-          }}
+        <Link
+          href="/galeri"
+          onClick={() => setCategoryParam(null)}
           className={`shrink-0 rounded-full px-4 py-2 text-sm transition-colors ${
             categoryId === "all"
               ? "bg-brand font-semibold text-white shadow-[0_6px_16px_rgba(122,36,27,0.22)]"
@@ -93,15 +103,12 @@ function GaleriContent() {
           }`}
         >
           Semua
-        </button>
+        </Link>
         {categoriesWithItems.map((cat) => (
-          <button
+          <Link
             key={cat.id}
-            type="button"
-            onClick={() => {
-              setCategoryId(cat.id);
-              setActiveIndex(null);
-            }}
+            href={`/galeri?kategori=${encodeURIComponent(cat.slug)}`}
+            onClick={() => setCategoryParam(cat.slug)}
             className={`shrink-0 rounded-full px-4 py-2 text-sm transition-colors ${
               categoryId === cat.id
                 ? "bg-brand font-semibold text-white shadow-[0_6px_16px_rgba(122,36,27,0.22)]"
@@ -109,14 +116,12 @@ function GaleriContent() {
             }`}
           >
             {cat.name}
-          </button>
+          </Link>
         ))}
       </div>
 
-      {categoryId !== "all" ? (
-        <p className="mt-4 text-sm text-muted">
-          {categories.find((c) => c.id === categoryId)?.description}
-        </p>
+      {activeCategoryItem ? (
+        <p className="mt-4 text-sm text-muted">{activeCategoryItem.description}</p>
       ) : null}
 
       {filtered.length === 0 ? (
