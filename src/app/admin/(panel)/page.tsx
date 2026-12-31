@@ -3,11 +3,9 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
-  BellRing,
   BookOpenText,
   CalendarCheck,
   CalendarDays,
-  ChevronRight,
   Clock,
   Images,
   Landmark,
@@ -29,7 +27,6 @@ import {
   type ChartDatum,
 } from "@/components/admin/Charts";
 import { BookingStatusBadge } from "@/components/admin/StatusBadges";
-import { PaymentReviewModal } from "@/components/admin/PaymentModals";
 import { Button, Card, EmptyState, PageHeader } from "@/components/ui";
 import { balanceSheet, cashBalance, incomeStatement } from "@/lib/accounting";
 import { formatDateID, formatDateRangeLong, formatDateTimeID, formatTimeRange, periodBounds, previousPeriod, toDateKey, todayDateKey, toTimeKey } from "@/lib/time";
@@ -55,7 +52,6 @@ function isCountedBooking(status: string): boolean {
 
 export default function AdminDashboardPage() {
   const { snapshot, session } = useAdmin();
-  const [reviewPaymentId, setReviewPaymentId] = useState<string | null>(null);
   const [clock] = useState(() => new Date());
 
   const waBase = snapshot?.settings.whatsapp ?? "";
@@ -305,62 +301,6 @@ export default function AdminDashboardPage() {
           </>
         }
       />
-
-      {pendingProofs.length > 0 || awaitingWithoutProof.length > 0 ? (
-        <Card className="overflow-hidden border-ochre/25">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-ochre/25 bg-ochre-soft px-4 py-3 sm:px-5">
-            <p className="flex items-center gap-2 text-sm font-medium text-ochre">
-              <BellRing className="h-4 w-4" />
-              Perlu dicek ({pendingProofs.length + awaitingWithoutProof.length})
-            </p>
-            <Link href="/admin/pembayaran" className="text-xs font-medium text-ochre underline underline-offset-2">
-              Lihat semua pembayaran
-            </Link>
-          </div>
-          <div className="divide-y divide-line/70">
-            {pendingProofs.slice(0, 3).map((payment) => {
-              const booking = snapshot.bookings.find((b) => b.id === payment.bookingId);
-              return (
-                <div key={payment.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
-                  <div className="min-w-0">
-                    <p className="text-sm font-medium text-ink">
-                      {booking?.customerName ?? "Booking"} · {formatIDR(payment.amount)}
-                      <span className="ml-2 text-xs font-medium text-muted">
-                        {booking?.code} · {payment.kind === "dp" ? "DP" : payment.kind === "settlement" ? "Pelunasan" : "Lunas"}
-                      </span>
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted">
-                      {booking ? `${booking.serviceName} · ${formatDateRangeLong(booking.startAt, booking.endAt)}` : ""}
-                    </p>
-                  </div>
-                  <Button size="sm" variant="primary" onClick={() => setReviewPaymentId(payment.id)}>
-                    Cek bukti
-                    <ChevronRight className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-              );
-            })}
-            {awaitingWithoutProof.slice(0, 2).map((booking) => (
-              <div key={booking.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-ink">
-                    {booking.customerName} · menunggu verifikasi
-                    <span className="ml-2 text-xs font-medium text-muted">{booking.code}</span>
-                  </p>
-                  <p className="mt-0.5 text-xs text-muted">
-                    Belum ada bukti terunggah di sistem. Konfirmasi lewat WhatsApp atau catat pembayaran manual.
-                  </p>
-                </div>
-                <Link href={`/admin/booking?q=${encodeURIComponent(booking.code)}`}>
-                  <Button size="sm" variant="outline">
-                    Buka booking
-                  </Button>
-                </Link>
-              </div>
-            ))}
-          </div>
-        </Card>
-      ) : null}
 
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
@@ -621,8 +561,6 @@ export default function AdminDashboardPage() {
       <p className="text-center text-xs text-muted">
         Terakhir dimuat {formatDateTimeID(clock.toISOString())}
       </p>
-
-      <PaymentReviewModal paymentId={reviewPaymentId} onClose={() => setReviewPaymentId(null)} />
     </div>
   );
 }
