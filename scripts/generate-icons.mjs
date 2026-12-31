@@ -31,7 +31,7 @@ const iconSvg = (size, rounded = true) => {
   const pos = (512 - box) / 2;
   return `
 <svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="${rounded ? 112 : 0}" fill="#fbf6f4"/>
+  <rect width="512" height="512" rx="${rounded ? 112 : 0}" fill="#f7fbfe"/>
   <image href="data:image/png;base64,${iconB64}" x="${pos}" y="${pos}" width="${box}" height="${box}"/>
 </svg>`;
 };
@@ -60,16 +60,16 @@ try {
   <svg width="1200" height="630" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <linearGradient id="g" x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stop-color="#1b1213" stop-opacity="0.94"/>
-        <stop offset="0.62" stop-color="#1b1213" stop-opacity="0.72"/>
-        <stop offset="1" stop-color="#1b1213" stop-opacity="0.08"/>
+        <stop offset="0" stop-color="#13213c" stop-opacity="0.94"/>
+        <stop offset="0.62" stop-color="#13213c" stop-opacity="0.72"/>
+        <stop offset="1" stop-color="#13213c" stop-opacity="0.08"/>
       </linearGradient>
     </defs>
     <rect width="1200" height="630" fill="url(#g)"/>
-    <rect x="72" y="112" width="246" height="180" rx="24" fill="#fbf6f4"/>
+    <rect x="72" y="112" width="246" height="180" rx="24" fill="#f7fbfe"/>
     <image href="data:image/png;base64,${logoCardB64}" x="93" y="134" height="136" width="204"/>
-    <text x="76" y="356" font-family="Poppins, 'Segoe UI', Arial, sans-serif" font-size="28" fill="#efd5cf">Riasan yang bikin kamu percaya diri</text>
-    <rect x="76" y="400" width="292" height="64" rx="32" fill="#7a241b"/>
+    <text x="76" y="356" font-family="Poppins, 'Segoe UI', Arial, sans-serif" font-size="28" fill="#c9e8fa">Riasan yang bikin kamu percaya diri</text>
+    <rect x="76" y="400" width="292" height="64" rx="32" fill="#1178b3"/>
     <text x="222" y="440" text-anchor="middle" font-family="Poppins, 'Segoe UI', Arial, sans-serif" font-size="24" font-weight="600" fill="#ffffff">Booking online</text>
   </svg>`);
   await sharp(base)

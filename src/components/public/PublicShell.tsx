@@ -238,7 +238,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
               )}
             >
               <div className="overflow-hidden" inert={!menuOpen}>
-                <div className="relative mt-2 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-2xl border border-line bg-white p-3 shadow-[0_18px_50px_rgba(27,18,19,0.16)]">
+                <div className="relative mt-2 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-2xl border border-line bg-white p-3 shadow-[0_18px_50px_rgba(19,33,60,0.16)]">
                   <nav id="public-mobile-menu" aria-label="Navigasi seluler" className="flex flex-col gap-0.5">
                     {NAV.map((item) => {
                       const active = isActive(item.href);

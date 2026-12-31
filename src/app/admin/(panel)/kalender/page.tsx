@@ -32,9 +32,9 @@ const STATUS_COLOR: Record<string, string> = {
   pending_payment: "#b45309",
   awaiting_verification: "#dc3545",
   confirmed: "#12805c",
-  completed: "#7a241b",
-  cancelled: "#a89a97",
-  expired: "#a89a97",
+  completed: "#1178b3",
+  cancelled: "#93a4b7",
+  expired: "#93a4b7",
   rejected: "#d92d3f",
 };
 
@@ -122,7 +122,7 @@ export default function AdminCalendarPage() {
         title: `${booking.customerName} · ${booking.serviceName}`,
         start: range.start,
         end: range.end,
-        backgroundColor: STATUS_COLOR[booking.status] ?? "#7a241b",
+        backgroundColor: STATUS_COLOR[booking.status] ?? "#1178b3",
         textColor: "#ffffff",
         extendedProps: { kind: "booking", bookingId: booking.id, code: booking.code },
       });
@@ -133,7 +133,7 @@ export default function AdminCalendarPage() {
         title: `Blokir: ${block.reason || "Jadwal pribadi"}`,
         start: fcWall(block.startAt),
         end: fcWall(block.endAt),
-        backgroundColor: "#3a2c2d",
+        backgroundColor: "#2d3d57",
         textColor: "#ffffff",
         extendedProps: { kind: "block" },
       });
@@ -144,9 +144,9 @@ export default function AdminCalendarPage() {
         title: `Google: ${event.title || "Sibuk"}`,
         start: fcWall(event.startAt),
         end: fcWall(event.endAt),
-        backgroundColor: "#fbf6f4",
-        textColor: "#7a6a6b",
-        borderColor: "#eadfdd",
+        backgroundColor: "#f7fbfe",
+        textColor: "#627288",
+        borderColor: "#dce9f4",
         classNames: ["fc-google-busy"],
         extendedProps: { kind: "google" },
       });
@@ -571,7 +571,7 @@ function BookingLine({ booking }: { booking: Booking }) {
         onClick={() => router.push(detailHref)}
         className="flex w-full items-start gap-2.5 text-left"
       >
-        <span className="mt-1 h-2 w-2 shrink-0 rounded-full" style={{ background: STATUS_COLOR[booking.status] ?? "#7a241b" }} />
+        <span className="mt-1 h-2 w-2 shrink-0 rounded-full" style={{ background: STATUS_COLOR[booking.status] ?? "#1178b3" }} />
         <span className="min-w-0 flex-1">
           <span className="block text-xs font-medium text-ink">
             {toTimeKey(booking.startAt)} sampai {toTimeKey(booking.endAt)} · {booking.customerName}

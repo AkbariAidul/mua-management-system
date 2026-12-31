@@ -145,7 +145,7 @@ function BookingListPage() {
                 onClick={() => setStatusFilter(f.value)}
                 className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   statusFilter === f.value
-                    ? "border-brand bg-brand text-white shadow-[0_6px_16px_rgba(122,36,27,0.22)]"
+                    ? "border-brand bg-brand text-white shadow-[0_6px_16px_rgba(17,120,179,0.22)]"
                     : "border-line bg-white text-ink-2 hover:border-brand hover:text-brand"
                 }`}
               >

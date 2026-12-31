@@ -1,15 +1,15 @@
 "use client";
 
 export const CHART_COLORS = {
-  brand: "#7a241b",
+  brand: "#1178b3",
   ochre: "#b45309",
   moss: "#12805c",
   rose: "#c08497",
-  muted: "#9b8b88",
-  line: "#eadfdd",
-  paper: "#fbf6f4",
-  ink: "#3a2c2d",
-  label: "#7a6a6b",
+  muted: "#8b9cb0",
+  line: "#dce9f4",
+  paper: "#f7fbfe",
+  ink: "#2d3d57",
+  label: "#627288",
 } as const;
 
 export interface ChartDatum {
