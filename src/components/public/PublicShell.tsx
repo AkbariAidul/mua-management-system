@@ -152,6 +152,13 @@ export function PublicShell({ children }: { children: ReactNode }) {
       <div className="flex min-h-dvh flex-col">
         <header className="fixed inset-x-0 top-0 z-50 px-3 pt-2.5 sm:px-5 sm:pt-3 lg:px-6">
           <div
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute inset-x-0 top-0 h-[3.625rem] bg-brand-soft transition-opacity duration-300 sm:h-16 lg:h-[4.25rem]",
+              pathname === "/" && !scrolled ? "opacity-100" : "opacity-0",
+            )}
+          />
+          <div
             className={cn(
               "mx-auto transition-[max-width] duration-[400ms] ease-out",
               scrolled ? "max-w-5xl" : "max-w-7xl",
@@ -196,12 +203,6 @@ export function PublicShell({ children }: { children: ReactNode }) {
                 >
                   <WhatsAppIcon className="h-4 w-4" />
                 </a>
-                <Link
-                  href="/admin"
-                  className="hidden h-9 items-center rounded-full px-3.5 text-[13px] font-medium text-muted transition-colors hover:bg-brand/5 hover:text-ink lg:inline-flex"
-                >
-                  Masuk
-                </Link>
                 <Link
                   href="/booking"
                   className="hidden h-9 items-center rounded-full bg-brand px-3.5 text-[13px] font-semibold text-white backdrop-blur-sm transition-colors hover:bg-brand-deep lg:inline-flex"
