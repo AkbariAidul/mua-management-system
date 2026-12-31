@@ -37,12 +37,12 @@ Kuota free tier bisa berubah. Cek halaman harga resmi masing-masing layanan sebe
 
 ## 2. Jalankan skema database
 
-File `supabase/migrations/0001_init.sql` membuat semua tabel, RLS, fungsi RPC, bucket Storage (`gallery` publik, `proofs` privat), dan data contoh (20 akun, 1 rekening, 7 layanan, 6 kategori, 24 foto galeri). Jalankan juga `0002_reviews_realtime_brand.sql`, `0003_brand_riasflow.sql`, dan `0004_admin_profile.sql` untuk ulasan, realtime, nama brand terbaru, dan sinkronisasi profil admin.
+File `supabase/migrations/0001_init.sql` membuat semua tabel, RLS, fungsi RPC, bucket Storage (`gallery` publik, `proofs` privat), dan data contoh (20 akun, 1 rekening, 7 layanan, 6 kategori, 24 foto galeri). Jalankan juga `0002_reviews_realtime_brand.sql`, `0003_brand_riasflow.sql`, `0004_admin_profile.sql`, dan `0005_usage_stats.sql` untuk ulasan, realtime, nama brand terbaru, sinkronisasi profil admin, dan ukuran data aplikasi.
 
 **Cara termudah (SQL Editor):**
 
 1. Supabase Dashboard → **SQL Editor** → **New query**.
-2. Salin seluruh isi file migrasi di `supabase/migrations/` secara berurutan (`0001`, `0002`, `0003`, `0004`), tempel, lalu **Run**.
+2. Salin seluruh isi file migrasi di `supabase/migrations/` secara berurutan (`0001`, `0002`, `0003`, `0004`, `0005`), tempel, lalu **Run**.
 3. Pastikan tidak ada error.
 
 **Cara alternatif (Supabase CLI):**
@@ -63,7 +63,7 @@ Data demo berisi 117 booking, 152 pembayaran, 217 jurnal, 487 baris jurnal, 28 b
 
 **Cara langsung tanpa copy-paste (disarankan):**
 
-1. Jalankan migrasi `0001` sampai `0004` terlebih dahulu.
+1. Jalankan migrasi `0001` sampai `0005` terlebih dahulu.
 2. Buka Supabase Dashboard → **Project Settings** → **API Keys**, salin service role key atau secret key.
 3. Tambahkan ke `.env.local` (file ini sudah diabaikan Git):
    `SUPABASE_SERVICE_ROLE_KEY=isi-key`

@@ -394,6 +394,10 @@ export interface AdminSnapshot extends AdminData {
   googleBusy: GoogleBusyEvent[];
 }
 
+export interface DataUsage {
+  databaseBytes: number;
+}
+
 export interface AccountInput {
   id?: UUID;
   code: string;

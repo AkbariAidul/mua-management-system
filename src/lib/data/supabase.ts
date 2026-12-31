@@ -613,6 +613,16 @@ export const supabaseBackend: Backend = {
     );
   },
 
+  async getDataUsage() {
+    await requireAdmin();
+    const value = await rpc<unknown>("admin_database_size");
+    const bytes = typeof value === "number" ? value : Number(value);
+    if (!Number.isFinite(bytes) || bytes < 0) {
+      throw new Error("Ukuran data aplikasi belum tersedia.");
+    }
+    return { databaseBytes: bytes };
+  },
+
   async adminSnapshot(): Promise<AdminSnapshot> {
     await requireAdmin();
     const today = new Date().toISOString().slice(0, 10);

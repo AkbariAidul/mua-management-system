@@ -511,6 +511,11 @@ export const demoBackend: Backend = {
     return clone({ ...state, googleBusy: readGoogleBusy() });
   },
 
+  async getDataUsage() {
+    requireSession();
+    return { databaseBytes: 0 };
+  },
+
   async saveService(input: ServiceInput): Promise<Service> {
     requireSession();
     const state = loadState();

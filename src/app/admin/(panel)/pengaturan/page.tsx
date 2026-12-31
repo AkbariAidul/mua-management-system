@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminShell";
 import { HintBanner } from "@/components/admin/AdminKit";
-import { DonutChart, DonutLegend } from "@/components/admin/Charts";
+import { CHART_COLORS, DonutChart, DonutLegend } from "@/components/admin/Charts";
 import { ImageDropzone } from "@/components/ImageDropzone";
 import { Button, Card, Field, Input, Modal, NumberInput, PageHeader, Select, Textarea, useAction, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
@@ -32,9 +32,10 @@ import {
   toTimeKey,
   todayDateKey,
 } from "@/lib/time";
-import type { AdminSettings, BankAccount, TimeBlock, WeeklyHour } from "@/lib/types";
+import type { AdminSettings, BankAccount, DataUsage, TimeBlock, WeeklyHour } from "@/lib/types";
 
 const DAY_NAMES = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+const DATA_QUOTA_BYTES = 500 * 1024 * 1024;
 
 const cleanHandle = (value: string) => value.replace(/^@/, "").replace(/[^a-zA-Z0-9._]/g, "");
 
@@ -56,6 +57,8 @@ export default function AdminSettingsPage() {
   const [blockModal, setBlockModal] = useState<TimeBlock | "new" | null>(null);
   const [deletingBlock, setDeletingBlock] = useState<TimeBlock | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
+  const [usage, setUsage] = useState<DataUsage | null>(null);
+  const [usageError, setUsageError] = useState(false);
 
   useEffect(() => {
     if (!snapshot) return;
@@ -69,6 +72,23 @@ export default function AdminSettingsPage() {
     setHours(sorted.length === 7 ? sorted.map((h) => ({ ...h })) : defaultHours());
   }, [snapshot]);
 
+  useEffect(() => {
+    if (backend.isDemo || !snapshot) return;
+    let alive = true;
+    setUsageError(false);
+    backend.getDataUsage().then(
+      (next) => {
+        if (alive) setUsage(next);
+      },
+      () => {
+        if (alive) setUsageError(true);
+      },
+    );
+    return () => {
+      alive = false;
+    };
+  }, [snapshot]);
+
   const cashAccounts = useMemo(
     () =>
       (snapshot?.accounts ?? [])
@@ -77,51 +97,15 @@ export default function AdminSettingsPage() {
     [snapshot],
   );
 
-  const dataUsage = useMemo(() => {
-    if (!snapshot) return null;
-    const sizeOf = (value: unknown) => {
-      try {
-        return new Blob([JSON.stringify(value)]).size;
-      } catch {
-        return 0;
-      }
-    };
-    const breakdown = [
-      { label: "Booking", value: sizeOf(snapshot.bookings) },
-      { label: "Pembayaran", value: sizeOf(snapshot.payments) },
-      {
-        label: "Akuntansi",
-        value: sizeOf({
-          accounts: snapshot.accounts,
-          journals: snapshot.journals,
-          journalLines: snapshot.journalLines,
-          closedPeriods: snapshot.closedPeriods,
-        }),
-      },
-      { label: "Beban", value: sizeOf(snapshot.expenses) },
-      {
-        label: "Konten dan pengaturan",
-        value: sizeOf({
-          settings: snapshot.settings,
-          services: snapshot.services,
-          galleryCategories: snapshot.galleryCategories,
-          galleryItems: snapshot.galleryItems,
-          reviews: snapshot.reviews,
-          weeklyHours: snapshot.weeklyHours,
-          timeBlocks: snapshot.timeBlocks,
-        }),
-      },
-    ];
-    return {
-      proofs:
-        snapshot.payments.filter((p) => Boolean(p.proofUrl)).length +
-        snapshot.expenses.filter((e) => Boolean(e.receiptUrl)).length,
-      bytes: breakdown.reduce((sum, item) => sum + item.value, 0),
-      breakdown,
-    };
-  }, [snapshot]);
-
   if (!snapshot || !form || !hours) return null;
+
+  const usedBytes = usage ? Math.min(Math.max(usage.databaseBytes, 0), DATA_QUOTA_BYTES) : 0;
+  const remainingBytes = Math.max(DATA_QUOTA_BYTES - usedBytes, 0);
+  const usedPercent = Math.round((usedBytes / DATA_QUOTA_BYTES) * 100);
+  const usageChart = [
+    { label: "Sudah terpakai", value: usedBytes, color: CHART_COLORS.brand },
+    { label: "Masih tersisa", value: remainingBytes, color: CHART_COLORS.line },
+  ];
 
   const set = <K extends keyof AdminSettings>(key: K, value: AdminSettings[K]) =>
     setForm((f) => (f ? { ...f, [key]: value } : f));
@@ -716,50 +700,49 @@ export default function AdminSettingsPage() {
         </div>
 
         <div className="mt-4 rounded-xl border border-line bg-paper p-4 sm:p-5">
-          <p className="text-sm font-medium text-ink">
-            Penyimpanan: {backend.isDemo ? "di browser ini" : "cloud Supabase"}
-          </p>
+          <p className="text-sm font-medium text-ink">Penggunaan data aplikasi</p>
           <p className="mt-1 text-xs leading-relaxed text-muted">
             {backend.isDemo
-              ? "Semua data disimpan di penyimpanan browser ini saja. Cocok untuk mencoba alur tanpa akun Supabase. Data tidak pindah ke perangkat lain."
-              : "Data tersimpan di cloud Supabase dan tersinkron ke semua perangkat admin. Bukti bayar dan struk disimpan di penyimpanan gambar privat."}
+              ? "Semua data disimpan di penyimpanan browser ini saja. Cocok untuk mencoba alur tanpa akun. Data tidak pindah ke perangkat lain."
+              : "Data aplikasi tersimpan otomatis dan bisa dibuka dari perangkat admin mana pun."}
           </p>
-          {dataUsage ? (
-            <>
-              <div className="mt-4 flex flex-col items-center gap-5 sm:flex-row sm:items-center">
-                <DonutChart
-                  data={dataUsage.breakdown}
-                  size={188}
-                  thickness={26}
-                  centerValue={formatBytes(dataUsage.bytes)}
-                  centerLabel="Total data"
-                />
-                <div className="w-full min-w-0 flex-1">
-                  <p className="text-sm font-medium text-ink">Penggunaan storage</p>
-                  <p className="mt-0.5 text-xs text-muted">Perkiraan pembagian ukuran data aplikasi.</p>
-                  <div className="mt-3">
-                    <DonutLegend data={dataUsage.breakdown} formatValue={formatBytes} />
-                  </div>
-                </div>
-              </div>
-              <p className="mt-4 text-xs leading-relaxed text-ink-2">
-                Perkiraan ukuran data yang tampil:{" "}
-                <span className="font-medium">{formatBytes(dataUsage.bytes)}</span> · {dataUsage.proofs} foto bukti dan struk.
-              </p>
-              <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                Grafik memakai ukuran data teks di aplikasi, belum termasuk ukuran file foto.{" "}
-                {backend.isDemo
-                  ? "Angka ini dihitung dari data di browser, bukan tagihan atau kuota resmi."
-                  : "Angka ini perkiraan data aplikasi, bukan laporan resmi kuota Supabase."}
-              </p>
-            </>
-          ) : null}
           {backend.isDemo ? (
             <Button size="sm" variant="outline" className="mt-3 text-danger hover:bg-danger-soft" onClick={() => setResetOpen(true)}>
               <RotateCcw className="h-3.5 w-3.5" />
               Reset data demo
             </Button>
-          ) : null}
+          ) : usage ? (
+            <>
+              <div className="mt-4 flex flex-col items-center gap-5 sm:flex-row sm:items-center">
+                <DonutChart
+                  data={usageChart}
+                  size={188}
+                  thickness={26}
+                  centerValue={`${usedPercent}%`}
+                  centerLabel="sudah terpakai"
+                />
+                <div className="w-full min-w-0 flex-1">
+                  <p className="text-sm font-medium text-ink">Kuota gratis 500 MB</p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-muted">
+                    <span className="font-medium text-ink">{formatBytes(usedBytes)}</span> sudah terpakai dan{" "}
+                    <span className="font-medium text-ink">{formatBytes(remainingBytes)}</span> masih tersisa.
+                  </p>
+                  <div className="mt-3">
+                    <DonutLegend data={usageChart} formatValue={formatBytes} />
+                  </div>
+                </div>
+              </div>
+              <p className="mt-4 text-xs leading-relaxed text-muted">
+                Angka dihitung langsung dari ukuran data aplikasi yang tersimpan saat ini.
+              </p>
+            </>
+          ) : usageError ? (
+            <p className="mt-3 rounded-lg border border-line bg-white px-3 py-2 text-xs text-muted">
+              Angka penggunaan belum bisa dimuat saat ini. Coba muat ulang halaman.
+            </p>
+          ) : (
+            <p className="mt-3 text-xs text-muted">Memuat penggunaan data...</p>
+          )}
         </div>
       </Card>
 
@@ -840,7 +823,7 @@ export default function AdminSettingsPage() {
       >
         <p className="text-sm leading-relaxed text-muted">
           Booking demo, jurnal yang kamu buat, layanan, galeri, dan pengaturan di perangkat ini akan dikembalikan ke
-          kondisi awal. Tindakan ini hanya tersedia di mode demo dan tidak menyentuh data Supabase.
+          kondisi awal. Tindakan ini hanya tersedia di mode demo dan tidak menyentuh data online.
         </p>
       </Modal>
     </div>

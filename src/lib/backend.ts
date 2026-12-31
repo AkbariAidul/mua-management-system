@@ -8,6 +8,7 @@ import type {
   CalendarSyncStatus,
   CreateBookingInput,
   CreateBookingResult,
+  DataUsage,
   DayAvailability,
   Expense,
   ExpenseInput,
@@ -67,8 +68,9 @@ export interface Backend {
   logout(): Promise<void>;
   updateProfile(input: UpdateProfileInput): Promise<AdminSession>;
 
-  // Admin snapshot
+  // Admin snapshot and data usage
   adminSnapshot(): Promise<AdminSnapshot>;
+  getDataUsage(): Promise<DataUsage>;
 
   // Services
   saveService(input: ServiceInput): Promise<Service>;

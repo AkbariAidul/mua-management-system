@@ -11,6 +11,7 @@ const READ_METHODS = new Set([
   "getBookingByToken",
   "getSession",
   "adminSnapshot",
+  "getDataUsage",
   "getGoogleBusy",
   "subscribe",
 ]);

@@ -6,6 +6,7 @@ const db = new PGlite();
 const migration = readFileSync(new URL("../migrations/0001_init.sql", import.meta.url), "utf8");
 const migration2 = readFileSync(new URL("../migrations/0002_reviews_realtime_brand.sql", import.meta.url), "utf8");
 const migration3 = readFileSync(new URL("../migrations/0003_brand_riasflow.sql", import.meta.url), "utf8");
+const migration5 = readFileSync(new URL("../migrations/0005_usage_stats.sql", import.meta.url), "utf8");
 
 const ID = {
   svcWisuda: "10000000-0000-4000-8000-000000000001",
@@ -104,7 +105,8 @@ grant usage, select on all sequences in schema public to anon, authenticated, se
 `);
 await db.exec(migration2);
 await db.exec(migration3);
-ok("migrations 0001 + 0002 + 0003 applied on PGlite (Postgres WASM)");
+await db.exec(migration5);
+ok("migrations 0001 + 0002 + 0003 + 0005 applied on PGlite (Postgres WASM)");
 
 /* --------------------------------- seed ---------------------------------- */
 {
@@ -333,6 +335,19 @@ await setActor("authenticated", "Owner@Aliyya.local");
   assert.equal((await one(`select count(*)::int as c from settings`)).c, 1);
   assert.equal((await one(`select count(*)::int as c from time_blocks`)).c, 1);
   ok("admin allowlist works (case-insensitive email) and admin sees all rows via RLS");
+}
+
+/* ----------------------------- usage stats ------------------------------- */
+{
+  await setActor("authenticated", "Owner@Aliyya.local");
+  const size = (await one(`select public.admin_database_size() as bytes`)).bytes;
+  assert.ok(Number(size) > 0, "database size must be positive");
+  await setActor("authenticated", "bukan@admin.local");
+  await expectError(() => db.query(`select public.admin_database_size()`), /Akses ditolak/);
+  await setActor("anon");
+  await expectError(() => db.query(`select public.admin_database_size()`), /permission denied/);
+  await setActor("authenticated", "Owner@Aliyya.local");
+  ok("usage stats: admin can read database size, non-admin and anon blocked");
 }
 
 /* ------------------------ verify / reject payment ------------------------- */
