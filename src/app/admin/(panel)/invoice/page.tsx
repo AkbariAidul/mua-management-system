@@ -3,9 +3,8 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, Printer } from "lucide-react";
+import { Printer } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminShell";
-import { INVOICE_ORIGINS, parseInvoiceOrigin } from "@/components/admin/nav";
 import { InvoiceDocument } from "@/components/InvoiceDocument";
 import { Button, EmptyState, LoadingBlock, PageHeader } from "@/components/ui";
 
@@ -20,7 +19,6 @@ export default function AdminInvoicePage() {
 function AdminInvoiceView() {
   const searchParams = useSearchParams();
   const key = (searchParams.get("booking") ?? "").trim();
-  const origin = parseInvoiceOrigin(searchParams.get("from"));
   const { snapshot } = useAdmin();
 
   if (!snapshot) return <LoadingBlock label="Memuat data admin…" />;
@@ -32,11 +30,6 @@ function AdminInvoiceView() {
   const payments = booking
     ? snapshot.payments.filter((payment) => payment.bookingId === booking.id)
     : [];
-  const backHref = origin
-    ? INVOICE_ORIGINS[origin].href
-    : booking
-      ? `/admin/booking?q=${encodeURIComponent(booking.code)}`
-      : "/admin/booking";
 
   return (
     <div className="space-y-4 print:space-y-0">
@@ -45,20 +38,12 @@ function AdminInvoiceView() {
           title="Invoice booking"
           description="Pratinjau invoice atau kwitansi siap cetak. Gunakan tombol cetak untuk menyimpan PDF."
           actions={
-            <>
-              <Link href={backHref}>
-                <Button size="sm" variant="outline">
-                  <ArrowLeft className="h-4 w-4" />
-                  Kembali
-                </Button>
-              </Link>
-              {booking ? (
-                <Button size="sm" variant="primary" onClick={() => window.print()}>
-                  <Printer className="h-4 w-4" />
-                  Cetak invoice
-                </Button>
-              ) : null}
-            </>
+            booking ? (
+              <Button size="sm" variant="primary" onClick={() => window.print()}>
+                <Printer className="h-4 w-4" />
+                Cetak invoice
+              </Button>
+            ) : undefined
           }
         />
       </div>

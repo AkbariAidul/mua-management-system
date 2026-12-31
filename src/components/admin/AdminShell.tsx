@@ -187,6 +187,12 @@ function SidebarSection({
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = normalize(usePathname() || "/admin");
   const searchParams = useSearchParams();
+  const invoiceOrigin = pathname === "/admin/invoice" ? parseInvoiceOrigin(searchParams.get("from")) : null;
+  const navPath = invoiceOrigin
+    ? INVOICE_ORIGINS[invoiceOrigin].href
+    : pathname === "/admin/invoice"
+      ? "/admin/booking"
+      : pathname;
   const router = useRouter();
   const [session, setSession] = useState<AdminSession | null | undefined>(undefined);
   const [snapshot, setSnapshot] = useState<AdminSnapshot | null>(null);
@@ -333,7 +339,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
     };
     scrollToActive(sidebarNavRef.current);
     if (mobileMenuOpen) scrollToActive(mobileNavRef.current);
-  }, [pathname, sidebarCollapsed, session, mobileMenuOpen, accountingOpen]);
+  }, [navPath, sidebarCollapsed, session, mobileMenuOpen, accountingOpen]);
 
   const updateSession = useCallback((next: AdminSession) => setSession(next), []);
 
@@ -376,11 +382,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
     </span>
   );
 
-  const isActiveGroup = (items: NavItem[]) => items.some((i) => isNavActive(pathname, i.href));
-  const breadcrumbs = adminBreadcrumbs(
-    pathname,
-    pathname === "/admin/invoice" ? searchParams.get("from") : null,
-  );
+  const isActiveGroup = (items: NavItem[]) => items.some((i) => isNavActive(navPath, i.href));
+  const breadcrumbs = adminBreadcrumbs(pathname, invoiceOrigin);
   const profileActive = pathname === PROFILE_HREF;
   const isOwner = session.role !== "staff";
   const roleLabel = isOwner ? "Owner" : "Staf";
@@ -423,7 +426,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 <SidebarLink
                   key={item.href}
                   item={item}
-                  pathname={pathname}
+                  pathname={navPath}
                   badge={counts[item.href]}
                   collapsed={sidebarCollapsed}
                 />
@@ -435,7 +438,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 <SidebarLink
                   key={item.href}
                   item={item}
-                  pathname={pathname}
+                  pathname={navPath}
                   badge={counts[item.href]}
                   collapsed={sidebarCollapsed}
                 />
@@ -447,7 +450,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                 <SidebarLink
                   key={item.href}
                   item={item}
-                  pathname={pathname}
+                  pathname={navPath}
                   badge={counts[item.href]}
                   collapsed={sidebarCollapsed}
                 />
@@ -492,7 +495,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                         <SidebarLink
                           key={item.href}
                           item={item}
-                          pathname={pathname}
+                          pathname={navPath}
                           badge={counts[item.href]}
                           collapsed={sidebarCollapsed}
                         />
@@ -509,7 +512,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   <SidebarLink
                     key={item.href}
                     item={item}
-                    pathname={pathname}
+                    pathname={navPath}
                     badge={counts[item.href]}
                     collapsed={sidebarCollapsed}
                   />
@@ -573,29 +576,29 @@ export function AdminShell({ children }: { children: ReactNode }) {
               <nav ref={mobileNavRef} className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
                 <SidebarSection title="Utama">
                   {PRIMARY_NAV.map((item) => (
-                    <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
+                    <SidebarLink key={item.href} item={item} pathname={navPath} badge={counts[item.href]} />
                   ))}
                 </SidebarSection>
                 <SidebarSection title="Pelanggan">
                   {CUSTOMER_NAV.map((item) => (
-                    <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
+                    <SidebarLink key={item.href} item={item} pathname={navPath} badge={counts[item.href]} />
                   ))}
                 </SidebarSection>
                 <SidebarSection title="Konten">
                   {CONTENT_NAV.map((item) => (
-                    <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
+                    <SidebarLink key={item.href} item={item} pathname={navPath} badge={counts[item.href]} />
                   ))}
                 </SidebarSection>
                 {isOwner ? (
                   <>
                     <SidebarSection title="Akuntansi">
                       {ACCOUNTING_NAV.map((item) => (
-                        <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
+                        <SidebarLink key={item.href} item={item} pathname={navPath} badge={counts[item.href]} />
                       ))}
                     </SidebarSection>
                     <SidebarSection title="Lainnya">
                       {[...FINANCE_EXTRA_NAV, SETTINGS_NAV].map((item) => (
-                        <SidebarLink key={item.href} item={item} pathname={pathname} badge={counts[item.href]} />
+                        <SidebarLink key={item.href} item={item} pathname={navPath} badge={counts[item.href]} />
                       ))}
                     </SidebarSection>
                   </>
@@ -778,7 +781,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             {mobileTabs.map((tab) => {
               const active = tab.href === "/admin/akuntansi"
                 ? pathname.startsWith("/admin/akuntansi")
-                : isNavActive(pathname, tab.href);
+                : isNavActive(navPath, tab.href);
               const Icon = tab.icon;
               return (
                 <Link

@@ -181,6 +181,37 @@ export function BookingStep({ step }: { step: BookingStepId }) {
   const rangeStart = windowStart ?? today ?? todayDateKey();
   const windowDays = Array.from({ length: 14 }, (_, i) => addDays(rangeStart, i));
   const totalReady = peopleCountValue !== null;
+  const checkingDate = availLoading || (Boolean(dateKey) && !selectedDay && !availError);
+  const selectedDateLabel = dateKey
+    ? formatDateID(dateKey, { weekday: "long", day: "numeric", month: "long" })
+    : "";
+  const availabilityStatus = availError
+    ? "Ketersediaan tanggal gagal dimuat."
+    : checkingDate
+      ? "Memeriksa ketersediaan tanggal…"
+      : !dateKey
+        ? "Pilih tanggal untuk memeriksa jam kosong."
+        : !selectedDay || !selectedDay.isOpen
+          ? `Studio tutup pada ${selectedDateLabel}.`
+          : selectedDay.slots.length === 0
+            ? `Tidak ada jam kosong pada ${selectedDateLabel}.`
+            : `${selectedDay.slots.length} jam kosong tersedia pada ${selectedDateLabel}.`;
+  const availabilityUnavailable =
+    !dateKey || !selectedDay || !selectedDay.isOpen || selectedDay.slots.length === 0;
+  const availabilityTone = availError
+    ? "text-danger"
+    : checkingDate
+      ? "text-muted"
+      : availabilityUnavailable
+        ? "text-ochre"
+        : "text-moss";
+  const availabilityDot = availError
+    ? "bg-danger"
+    : checkingDate
+      ? "animate-pulse bg-brand"
+      : availabilityUnavailable
+        ? "bg-ochre"
+        : "bg-moss";
 
   const goStep = (next: BookingStepId) => {
     const path = next === 1 ? "/booking" : next === 2 ? "/booking/jadwal" : "/booking/data";
@@ -414,12 +445,22 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                         const slotCount = info?.slots.length ?? 0;
                         const active = dateKey === d;
                         const [weekday, dayNum, month] = formatDateShort(d).split(" ");
+                        const availabilityLabel =
+                          !info && availLoading
+                            ? "memuat ketersediaan"
+                            : closed
+                              ? "tutup"
+                              : slotCount > 0
+                                ? `${slotCount} jam kosong`
+                                : "tidak ada jam kosong";
                         return (
                           <button
                             key={d}
                             type="button"
                             disabled={closed || (availLoading && !info)}
                             onClick={() => setDateKey(d)}
+                            title={availabilityLabel}
+                            aria-label={`${formatDateID(d, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}, ${availabilityLabel}`}
                             className={`flex w-[4.4rem] shrink-0 flex-col items-center rounded-xl border px-2 py-2.5 transition ${
                               active
                                 ? "border-ink bg-ink text-white"
@@ -443,7 +484,7 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                     </div>
                     <Field
                       label="Atau pilih tanggal lain"
-                      hint="Bisa untuk jadwal jauh ke depan."
+                      hint="Bisa untuk jadwal jauh ke depan. Ketersediaan dicek otomatis setelah tanggal dipilih."
                       className="mt-3 max-w-xs"
                     >
                       <Input
@@ -456,6 +497,10 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                         }}
                       />
                     </Field>
+                    <p className={`mt-2 flex items-center gap-1.5 text-xs font-medium ${availabilityTone}`} aria-live="polite">
+                      <span className={`h-1.5 w-1.5 shrink-0 rounded-full ${availabilityDot}`} aria-hidden="true" />
+                      {availabilityStatus}
+                    </p>
                   </div>
 
                   <div className="mt-5">
@@ -469,7 +514,7 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                       <div className="rounded-xl border border-danger/25 bg-danger-soft px-4 py-3 text-sm text-danger">
                         {availError}
                       </div>
-                    ) : availLoading ? (
+                    ) : checkingDate ? (
                       <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
                         {Array.from({ length: 8 }, (_, i) => (
                           <div key={i} className="h-14 animate-pulse rounded-xl bg-brand-soft/40" />
@@ -510,7 +555,8 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                     <p className="mt-3 text-xs leading-relaxed text-muted">
                       Jadwal dimulai setiap {SLOT_STEP_MINUTES} menit. Setiap layanan punya jeda bersih {selectedService.bufferMinutes} menit
                       setelah sesi selesai
-                      {duration > 0 ? ` · durasi sesi ${duration} menit` : ""}.
+                      {duration > 0 ? ` · durasi sesi ${duration} menit` : ""}. Jam yang tampil sudah dipastikan kosong dan dicek
+                      ulang saat booking dibuat.
                     </p>
                   </div>
 

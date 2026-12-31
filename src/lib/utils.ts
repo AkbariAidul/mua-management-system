@@ -15,6 +15,39 @@ export function formatNumberID(value: number): string {
   return Math.round(value).toLocaleString("id-ID");
 }
 
+function terbilang(value: number): string {
+  const words = [
+    "",
+    "satu",
+    "dua",
+    "tiga",
+    "empat",
+    "lima",
+    "enam",
+    "tujuh",
+    "delapan",
+    "sembilan",
+    "sepuluh",
+    "sebelas",
+  ];
+  if (value < 12) return words[value];
+  if (value < 20) return `${terbilang(value - 10)} belas`;
+  if (value < 100) return `${terbilang(Math.floor(value / 10))} puluh ${terbilang(value % 10)}`;
+  if (value < 200) return `seratus ${terbilang(value - 100)}`;
+  if (value < 1000) return `${terbilang(Math.floor(value / 100))} ratus ${terbilang(value % 100)}`;
+  if (value < 2000) return `seribu ${terbilang(value - 1000)}`;
+  if (value < 1_000_000) return `${terbilang(Math.floor(value / 1000))} ribu ${terbilang(value % 1000)}`;
+  if (value < 1_000_000_000) return `${terbilang(Math.floor(value / 1_000_000))} juta ${terbilang(value % 1_000_000)}`;
+  return `${terbilang(Math.floor(value / 1_000_000_000))} miliar ${terbilang(value % 1_000_000_000)}`;
+}
+
+export function formatTerbilang(value: number): string {
+  const abs = Math.round(Math.abs(value));
+  if (abs === 0) return "nol rupiah";
+  const words = terbilang(abs).replace(/\s+/g, " ").trim();
+  return `${value < 0 ? "minus " : ""}${words} rupiah`;
+}
+
 export function slugify(text: string): string {
   return text
     .toLowerCase()

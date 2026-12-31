@@ -6,7 +6,7 @@ import {
 } from "@/lib/booking";
 import { bookingRemaining } from "@/lib/operations";
 import { formatDateRangeLong, formatDateTimeID } from "@/lib/time";
-import { formatIDR } from "@/lib/utils";
+import { formatIDR, formatTerbilang } from "@/lib/utils";
 import type { Booking, Payment, PaymentKind, PaymentRecordStatus, SiteSettings } from "@/lib/types";
 
 const PAYMENT_KIND_LABEL: Record<PaymentKind, string> = {
@@ -61,12 +61,14 @@ export function InvoiceDocument({
   const peopleCount = booking.peopleCount && booking.peopleCount > 0 ? booking.peopleCount : null;
   const unitAmount =
     peopleCount && booking.totalAmount % peopleCount === 0 ? booking.totalAmount / peopleCount : null;
+  const highlightAmount = isPaid ? booking.amountPaid : remaining > 0 ? remaining : booking.totalAmount;
+  const title = isPaid ? "Kwitansi" : "Invoice";
 
   return (
-    <article className="mx-auto w-full max-w-3xl overflow-hidden rounded-2xl border border-line bg-white text-ink shadow-card print:max-w-none print:rounded-none print:border-0 print:shadow-none">
+    <article className="receipt-sheet mx-auto w-full max-w-2xl overflow-hidden rounded-2xl border border-line bg-white text-ink shadow-card print:max-w-none print:rounded-none print:shadow-none">
       <div className="h-2 bg-brand print:h-0" aria-hidden="true" />
-      <div className="space-y-6 p-5 sm:p-8 print:p-0">
-        <header className="flex flex-wrap items-start justify-between gap-5 rounded-2xl border border-brand-soft-deep bg-brand-soft/40 p-4 sm:p-5 print:rounded-none print:border-0 print:bg-white print:p-0">
+      <div className="p-5 sm:p-7 print:p-0">
+        <header className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-brand-soft-deep pb-4 print:border-ink/20">
           <div className="flex min-w-0 items-start gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -74,140 +76,161 @@ export function InvoiceDocument({
               alt={`Logo ${brand}`}
               width={480}
               height={330}
-              className="h-12 w-auto shrink-0 object-contain sm:h-14 print:h-10"
+              className="h-11 w-auto shrink-0 object-contain sm:h-12 print:h-9"
             />
             <div className="min-w-0">
-              <p className="font-display text-2xl leading-tight text-ink">{brand}</p>
-              {settings.tagline ? <p className="mt-1 text-xs leading-relaxed text-muted">{settings.tagline}</p> : null}
-              {addressLine ? <p className="mt-2 text-xs leading-relaxed text-muted">{addressLine}</p> : null}
-              {contactLine ? <p className="mt-0.5 text-xs leading-relaxed text-muted">{contactLine}</p> : null}
+              <p className="font-display text-xl leading-tight text-ink">{brand}</p>
+              {settings.tagline ? <p className="mt-0.5 text-[0.7rem] leading-snug text-muted">{settings.tagline}</p> : null}
+              {addressLine ? <p className="mt-1 text-[0.7rem] leading-snug text-muted">{addressLine}</p> : null}
+              {contactLine ? <p className="text-[0.7rem] leading-snug text-muted">{contactLine}</p> : null}
             </div>
           </div>
-          <div className="rounded-xl border border-brand-soft-deep bg-white px-4 py-3 text-left sm:text-right print:border-0 print:bg-white print:p-0">
-            <p className="text-xs font-semibold tracking-wide text-brand uppercase">{isPaid ? "Kwitansi" : "Invoice"}</p>
-            <p className="mt-1 font-display text-xl leading-tight text-ink tabular-nums">{booking.code}</p>
+          <div className="text-left sm:text-right">
+            <p className="font-display text-2xl leading-none tracking-wide text-brand-deep uppercase">{title}</p>
+            <p className="mt-1.5 text-xs text-muted">
+              No. <span className="font-semibold text-ink tabular-nums">{booking.code}</span>
+            </p>
+            <p className="mt-0.5 text-xs text-muted">Tanggal: {formatDateTimeID(booking.createdAt)}</p>
             <span
-              className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${STATUS_CLASS[booking.status]}`}
+              className={`mt-1.5 inline-flex rounded-full px-2.5 py-0.5 text-[0.68rem] font-semibold ${STATUS_CLASS[booking.status]}`}
             >
               {BOOKING_STATUS_LABEL[booking.status]}
             </span>
           </div>
         </header>
 
-        <div className="grid gap-3 sm:grid-cols-2">
-          <section className="rounded-xl border border-line bg-paper p-4 print:bg-white">
-            <p className="text-xs font-medium text-muted">Ditagihkan kepada</p>
-            <p className="mt-1 text-sm font-semibold text-ink">{booking.customerName}</p>
-            <p className="mt-0.5 text-sm text-ink-2">{booking.customerPhone}</p>
+        <dl className="mt-4 grid gap-x-6 gap-y-3 sm:grid-cols-2">
+          <div>
+            <dt className="text-[0.68rem] font-medium tracking-wide text-muted uppercase">
+              {isPaid ? "Telah terima dari" : "Ditagihkan kepada"}
+            </dt>
+            <dd className="mt-0.5 text-sm font-semibold text-ink">{booking.customerName}</dd>
+            <dd className="text-xs text-ink-2">{booking.customerPhone}</dd>
+          </div>
+          <div>
+            <dt className="text-[0.68rem] font-medium tracking-wide text-muted uppercase">Untuk pembayaran</dt>
+            <dd className="mt-0.5 text-sm font-semibold text-ink">{booking.serviceName}</dd>
+            <dd className="text-xs leading-relaxed text-ink-2">
+              {formatDateRangeLong(booking.startAt, booking.endAt)}
+            </dd>
+          </div>
+        </dl>
+
+        <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-lg border border-brand-soft-deep bg-brand-soft/40 px-3.5 py-2.5 print:bg-white">
+          <div className="min-w-0">
+            <p className="text-[0.68rem] font-medium tracking-wide text-muted uppercase">
+              {isPaid ? "Uang sejumlah" : "Jumlah tagihan"}
+            </p>
+            <p className="mt-0.5 text-sm font-semibold text-ink">{formatTerbilang(highlightAmount)}</p>
+          </div>
+          <p className="text-sm font-semibold text-brand-deep tabular-nums">{formatIDR(highlightAmount)}</p>
+        </div>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(13rem,15rem)]">
+          <section>
+            <p className="text-[0.68rem] font-medium tracking-wide text-muted uppercase">Detail layanan</p>
+            <dl className="mt-1.5 space-y-1.5 text-xs">
+              <div className="grid grid-cols-[5rem_1fr] gap-2">
+                <dt className="text-muted">Jadwal</dt>
+                <dd className="font-medium text-ink">{formatDateRangeLong(booking.startAt, booking.endAt)}</dd>
+              </div>
+              <div className="grid grid-cols-[5rem_1fr] gap-2">
+                <dt className="text-muted">Durasi</dt>
+                <dd className="font-medium text-ink">
+                  {durationLabel}
+                  {peopleCount ? ` · ${peopleCount} orang` : ""}
+                </dd>
+              </div>
+              <div className="grid grid-cols-[5rem_1fr] gap-2">
+                <dt className="text-muted">Lokasi</dt>
+                <dd className="font-medium text-ink">
+                  {BOOKING_LOCATION_LABEL[booking.locationType]} · {locationText}
+                </dd>
+              </div>
+              {booking.locationType === "onsite" && booking.eventMapsUrl ? (
+                <div className="grid grid-cols-[5rem_1fr] gap-2">
+                  <dt className="text-muted">Google Maps</dt>
+                  <dd className="break-all font-medium text-brand-deep">{booking.eventMapsUrl}</dd>
+                </div>
+              ) : null}
+              {booking.notes ? (
+                <div className="grid grid-cols-[5rem_1fr] gap-2">
+                  <dt className="text-muted">Catatan</dt>
+                  <dd className="leading-relaxed text-ink-2">{booking.notes}</dd>
+                </div>
+              ) : null}
+            </dl>
           </section>
-          <section className="rounded-xl border border-line bg-paper p-4 print:bg-white">
-            <p className="text-xs font-medium text-muted">Jadwal layanan</p>
-            <p className="mt-1 text-sm font-semibold text-ink">{booking.serviceName}</p>
-            <p className="mt-0.5 text-sm text-ink-2">{formatDateRangeLong(booking.startAt, booking.endAt)}</p>
-            <p className="mt-0.5 text-xs text-muted">{durationLabel}</p>
+
+          <section>
+            <p className="text-[0.68rem] font-medium tracking-wide text-muted uppercase">Rincian biaya</p>
+            <dl className="mt-1.5 divide-y divide-dashed divide-line rounded-lg border border-line bg-paper px-3 text-xs print:bg-white">
+              {peopleCount ? (
+                <div className="flex justify-between gap-3 py-1.5">
+                  <dt className="text-muted">Jumlah orang</dt>
+                  <dd className="font-medium text-ink tabular-nums">{peopleCount} orang</dd>
+                </div>
+              ) : null}
+              {unitAmount !== null ? (
+                <div className="flex justify-between gap-3 py-1.5">
+                  <dt className="text-muted">Harga per orang</dt>
+                  <dd className="font-medium text-ink tabular-nums">{formatIDR(unitAmount)}</dd>
+                </div>
+              ) : null}
+              <div className="flex justify-between gap-3 py-1.5">
+                <dt className="text-muted">Total layanan</dt>
+                <dd className="font-medium text-ink tabular-nums">{formatIDR(booking.totalAmount)}</dd>
+              </div>
+              <div className="flex justify-between gap-3 py-1.5">
+                <dt className="text-muted">Opsi pembayaran</dt>
+                <dd className="font-medium text-ink">
+                  {booking.paymentOption === "dp" ? `DP ${booking.dpPercent}%` : "Bayar lunas"}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3 py-1.5">
+                <dt className="text-muted">Tagihan awal</dt>
+                <dd className="font-medium text-ink tabular-nums">{formatIDR(booking.amountDue)}</dd>
+              </div>
+              <div className="flex justify-between gap-3 py-1.5">
+                <dt className="text-muted">Sudah dibayar</dt>
+                <dd className="font-medium text-moss tabular-nums">{formatIDR(booking.amountPaid)}</dd>
+              </div>
+              <div className="flex justify-between gap-3 py-2">
+                <dt className="font-semibold text-ink">Sisa tagihan</dt>
+                <dd className={`font-semibold tabular-nums ${remaining > 0 ? "text-ochre" : "text-moss"}`}>
+                  {formatIDR(remaining)}
+                </dd>
+              </div>
+            </dl>
           </section>
         </div>
 
-        <section className="rounded-xl border border-line p-4">
-          <p className="text-xs font-medium text-muted">Detail operasional</p>
-          <dl className="mt-2 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
-            <div>
-              <dt className="text-xs text-muted">Lokasi</dt>
-              <dd className="font-medium text-ink">
-                {BOOKING_LOCATION_LABEL[booking.locationType]} · {locationText}
-              </dd>
-            </div>
-            <div>
-              <dt className="text-xs text-muted">Jumlah orang</dt>
-              <dd className="font-medium text-ink">
-                {peopleCount ? `${peopleCount} orang` : "Tidak dicatat"}
-              </dd>
-            </div>
-            {booking.locationType === "onsite" && booking.eventMapsUrl ? (
-              <div className="sm:col-span-2">
-                <dt className="text-xs text-muted">Link Google Maps</dt>
-                <dd className="break-all font-medium text-brand-deep">{booking.eventMapsUrl}</dd>
-              </div>
-            ) : null}
-            {booking.notes ? (
-              <div className="sm:col-span-2">
-                <dt className="text-xs text-muted">Catatan klien</dt>
-                <dd className="leading-relaxed text-ink-2">{booking.notes}</dd>
-              </div>
-            ) : null}
-          </dl>
-        </section>
-
-        <section>
-          <p className="text-xs font-medium text-muted">Ringkasan tagihan</p>
-          <dl className="mt-2 divide-y divide-dashed divide-line rounded-xl border border-line bg-paper px-4 text-sm print:bg-white">
-            {peopleCount ? (
-              <>
-                <div className="flex justify-between gap-3 py-2.5">
-                  <dt className="text-muted">Jumlah orang</dt>
-                  <dd className="font-medium text-ink">{peopleCount} orang</dd>
-                </div>
-                {unitAmount !== null ? (
-                  <div className="flex justify-between gap-3 py-2.5">
-                    <dt className="text-muted">Harga layanan per orang</dt>
-                    <dd className="font-medium text-ink tabular-nums">{formatIDR(unitAmount)}</dd>
-                  </div>
-                ) : null}
-              </>
-            ) : null}
-            <div className="flex justify-between gap-3 py-2.5">
-              <dt className="text-muted">Total layanan</dt>
-              <dd className="font-medium text-ink tabular-nums">{formatIDR(booking.totalAmount)}</dd>
-            </div>
-            <div className="flex justify-between gap-3 py-2.5">
-              <dt className="text-muted">Opsi pembayaran</dt>
-              <dd className="font-medium text-ink">
-                {booking.paymentOption === "dp" ? `DP ${booking.dpPercent}%` : "Bayar lunas"}
-              </dd>
-            </div>
-            <div className="flex justify-between gap-3 py-2.5">
-              <dt className="text-muted">Tagihan awal</dt>
-              <dd className="font-medium text-ink tabular-nums">{formatIDR(booking.amountDue)}</dd>
-            </div>
-            <div className="flex justify-between gap-3 py-2.5">
-              <dt className="text-muted">Sudah dibayar</dt>
-              <dd className="font-medium text-moss tabular-nums">{formatIDR(booking.amountPaid)}</dd>
-            </div>
-            <div className="flex justify-between gap-3 py-2.5">
-              <dt className="font-semibold text-ink">Sisa tagihan</dt>
-              <dd className={`font-semibold tabular-nums ${remaining > 0 ? "text-ochre" : "text-moss"}`}>
-                {formatIDR(remaining)}
-              </dd>
-            </div>
-          </dl>
-        </section>
-
-        <section>
-          <p className="text-xs font-medium text-muted">Riwayat pembayaran</p>
+        <section className="mt-4">
+          <p className="text-[0.68rem] font-medium tracking-wide text-muted uppercase">Riwayat pembayaran</p>
           {sortedPayments.length === 0 ? (
-            <p className="mt-2 rounded-xl border border-dashed border-line bg-paper px-4 py-4 text-xs text-muted">
+            <p className="mt-1.5 rounded-lg border border-dashed border-line bg-paper px-3 py-2 text-xs text-muted print:bg-white">
               Belum ada pembayaran tercatat.
             </p>
           ) : (
-            <div className="mt-2 overflow-x-auto rounded-xl border border-line">
-              <table className="w-full min-w-[32rem] text-left text-xs">
+            <div className="mt-1.5 overflow-x-auto rounded-lg border border-line">
+              <table className="w-full min-w-[28rem] text-left text-[0.7rem]">
                 <thead className="bg-paper text-muted print:bg-white">
                   <tr>
-                    <th className="px-3 py-2 font-medium">Waktu</th>
-                    <th className="px-3 py-2 font-medium">Jenis</th>
-                    <th className="px-3 py-2 font-medium">Metode</th>
-                    <th className="px-3 py-2 font-medium">Status</th>
-                    <th className="px-3 py-2 text-right font-medium">Nominal</th>
+                    <th className="px-2.5 py-1.5 font-medium">Waktu</th>
+                    <th className="px-2.5 py-1.5 font-medium">Jenis</th>
+                    <th className="px-2.5 py-1.5 font-medium">Metode</th>
+                    <th className="px-2.5 py-1.5 font-medium">Status</th>
+                    <th className="px-2.5 py-1.5 text-right font-medium">Nominal</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line/70">
                   {sortedPayments.map((payment) => (
                     <tr key={payment.id}>
-                      <td className="px-3 py-2 whitespace-nowrap text-ink-2">{formatDateTimeID(payment.createdAt)}</td>
-                      <td className="px-3 py-2 text-ink-2">{PAYMENT_KIND_LABEL[payment.kind]}</td>
-                      <td className="px-3 py-2 text-ink-2">{PAYMENT_METHOD_LABEL[payment.method]}</td>
-                      <td className="px-3 py-2 text-ink-2">{PAYMENT_RECORD_LABEL[payment.status]}</td>
-                      <td className="px-3 py-2 text-right font-medium text-ink tabular-nums">
+                      <td className="px-2.5 py-1.5 whitespace-nowrap text-ink-2">{formatDateTimeID(payment.createdAt)}</td>
+                      <td className="px-2.5 py-1.5 text-ink-2">{PAYMENT_KIND_LABEL[payment.kind]}</td>
+                      <td className="px-2.5 py-1.5 text-ink-2">{PAYMENT_METHOD_LABEL[payment.method]}</td>
+                      <td className="px-2.5 py-1.5 text-ink-2">{PAYMENT_RECORD_LABEL[payment.status]}</td>
+                      <td className="px-2.5 py-1.5 text-right font-medium text-ink tabular-nums">
                         {formatIDR(payment.amount)}
                       </td>
                     </tr>
@@ -219,16 +242,16 @@ export function InvoiceDocument({
         </section>
 
         {statusNote ? (
-          <p className="rounded-xl border border-ochre/25 bg-ochre-soft px-4 py-3 text-xs leading-relaxed text-ochre">
+          <p className="mt-3 rounded-lg border border-ochre/25 bg-ochre-soft px-3.5 py-2.5 text-xs leading-relaxed text-ochre">
             {statusNote}
           </p>
         ) : null}
 
         {remaining > 0 && !statusNote ? (
-          <section className="rounded-xl border border-line bg-brand-soft/40 p-4 print:bg-white">
+          <section className="mt-3 rounded-lg border border-line bg-brand-soft/40 px-3.5 py-2.5 print:bg-white">
             <p className="text-xs font-semibold text-ink">Pembayaran sisa tagihan</p>
             {activeBanks.length > 0 ? (
-              <ul className="mt-2 space-y-1 text-xs leading-relaxed text-ink-2">
+              <ul className="mt-1.5 space-y-0.5 text-xs leading-relaxed text-ink-2">
                 {activeBanks.map((bank) => (
                   <li key={bank.id}>
                     {bank.bankName} · <span className="tabular-nums">{bank.accountNumber}</span> a.n. {bank.accountHolder}
@@ -236,18 +259,27 @@ export function InvoiceDocument({
                 ))}
               </ul>
             ) : null}
-            {settings.qrisImageUrl ? <p className="mt-2 text-xs text-ink-2">Pembayaran QRIS tersedia di halaman status booking.</p> : null}
-            <p className="mt-2 text-xs text-muted">
+            {settings.qrisImageUrl ? (
+              <p className="mt-1.5 text-xs text-ink-2">Pembayaran QRIS tersedia di halaman status booking.</p>
+            ) : null}
+            <p className="mt-1.5 text-xs text-muted">
               Cantumkan kode booking <span className="font-medium text-ink">{booking.code}</span> pada berita transfer.
             </p>
           </section>
         ) : null}
 
-        <footer className="border-t border-line pt-4 text-xs leading-relaxed text-muted">
-          <p>
-            Terima kasih telah menggunakan layanan {brand}. Dokumen ini dibuat otomatis dari data booking.
-          </p>
-          <p className="mt-1">Terakhir diperbarui {formatDateTimeID(booking.updatedAt)}</p>
+        <footer className="mt-5 flex flex-wrap items-end justify-between gap-4 border-t border-line pt-3 text-[0.7rem] leading-relaxed text-muted">
+          <div className="min-w-0 flex-1">
+            <p>
+              Terima kasih telah menggunakan layanan {brand}. Dokumen ini dibuat otomatis dari data booking.
+            </p>
+            <p className="mt-0.5">Terakhir diperbarui {formatDateTimeID(booking.updatedAt)}</p>
+          </div>
+          <div className="w-36 shrink-0 text-center">
+            <p>Hormat kami,</p>
+            <div className="h-8 print:h-6" aria-hidden="true" />
+            <p className="border-t border-line pt-1 text-xs font-semibold text-ink">{brand}</p>
+          </div>
         </footer>
       </div>
     </article>

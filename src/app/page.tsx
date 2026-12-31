@@ -562,6 +562,8 @@ function Stars({ rating, className = "" }: { rating: number; className?: string 
 }
 
 function ReviewsSection({ reviews, services }: { reviews: Review[]; services: Service[] }) {
+  const [showAll, setShowAll] = useState(false);
+  const visibleReviews = showAll ? reviews : reviews.slice(0, 4);
   return (
     <section className="mx-auto max-w-6xl px-4 pt-16 sm:px-6 sm:pt-24">
       <SectionTitle
@@ -583,20 +585,32 @@ function ReviewsSection({ reviews, services }: { reviews: Review[]; services: Se
               </p>
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
-              {reviews.map((review) => (
-                <article key={review.id} className="flex flex-col rounded-2xl border border-line bg-white p-5 shadow-card">
-                  <Stars rating={review.rating} />
-                  <p className="mt-3 flex-1 text-sm leading-relaxed text-ink-2">“{review.comment}”</p>
-                  <div className="mt-4 border-t border-line pt-3">
-                    <p className="text-sm font-semibold text-ink">{review.name}</p>
-                    <p className="mt-0.5 text-xs text-muted">
-                      {review.serviceName ? `${review.serviceName} · ` : ""}
-                      {formatDateID(toDateKey(review.createdAt))}
-                    </p>
-                  </div>
-                </article>
-              ))}
+            <div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                {visibleReviews.map((review) => (
+                  <article key={review.id} className="flex flex-col rounded-2xl border border-line bg-white p-5 shadow-card">
+                    <Stars rating={review.rating} />
+                    <p className="mt-3 flex-1 text-sm leading-relaxed text-ink-2">“{review.comment}”</p>
+                    <div className="mt-4 border-t border-line pt-3">
+                      <p className="text-sm font-semibold text-ink">{review.name}</p>
+                      <p className="mt-0.5 text-xs text-muted">
+                        {review.serviceName ? `${review.serviceName} · ` : ""}
+                        {formatDateID(toDateKey(review.createdAt))}
+                      </p>
+                    </div>
+                  </article>
+                ))}
+              </div>
+              {reviews.length > 4 ? (
+                <button
+                  type="button"
+                  onClick={() => setShowAll((value) => !value)}
+                  aria-expanded={showAll}
+                  className="mt-4 w-full rounded-full border border-line-strong bg-white px-4 py-2.5 text-sm font-semibold text-ink-2 transition-colors hover:border-brand hover:text-brand"
+                >
+                  {showAll ? "Tampilkan lebih sedikit" : `Lihat semua ulasan (${reviews.length})`}
+                </button>
+              ) : null}
             </div>
           )}
         </div>
