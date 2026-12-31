@@ -79,7 +79,7 @@ export default function AdminMorePage() {
           label="Ulasan"
           hint={
             snapshot.reviews.filter((r) => !r.isPublished).length > 0
-              ? `${snapshot.reviews.filter((r) => !r.isPublished).length} menunggu moderasi`
+              ? `${snapshot.reviews.filter((r) => !r.isPublished).length} disembunyikan`
               : "Kelola ulasan pelanggan"
           }
           badge={snapshot.reviews.filter((r) => !r.isPublished).length || undefined}

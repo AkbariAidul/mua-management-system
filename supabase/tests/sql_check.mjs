@@ -7,6 +7,7 @@ const migration = readFileSync(new URL("../migrations/0001_init.sql", import.met
 const migration2 = readFileSync(new URL("../migrations/0002_reviews_realtime_brand.sql", import.meta.url), "utf8");
 const migration3 = readFileSync(new URL("../migrations/0003_brand_riasflow.sql", import.meta.url), "utf8");
 const migration5 = readFileSync(new URL("../migrations/0005_usage_stats.sql", import.meta.url), "utf8");
+const migration6 = readFileSync(new URL("../migrations/0006_reviews_auto_publish.sql", import.meta.url), "utf8");
 
 const ID = {
   svcWisuda: "10000000-0000-4000-8000-000000000001",
@@ -106,7 +107,8 @@ grant usage, select on all sequences in schema public to anon, authenticated, se
 await db.exec(migration2);
 await db.exec(migration3);
 await db.exec(migration5);
-ok("migrations 0001 + 0002 + 0003 + 0005 applied on PGlite (Postgres WASM)");
+await db.exec(migration6);
+ok("migrations 0001 + 0002 + 0003 + 0005 + 0006 applied on PGlite (Postgres WASM)");
 
 /* --------------------------------- seed ---------------------------------- */
 {
@@ -804,12 +806,19 @@ await db.query(`select public.admin_verify_payment(p_payment_id => $1, p_account
     () => db.query(`insert into reviews (name, rating, comment, is_published) values ('Anon', 5, 'Coba langsung', true)`),
     /permission denied|row-level security/,
   );
-  assert.equal((await one(`select count(*)::int as c from reviews`)).c, 0, "new review must stay unpublished");
+  assert.equal((await one(`select count(*)::int as c from reviews`)).c, 1, "new review must be visible immediately");
+  const publicReview = await one(`select name, rating, comment, service_name from reviews`);
+  assert.deepEqual(publicReview, {
+    name: "Rina",
+    rating: 5,
+    comment: "Hasil riasan rapi dan tahan lama.",
+    service_name: "Makeup Wisuda",
+  });
   const v1 = (await one(`select version::bigint as v from realtime_signals where id = 1`)).v;
   assert.ok(v1 > v0, "review insert must bump realtime signal");
 
   await setActor("authenticated", "bukan@admin.local");
-  assert.equal((await one(`select count(*)::int as c from reviews`)).c, 0);
+  assert.equal((await one(`select count(*)::int as c from reviews`)).c, 1);
   await expectError(
     () => db.query(`select public.admin_save_review(null, 'Admin', 5, 'Ulasan admin', '', true)`),
     /Akses ditolak/,
@@ -828,7 +837,10 @@ await db.query(`select public.admin_verify_payment(p_payment_id => $1, p_account
   await db.query(`select public.admin_save_review(p_id => $1, p_name => 'Admin', p_rating => 5, p_comment => 'Ulasan admin diperbarui', p_service_name => 'Makeup Pesta', p_is_published => true)`, [saved.id]);
 
   await setActor("anon");
-  const published = await one(`select name, rating, comment, service_name from reviews where is_published`);
+  const published = await one(
+    `select name, rating, comment, service_name from reviews where id = $1`,
+    [saved.id],
+  );
   assert.deepEqual(published, { name: "Admin", rating: 5, comment: "Ulasan admin diperbarui", service_name: "Makeup Pesta" });
 
   await setActor("authenticated", "Owner@Aliyya.local");
@@ -840,7 +852,7 @@ await db.query(`select public.admin_verify_payment(p_payment_id => $1, p_account
   );
   const v3 = (await one(`select version::bigint as v from realtime_signals where id = 1`)).v;
   assert.ok(v3 > v2, "review delete must bump realtime signal");
-  ok("reviews: public submit stays hidden, admin publish/edit/delete, RLS blocks direct writes");
+  ok("reviews: public submit appears immediately, admin publish/edit/delete, RLS blocks direct writes");
 
   await setActor("postgres");
   await db.query(`update settings set brand_name = 'Aliyya MakeUp', email = 'hello@aliyyamakeup.id', instagram = 'aliyyamakeup', about_text = 'Tentang Aliyya MakeUp' where id = 1`);
@@ -860,9 +872,10 @@ await db.query(`select public.admin_verify_payment(p_payment_id => $1, p_account
   assert.equal((await one(`select count(*)::int as c from bank_accounts where account_holder <> 'RiasFlow'`)).c, 0);
   await db.exec(migration2);
   await db.exec(migration3);
+  await db.exec(migration6);
   assert.equal((await one(`select brand_name from settings where id = 1`)).brand_name, "RiasFlow");
   assert.equal((await one(`select count(*)::int as c from reviews`)).c, 1, "re-running migration must keep reviews");
-  ok("migration 0002 + 0003 are idempotent and upgrade legacy brand rows");
+  ok("migration 0002 + 0003 + 0006 are idempotent and upgrade legacy brand rows");
 }
 {
   await setActor("postgres");
@@ -903,6 +916,7 @@ await setActor("postgres");
   });
   assert.equal((await one(`select brand_name from settings where id = 1`)).brand_name, "RiasFlow");
   assert.equal((await one(`select count(*)::int as c from admin_users where email = 'owner@aliyya.local'`)).c, 1);
+  assert.equal((await one(`select count(*)::int as c from reviews where not is_published`)).c, 0);
   const totals = await one(`select coalesce(sum(debit), 0)::bigint as d, coalesce(sum(credit), 0)::bigint as c from journal_lines`);
   assert.equal(String(totals.d), String(totals.c), "seeded ledger must be balanced");
   const perJournal = await all(`select j.id from journals j join journal_lines jl on jl.journal_id = j.id group by j.id having sum(jl.debit) <> sum(jl.credit)`);

@@ -1148,8 +1148,8 @@ insert into public.closed_periods (period, closed_at, closed_by) values
 
 insert into public.reviews (id, name, rating, comment, service_name, is_published, created_at, updated_at) values
   ('b0000000-0000-4000-8000-000000000001', 'Ayu Lestari', 5, 'Riasan wisuda tahan lama dan hasilnya sesuai referensi. Proses booking lewat web juga mudah.', 'Makeup Wisuda', true, '2026-12-30T19:16:00.053Z', '2026-12-30T19:16:00.053Z'),
-  ('b0000000-0000-4000-8000-000000000002', 'Fitri Handayani', 4, 'Suka banget sama look natural untuk kondangan. Komunikasi via WhatsApp enak.', 'Makeup Pesta & Kondangan', false, '2026-12-30T15:16:00.053Z', '2026-12-30T15:16:00.053Z'),
+  ('b0000000-0000-4000-8000-000000000002', 'Fitri Handayani', 4, 'Suka banget sama look natural untuk kondangan. Komunikasi via WhatsApp enak.', 'Makeup Pesta & Kondangan', true, '2026-12-30T15:16:00.053Z', '2026-12-30T15:16:00.053Z'),
   ('b0000000-0000-4000-8000-000000000003', 'Dinda Maharani', 5, 'Persiapan photoshoot jadi lebih percaya diri. Detail eye makeup rapi.', 'Makeup Photoshoot', true, '2026-12-29T22:16:00.053Z', '2026-12-29T22:16:00.053Z'),
-  ('b0000000-0000-4000-8000-000000000004', 'Rina Oktaviani', 4, 'Paket engagement sesuai janji, on time saat hari acara.', 'Makeup Engagement', false, '2026-12-28T22:16:00.053Z', '2026-12-28T22:16:00.053Z');
+  ('b0000000-0000-4000-8000-000000000004', 'Rina Oktaviani', 4, 'Paket engagement sesuai janji, on time saat hari acara.', 'Makeup Engagement', true, '2026-12-28T22:16:00.053Z', '2026-12-28T22:16:00.053Z');
 
 commit;

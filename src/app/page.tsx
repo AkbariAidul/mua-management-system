@@ -550,7 +550,7 @@ function ReviewsSection({ reviews, services }: { reviews: Review[]; services: Se
       <SectionTitle
         eyebrow="Ulasan pelanggan"
         title="Cerita mereka setelah duduk di kursi makeup."
-        description="Ulasan yang tampil di sini sudah disetujui owner. Setiap ulasan baru masuk antrean moderasi lebih dulu."
+        description="Ulasan asli dari pelanggan. Ulasan baru langsung tampil di beranda setelah dikirim."
       />
       <div className="mt-8 grid gap-6 lg:grid-cols-12">
         <div className="lg:col-span-7">
@@ -559,7 +559,7 @@ function ReviewsSection({ reviews, services }: { reviews: Review[]; services: Se
               <span className="grid h-11 w-11 place-items-center rounded-xl bg-brand-soft text-brand">
                 <Star className="h-5 w-5" />
               </span>
-              <p className="mt-3 font-medium text-ink">Belum ada ulasan yang ditampilkan.</p>
+              <p className="mt-3 font-medium text-ink">Belum ada ulasan.</p>
               <p className="mt-1 max-w-sm text-sm leading-relaxed text-muted">
                 Sudah pernah riasan di sini? Bagikan pengalamanmu lewat formulir di samping agar jadi referensi
                 pelanggan lain.
@@ -621,7 +621,7 @@ function ReviewForm({ services }: { services: Service[] }) {
       setServiceName("");
       setRating(5);
       setComment("");
-      show("Terima kasih! Ulasanmu akan tampil setelah disetujui owner.", "success");
+      show("Terima kasih! Ulasanmu sudah tampil di beranda.", "success");
     } catch (err) {
       show(err instanceof Error ? err.message : "Gagal mengirim ulasan.", "error");
     } finally {
@@ -632,7 +632,7 @@ function ReviewForm({ services }: { services: Service[] }) {
   return (
     <form onSubmit={submit} className="rounded-2xl border border-line bg-white p-5 shadow-card sm:p-6">
       <h3 className="font-display text-xl text-ink">Tulis ulasanmu</h3>
-      <p className="mt-1 label !mb-0">Ulasan ditinjau owner sebelum tampil di situs.</p>
+      <p className="mt-1 label !mb-0">Ulasan langsung tampil di beranda setelah dikirim.</p>
       <div className="mt-4 space-y-4">
         <Field label="Nama">
           <Input

@@ -10,7 +10,7 @@ Platform company profile dan booking jasa Make Up Artist untuk **RiasFlow**. Sit
 - Konsultasi dan layanan custom via WhatsApp, dengan link penawaran khusus `/booking/?quote=TOKEN`.
 - Pembayaran manual via QRIS atau transfer bank, opsi lunas atau DP. Persentase DP dan batas waktu tahan slot bisa diatur owner.
 - Galeri dokumentasi per kategori (Wisuda, Pernikahan, Engagement, Pesta, Photoshoot, Produk).
-- Ulasan pelanggan di beranda dengan moderasi admin (`/admin/ulasan`).
+- Ulasan pelanggan langsung tampil di beranda dan bisa dikelola admin (`/admin/ulasan`).
 - Data publik dan admin menyegarkan otomatis setelah perubahan (Supabase Realtime).
 - Kalender admin (booking terisi + kosong) dan sinkronisasi satu arah ke Google Calendar owner, termasuk pengingat di HP.
 - Panel admin responsif: sidebar di desktop, bottom bar bergaya aplikasi di ponsel.

@@ -16,8 +16,8 @@ describe("demo seed coverage", () => {
     expect(new Set(state.payments.map((p) => p.status))).toEqual(new Set(["pending", "verified", "rejected"]));
     expect(state.expenses.some((e) => e.status === "posted")).toBe(true);
     expect(state.expenses.some((e) => e.status === "void")).toBe(true);
-    expect(state.reviews.some((r) => r.isPublished)).toBe(true);
-    expect(state.reviews.some((r) => !r.isPublished)).toBe(true);
+    expect(state.reviews.length).toBeGreaterThan(0);
+    expect(state.reviews.every((r) => r.isPublished)).toBe(true);
     expect(state.timeBlocks.length).toBeGreaterThan(0);
     expect(state.closedPeriods.length).toBeGreaterThan(0);
     expect(state.journals.some((j) => j.source === "reversal")).toBe(true);

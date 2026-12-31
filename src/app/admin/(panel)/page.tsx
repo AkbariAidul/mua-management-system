@@ -239,7 +239,7 @@ export default function AdminDashboardPage() {
     {
       href: "/admin/ulasan",
       label: "Ulasan",
-      hint: reviewsPending > 0 ? `${reviewsPublished} terbit · ${reviewsPending} menunggu` : `${reviewsPublished} terbit`,
+      hint: reviewsPending > 0 ? `${reviewsPublished} tampil · ${reviewsPending} disembunyikan` : `${reviewsPublished} tampil`,
       icon: Star,
     },
     {

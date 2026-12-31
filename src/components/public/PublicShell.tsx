@@ -3,10 +3,20 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarPlus, Menu, X } from "lucide-react";
+import {
+  ArrowUpRight,
+  CalendarCheck,
+  CalendarPlus,
+  ChevronRight,
+  House,
+  Images,
+  Menu,
+  Sparkles,
+  X,
+} from "lucide-react";
 import { backend } from "@/lib/data";
 import { useAsync, useRealtimeRefresh } from "@/lib/hooks";
-import { waLink } from "@/lib/utils";
+import { cn, waLink } from "@/lib/utils";
 import type { PublicData } from "@/lib/types";
 import { Button } from "@/components/ui";
 import { InstallButton } from "@/components/InstallButton";
@@ -49,10 +59,10 @@ export function usePublicData(): PublicContextValue {
 }
 
 const NAV = [
-  { href: "/", label: "Beranda" },
-  { href: "/layanan", label: "Layanan" },
-  { href: "/galeri", label: "Galeri" },
-  { href: "/booking", label: "Booking" },
+  { href: "/", label: "Beranda", icon: House },
+  { href: "/layanan", label: "Layanan", icon: Sparkles },
+  { href: "/galeri", label: "Galeri", icon: Images },
+  { href: "/booking", label: "Booking", icon: CalendarPlus },
 ];
 
 const DEFAULT_BRAND = "RiasFlow";
@@ -108,6 +118,8 @@ export function PublicShell({ children }: { children: ReactNode }) {
     [],
   );
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const settings = data?.settings;
   const brandName = settings?.brandName || DEFAULT_BRAND;
   const waNumber = settings?.whatsapp ?? "";
@@ -136,46 +148,90 @@ export function PublicShell({ children }: { children: ReactNode }) {
     };
   }, [menuOpen]);
 
+  useEffect(() => {
+    const update = () => {
+      const top = window.scrollY;
+      const max = document.documentElement.scrollHeight - window.innerHeight;
+      setScrolled(top > 8);
+      setScrollProgress(max > 0 ? Math.min(1, Math.max(0, top / max)) : 0);
+    };
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    window.addEventListener("resize", update);
+    return () => {
+      window.removeEventListener("scroll", update);
+      window.removeEventListener("resize", update);
+    };
+  }, []);
+
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || (href === "/booking" && pathname.startsWith("/booking"));
 
   return (
     <PublicContext.Provider value={{ data, loading, error, reload }}>
       <div className="flex min-h-dvh flex-col">
-        <header className="sticky top-0 z-50 border-b border-line bg-white/95 backdrop-blur">
-          <div className="mx-auto flex h-[4.25rem] max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-            <BrandLogo name={brandName} />
+        <header
+          className={cn(
+            "sticky top-0 z-50 border-b border-line/70 bg-white/85 backdrop-blur-xl transition-shadow duration-300",
+            scrolled && "shadow-[0_16px_40px_rgba(122,36,27,0.10)]",
+          )}
+        >
+          <div className="relative mx-auto flex h-[4.25rem] max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
+            <div
+              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/25 to-transparent"
+              aria-hidden="true"
+            />
+            <BrandLogo name={brandName} className="transition-transform duration-300 hover:scale-[1.02]" />
 
-            <nav className="hidden items-center gap-1 lg:flex" aria-label="Navigasi utama">
-              {NAV.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={isActive(item.href) ? "page" : undefined}
-                  className={`rounded-full px-4 py-2 text-sm transition-colors ${
-                    isActive(item.href)
-                      ? "bg-brand-soft font-semibold text-brand-deep"
-                      : "font-medium text-ink-2 hover:bg-paper hover:text-ink"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              ))}
+            <nav
+              className="hidden items-center gap-1 rounded-full border border-line/80 bg-paper/70 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] lg:flex"
+              aria-label="Navigasi utama"
+            >
+              {NAV.map((item) => {
+                const active = isActive(item.href);
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    className={cn(
+                      "group inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm transition-all duration-300",
+                      active
+                        ? "bg-brand font-semibold text-white shadow-[0_8px_20px_rgba(122,36,27,0.28)]"
+                        : "font-medium text-ink-2 hover:-translate-y-0.5 hover:bg-white hover:text-brand-deep hover:shadow-[0_6px_16px_rgba(122,36,27,0.08)]",
+                    )}
+                  >
+                    <Icon
+                      className={cn(
+                        "h-3.5 w-3.5 transition-transform duration-300",
+                        active ? "text-white" : "text-muted group-hover:scale-110 group-hover:text-brand",
+                      )}
+                    />
+                    {item.label}
+                  </Link>
+                );
+              })}
             </nav>
 
-            <div className="flex items-center gap-2 sm:gap-3">
+            <div className="flex items-center gap-2 sm:gap-2.5">
               <a
                 href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hidden items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-ink-2 transition-colors hover:bg-paper hover:text-ink sm:inline-flex"
+                className="hidden items-center gap-2 rounded-full border border-moss/15 bg-moss-soft/70 px-3.5 py-2 text-sm font-semibold text-moss transition-all duration-300 hover:-translate-y-0.5 hover:border-moss/30 hover:bg-moss hover:text-white hover:shadow-[0_8px_20px_rgba(18,128,92,0.2)] sm:inline-flex"
               >
                 <WhatsAppIcon className="h-4 w-4" />
                 WhatsApp
               </a>
               <Link href="/booking" className="hidden sm:block">
-                <Button size="sm" variant="primary" className="h-9">
+                <Button
+                  size="sm"
+                  variant="primary"
+                  className="group h-9 gap-1.5 shadow-[0_8px_20px_rgba(122,36,27,0.22)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_26px_rgba(122,36,27,0.3)]"
+                >
                   Booking
+                  <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                 </Button>
               </Link>
               <button
@@ -183,33 +239,76 @@ export function PublicShell({ children }: { children: ReactNode }) {
                 onClick={() => setMenuOpen((v) => !v)}
                 aria-label={menuOpen ? "Tutup menu" : "Buka menu"}
                 aria-expanded={menuOpen}
-                className="grid h-9 w-9 place-items-center rounded-full border border-line-strong bg-white text-ink transition-colors hover:border-brand hover:text-brand lg:hidden"
+                aria-controls="public-mobile-menu"
+                className="grid h-9 w-9 place-items-center rounded-full border border-line-strong bg-white text-ink transition-all duration-300 hover:border-brand hover:text-brand active:scale-90 lg:hidden"
               >
                 {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
               </button>
+            </div>
+
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden" aria-hidden="true">
+              <div
+                className="h-full origin-left bg-gradient-to-r from-brand via-ochre to-brand transition-transform duration-150 ease-out"
+                style={{ transform: `scaleX(${scrollProgress})` }}
+              />
             </div>
           </div>
         </header>
 
         {menuOpen ? (
-          <div className="fixed inset-x-0 top-[4.25rem] bottom-0 z-50 flex flex-col overflow-y-auto bg-paper px-4 pt-2 pb-6 lg:hidden">
-            <nav className="flex flex-col" aria-label="Navigasi seluler">
-              {NAV.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`flex items-center justify-between border-b border-line py-4 font-display text-xl ${
-                    isActive(item.href) ? "text-brand" : "text-ink"
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              ))}
+          <div
+            id="public-mobile-menu"
+            className="animate-fade-up fixed inset-x-0 top-[4.25rem] bottom-0 z-50 flex flex-col overflow-y-auto bg-paper/95 px-4 pt-3 pb-6 backdrop-blur-xl lg:hidden"
+          >
+            <nav className="flex flex-col gap-2" aria-label="Navigasi seluler">
+              {NAV.map((item, index) => {
+                const active = isActive(item.href);
+                const Icon = item.icon;
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={active ? "page" : undefined}
+                    style={{ animationDelay: `${index * 45}ms` }}
+                    className={cn(
+                      "animate-fade-up group flex items-center justify-between rounded-2xl border px-4 py-3.5 font-display text-lg transition-all duration-300",
+                      active
+                        ? "border-brand bg-brand text-white shadow-lift"
+                        : "border-line bg-white text-ink hover:border-brand/30 hover:bg-brand-soft/50",
+                    )}
+                  >
+                    <span className="flex items-center gap-3">
+                      <span
+                        className={cn(
+                          "grid h-9 w-9 place-items-center rounded-xl transition-colors",
+                          active ? "bg-white/15 text-white" : "bg-brand-soft text-brand",
+                        )}
+                      >
+                        <Icon className="h-4 w-4" />
+                      </span>
+                      {item.label}
+                    </span>
+                    <ChevronRight
+                      className={cn(
+                        "h-4 w-4 transition-transform duration-300 group-hover:translate-x-1",
+                        active ? "text-white/80" : "text-muted",
+                      )}
+                    />
+                  </Link>
+                );
+              })}
               <Link
                 href="/booking/status"
-                className="flex items-center justify-between border-b border-line py-4 font-display text-xl text-ink"
+                style={{ animationDelay: `${NAV.length * 45}ms` }}
+                className="animate-fade-up group flex items-center justify-between rounded-2xl border border-line bg-white px-4 py-3.5 font-display text-lg text-ink transition-all duration-300 hover:border-brand/30 hover:bg-brand-soft/50"
               >
-                Cek status booking
+                <span className="flex items-center gap-3">
+                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-moss-soft text-moss">
+                    <CalendarCheck className="h-4 w-4" />
+                  </span>
+                  Cek status booking
+                </span>
+                <ChevronRight className="h-4 w-4 text-muted transition-transform duration-300 group-hover:translate-x-1" />
               </Link>
             </nav>
             <div className="mt-auto flex flex-col gap-3 pt-8">

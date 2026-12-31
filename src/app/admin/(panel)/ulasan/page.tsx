@@ -16,7 +16,7 @@ const EMPTY_FORM: ReviewInput = {
   rating: 5,
   comment: "",
   serviceName: "",
-  isPublished: false,
+  isPublished: true,
 };
 
 export default function AdminReviewsPage() {
@@ -69,7 +69,7 @@ export default function AdminReviewsPage() {
     <div className="space-y-5 pb-4">
       <PageHeader
         title="Ulasan"
-        description="Tinjau ulasan pelanggan sebelum tampil di halaman beranda."
+        description="Kelola ulasan pelanggan. Ulasan baru langsung tampil di beranda."
         actions={
           <Button onClick={() => setEditing("new")}>
             <Plus className="h-4 w-4" />
@@ -84,7 +84,7 @@ export default function AdminReviewsPage() {
           <p className="mt-1 font-display text-2xl text-ink">{reviews.length}</p>
         </Card>
         <Card className="p-4">
-          <p className="text-xs text-muted">Menunggu moderasi</p>
+          <p className="text-xs text-muted">Disembunyikan</p>
           <p className="mt-1 font-display text-2xl text-ochre">{pendingCount}</p>
         </Card>
         <Card className="p-4">
@@ -97,7 +97,7 @@ export default function AdminReviewsPage() {
         <div className="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3 sm:px-5">
           {([
             ["all", `Semua (${reviews.length})`],
-            ["pending", `Menunggu (${pendingCount})`],
+            ["pending", `Disembunyikan (${pendingCount})`],
             ["published", `Tampil (${reviews.length - pendingCount})`],
           ] as Array<[Filter, string]>).map(([value, label]) => (
             <button
@@ -120,7 +120,7 @@ export default function AdminReviewsPage() {
               title={reviews.length === 0 ? "Belum ada ulasan" : "Tidak ada ulasan di filter ini"}
               description={
                 reviews.length === 0
-                  ? "Ulasan yang dikirim pelanggan lewat beranda akan muncul di sini untuk ditinjau."
+                  ? "Ulasan yang dikirim pelanggan lewat beranda langsung tampil di situs dan muncul di sini."
                   : "Coba pilih filter lain."
               }
             />
@@ -170,7 +170,7 @@ export default function AdminReviewsPage() {
                             : "bg-ochre-soft text-ochre hover:bg-ochre hover:text-white",
                         )}
                       >
-                        {review.isPublished ? "Tampil" : "Menunggu"}
+                        {review.isPublished ? "Tampil" : "Disembunyikan"}
                       </button>
                     </td>
                     <td className="px-4 py-4 sm:px-5">

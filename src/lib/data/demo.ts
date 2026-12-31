@@ -454,7 +454,7 @@ export const demoBackend: Backend = {
     const review: Review = {
       id: uid(),
       ...clean,
-      isPublished: false,
+      isPublished: true,
       createdAt: now,
       updatedAt: now,
     };
