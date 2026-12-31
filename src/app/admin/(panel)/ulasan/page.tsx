@@ -289,7 +289,7 @@ function ReviewModal({
       <form id="review-form" onSubmit={submit} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Nama pelanggan">
-            <Input value={form.name} onChange={(e) => set("name", e.target.value)} maxLength={80} required />
+            <Input value={form.name} onChange={(e) => set("name", e.target.value)} maxLength={80} minLength={2} required />
           </Field>
           <Field label="Rating">
             <Select value={form.rating} onChange={(e) => set("rating", Number(e.target.value))}>
@@ -315,6 +315,7 @@ function ReviewModal({
             onChange={(e) => set("comment", e.target.value)}
             rows={4}
             maxLength={1000}
+            minLength={5}
             required
           />
         </Field>

@@ -726,7 +726,7 @@ export const demoBackend: Backend = {
       if (!/^\d{2}:\d{2}$/.test(day.openTime) || !/^\d{2}:\d{2}$/.test(day.closeTime)) {
         throw new Error("Format jam harus HH:MM.");
       }
-      if (day.openTime >= day.closeTime) throw new Error("Jam buka harus lebih awal dari jam tutup.");
+      if (day.isOpen && day.openTime >= day.closeTime) throw new Error("Jam buka harus lebih awal dari jam tutup.");
     }
     state.weeklyHours = hours
       .map((h) => ({ ...h }))

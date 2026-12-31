@@ -247,6 +247,7 @@ export function PaymentReviewModal({ paymentId, onClose }: { paymentId: string |
                       onChange={(e) => setReason(e.target.value)}
                       placeholder="Contoh: Nominal transfer kurang Rp 50.000, atau bukti tidak terbaca."
                       rows={3}
+                      minLength={3}
                       maxLength={300}
                     />
                   </Field>
@@ -380,6 +381,7 @@ export function RecordPaymentModal({ bookingId, onClose }: { bookingId: string |
                 value={amount}
                 onChange={(e) => setAmount(e.target.value.replace(/[^\d]/g, ""))}
                 inputMode="numeric"
+                pattern="[0-9]*"
                 placeholder="0"
               />
             </Field>

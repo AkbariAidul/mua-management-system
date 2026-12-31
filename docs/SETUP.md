@@ -179,14 +179,14 @@ Penting:
 
 Melindungi formulir booking dari bot.
 
-Widget `RiasFlow Booking` (mode *Non-interactive*) sudah dibuat di akun Cloudflare untuk hostname `riasflow.pages.dev`, `aliyya-makeup.pages.dev`, `localhost`, dan `127.0.0.1`. Site key sudah dipasang di environment variable Cloudflare Pages (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`). Secret key tetap harus dipasang di Supabase Edge Functions (`TURNSTILE_SECRET_KEY`) sebelum produksi; ambil dari Cloudflare Dashboard → Turnstile → widget tersebut.
+Widget `RiasFlow Booking` (mode *Non-interactive*) sudah dibuat di akun Cloudflare untuk hostname `riasflow.pages.dev`, `localhost`, dan `127.0.0.1`. Site key sudah dipasang di environment variable Cloudflare Pages (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`). Secret key tetap harus dipasang di Supabase Edge Functions (`TURNSTILE_SECRET_KEY`) sebelum produksi; ambil dari Cloudflare Dashboard → Turnstile → widget tersebut.
 
 Token Turnstile berlaku 5 menit dan hanya bisa diverifikasi sekali. Widget di situs memakai refresh otomatis, menampilkan tombol coba lagi saat gagal, dan meminta token baru setelah percobaan booking gagal.
 
 Jika membuat widget baru dari nol:
 
 1. Cloudflare Dashboard → **Turnstile → Add widget**. Pilih mode *Non-interactive*.
-2. Tambahkan hostname situs (mis. `riasflow.pages.dev`, `aliyya-makeup.pages.dev` untuk domain lama, dan domain kustom bila ada).
+2. Tambahkan hostname situs (mis. `riasflow.pages.dev` dan domain kustom bila ada).
 3. Salin **Site Key** → variabel `NEXT_PUBLIC_TURNSTILE_SITE_KEY` di Cloudflare Pages.
 4. Salin **Secret Key** → `TURNSTILE_SECRET_KEY` di secret Supabase Edge Functions (langkah 4).
 
@@ -194,7 +194,7 @@ Aturan: isi **keduanya** atau **kosongkan keduanya**. Jika hanya site key terisi
 
 ## 7. Deploy situs ke Cloudflare Pages
 
-Proyek Cloudflare Pages `riasflow` sudah terhubung ke repo GitHub `AkbariAidul/mua-management-system` (branch produksi `main`) dengan domain `https://riasflow.pages.dev`. Proyek lama `aliyya-makeup` tetap tersedia di `https://aliyya-makeup.pages.dev` sebagai cadangan. Setiap push ke `main` memicu deploy produksi otomatis. Folder `functions/` berisi Cloudflare Pages Function `/api/admin-profile` untuk perubahan profil admin.
+Proyek Cloudflare Pages `riasflow` sudah terhubung ke repo GitHub `AkbariAidul/mua-management-system` (branch produksi `main`) dengan domain `https://riasflow.pages.dev`. Setiap push ke `main` memicu deploy produksi otomatis. Folder `functions/` berisi Cloudflare Pages Function `/api/admin-profile` untuk perubahan profil admin.
 
 Jika membuat proyek baru dari nol:
 

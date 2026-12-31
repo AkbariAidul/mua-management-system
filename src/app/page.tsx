@@ -640,6 +640,8 @@ function ReviewForm({ services }: { services: Service[] }) {
             onChange={(e) => setName(e.target.value)}
             placeholder="Nama atau inisial"
             maxLength={80}
+            minLength={2}
+            autoComplete="name"
             required
           />
         </Field>
@@ -683,6 +685,7 @@ function ReviewForm({ services }: { services: Service[] }) {
             placeholder="Ceritakan pengalaman riasan, pelayanan, dan hasilnya…"
             rows={4}
             maxLength={1000}
+            minLength={5}
             required
           />
         </Field>

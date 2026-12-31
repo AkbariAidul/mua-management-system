@@ -17,11 +17,11 @@ import {
 import { useAdmin } from "@/components/admin/AdminShell";
 import { HintBanner } from "@/components/admin/AdminKit";
 import { ImageDropzone } from "@/components/ImageDropzone";
-import { Button, Card, Field, Input, Modal, PageHeader, Select, Textarea, useAction, useToast } from "@/components/ui";
+import { Button, Card, Field, Input, Modal, NumberInput, PageHeader, Select, Textarea, useAction, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
 import { resetDemoData } from "@/lib/data/demo";
 import { compressImage } from "@/lib/image";
-import { formatBytes, formatIDR } from "@/lib/utils";
+import { formatBytes, formatIDR, isValidPhone } from "@/lib/utils";
 import {
   formatDateID,
   formatTimeRange,
@@ -35,6 +35,8 @@ import {
 import type { AdminSettings, BankAccount, TimeBlock, WeeklyHour } from "@/lib/types";
 
 const DAY_NAMES = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+
+const cleanHandle = (value: string) => value.replace(/^@/, "").replace(/[^a-zA-Z0-9._]/g, "");
 
 function newId(): string {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
@@ -57,7 +59,12 @@ export default function AdminSettingsPage() {
 
   useEffect(() => {
     if (!snapshot) return;
-    setForm({ ...snapshot.settings, bankAccounts: snapshot.settings.bankAccounts.map((b) => ({ ...b })) });
+    setForm({
+      ...snapshot.settings,
+      instagram: cleanHandle(snapshot.settings.instagram),
+      tiktok: cleanHandle(snapshot.settings.tiktok),
+      bankAccounts: snapshot.settings.bankAccounts.map((b) => ({ ...b })),
+    });
     const sorted = [...snapshot.weeklyHours].sort((a, b) => a.weekday - b.weekday);
     setHours(sorted.length === 7 ? sorted.map((h) => ({ ...h })) : defaultHours());
   }, [snapshot]);
@@ -133,7 +140,15 @@ export default function AdminSettingsPage() {
       show("Nama brand wajib diisi.", "error");
       return;
     }
-    if (!Number.isFinite(dpPercent) || dpPercent < 1 || dpPercent > 99) {
+    if (!isValidPhone(form.whatsapp)) {
+      show("Nomor WhatsApp tidak valid. Contoh: 6281234567890.", "error");
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      show("Format email tidak valid.", "error");
+      return;
+    }
+    if (!Number.isInteger(dpPercent) || dpPercent < 1 || dpPercent > 99) {
       show("Persentase DP harus 1 sampai 99.", "error");
       return;
     }
@@ -144,6 +159,10 @@ export default function AdminSettingsPage() {
     for (const bank of form.bankAccounts) {
       if (!bank.bankName.trim() || !bank.accountNumber.trim() || !bank.accountHolder.trim()) {
         show("Lengkapi nama bank, nomor rekening, dan nama pemilik rekening.", "error");
+        return;
+      }
+      if (!/^\d{5,30}$/.test(bank.accountNumber.trim())) {
+        show("Nomor rekening harus 5 sampai 30 digit angka.", "error");
         return;
       }
       if (!bank.accountingAccountId) {
@@ -242,11 +261,27 @@ export default function AdminSettingsPage() {
           <Field label="Tagline">
             <Input value={form.tagline} onChange={(e) => set("tagline", e.target.value)} placeholder="Riasan yang membuatmu merasa jadi diri sendiri" maxLength={120} />
           </Field>
-          <Field label="Nomor WhatsApp" hint="Format internasional tanpa tanda +, contoh 6281234567890">
-            <Input value={form.whatsapp} onChange={(e) => set("whatsapp", e.target.value.replace(/[^\d]/g, ""))} placeholder="6281234567890" inputMode="tel" />
+          <Field label="Nomor WhatsApp" hint="Contoh: 6281234567890 atau 081234567890.">
+            <Input
+              type="tel"
+              value={form.whatsapp}
+              onChange={(e) => set("whatsapp", e.target.value.replace(/[^\d]/g, ""))}
+              placeholder="6281234567890"
+              inputMode="numeric"
+              pattern="(0|62)8[1-9][0-9]{6,11}"
+              minLength={9}
+              maxLength={15}
+            />
           </Field>
           <Field label="Email">
-            <Input type="email" value={form.email} onChange={(e) => set("email", e.target.value)} placeholder="halo@riasflow.id" />
+            <Input
+              type="email"
+              value={form.email}
+              onChange={(e) => set("email", e.target.value)}
+              placeholder="halo@riasflow.id"
+              maxLength={254}
+              autoComplete="email"
+            />
           </Field>
           <Field label="Alamat studio (opsional)">
             <Input value={form.address} onChange={(e) => set("address", e.target.value)} placeholder="Jl. Contoh No. 1, Ruko 2" maxLength={160} />
@@ -255,10 +290,20 @@ export default function AdminSettingsPage() {
             <Input value={form.city} onChange={(e) => set("city", e.target.value)} placeholder="Makassar" maxLength={60} />
           </Field>
           <Field label="Instagram" hint="Username tanpa @">
-            <Input value={form.instagram} onChange={(e) => set("instagram", e.target.value.replace(/^@/, ""))} placeholder="riasflow" />
+            <Input
+              value={form.instagram}
+              onChange={(e) => set("instagram", cleanHandle(e.target.value))}
+              placeholder="riasflow"
+              maxLength={30}
+            />
           </Field>
           <Field label="TikTok" hint="Username tanpa @">
-            <Input value={form.tiktok} onChange={(e) => set("tiktok", e.target.value.replace(/^@/, ""))} placeholder="riasflow" />
+            <Input
+              value={form.tiktok}
+              onChange={(e) => set("tiktok", cleanHandle(e.target.value))}
+              placeholder="riasflow"
+              maxLength={30}
+            />
           </Field>
         </div>
 
@@ -370,8 +415,7 @@ export default function AdminSettingsPage() {
             </span>
           </label>
           <Field label="Persentase DP (%)" hint="1 sampai 99">
-            <Input
-              type="number"
+            <NumberInput
               min={1}
               max={99}
               value={form.dpPercent}
@@ -380,8 +424,7 @@ export default function AdminSettingsPage() {
             />
           </Field>
           <Field label="Batas waktu bayar (menit)" hint="5 sampai 1440. Slot ditahan selama klien belum upload bukti.">
-            <Input
-              type="number"
+            <NumberInput
               min={5}
               max={1440}
               value={form.holdMinutes}
@@ -447,6 +490,9 @@ export default function AdminSettingsPage() {
                           onChange={(e) => updateBank(bank.id, { accountNumber: e.target.value.replace(/[^\d]/g, "") })}
                           placeholder="1234567890"
                           inputMode="numeric"
+                          pattern="[0-9]{5,30}"
+                          minLength={5}
+                          maxLength={30}
                           className="h-10 tabular-nums text-sm"
                         />
                       </Field>
@@ -492,8 +538,7 @@ export default function AdminSettingsPage() {
                       </label>
                       <label className="flex items-center gap-1.5 text-xs text-muted">
                         Urutan
-                        <Input
-                          type="number"
+                        <NumberInput
                           min={0}
                           value={bank.sortOrder ?? index + 1}
                           onChange={(e) => updateBank(bank.id, { sortOrder: Number(e.target.value) || 0 })}
@@ -591,6 +636,8 @@ export default function AdminSettingsPage() {
               value={form.googleCalendarId}
               onChange={(e) => set("googleCalendarId", e.target.value.trim())}
               placeholder="owner@gmail.com"
+              maxLength={254}
+              autoComplete="off"
             />
           </Field>
           <div className="rounded-xl border border-line bg-paper p-3.5">
@@ -839,6 +886,8 @@ function BlockModal({
             onChange={(e) => setReason(e.target.value)}
             placeholder="Contoh: Istirahat / acara keluarga / libur"
             maxLength={100}
+            minLength={2}
+            required
           />
         </Field>
         <p className="text-xs text-muted">

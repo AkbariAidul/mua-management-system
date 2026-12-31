@@ -309,6 +309,7 @@ function ExpenseFormModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
               value={amountText}
               onChange={(e) => setAmountText(e.target.value.replace(/[^\d]/g, ""))}
               inputMode="numeric"
+              pattern="[0-9]*"
               placeholder="150000"
             />
           </Field>
@@ -320,6 +321,7 @@ function ExpenseFormModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Contoh: Beli palette eyeshadow dan setting spray"
             rows={2}
+            minLength={3}
             maxLength={200}
           />
         </Field>

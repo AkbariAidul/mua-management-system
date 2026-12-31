@@ -429,6 +429,7 @@ function ManualJournalModal({ onClose, onSaved }: { onClose: () => void; onSaved
               value={memo}
               onChange={(e) => setMemo(e.target.value)}
               placeholder="Contoh: Penyesuaian biaya listrik studio"
+              minLength={3}
               maxLength={160}
             />
           </Field>
@@ -477,6 +478,7 @@ function ManualJournalModal({ onClose, onSaved }: { onClose: () => void; onSaved
                     value={row.debit}
                     onChange={(e) => updateRow(row.key, { debit: e.target.value.replace(/[^\d]/g, ""), credit: "" })}
                     inputMode="numeric"
+                    pattern="[0-9]*"
                     placeholder="Debit (Rp)"
                     aria-label={`Debit baris ${index + 1}`}
                     className="tabular-nums text-xs"
@@ -487,6 +489,7 @@ function ManualJournalModal({ onClose, onSaved }: { onClose: () => void; onSaved
                     value={row.credit}
                     onChange={(e) => updateRow(row.key, { credit: e.target.value.replace(/[^\d]/g, ""), debit: "" })}
                     inputMode="numeric"
+                    pattern="[0-9]*"
                     placeholder="Kredit (Rp)"
                     aria-label={`Kredit baris ${index + 1}`}
                     className="tabular-nums text-xs"
@@ -498,6 +501,7 @@ function ManualJournalModal({ onClose, onSaved }: { onClose: () => void; onSaved
                     onChange={(e) => updateRow(row.key, { memo: e.target.value })}
                     placeholder="Memo"
                     aria-label={`Memo baris ${index + 1}`}
+                    maxLength={160}
                     className="text-xs"
                   />
                   <button

@@ -5,7 +5,7 @@ import { Clock, Copy, Eye, EyeOff, Link2, Pencil, Plus, Scissors, Trash2 } from 
 import { useAdmin } from "@/components/admin/AdminShell";
 import { HintBanner, TableShell } from "@/components/admin/AdminKit";
 import { ImageDropzone } from "@/components/ImageDropzone";
-import { Badge, Button, Card, CopyButton, EmptyState, Field, Input, Modal, PageHeader, Select, Textarea, useAction, useToast } from "@/components/ui";
+import { Badge, Button, Card, CopyButton, EmptyState, Field, Input, Modal, NumberInput, PageHeader, Select, Textarea, useAction, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
 import { MAX_HOURLY_HOURS, validateServicePricing } from "@/lib/booking";
 import { compressImage } from "@/lib/image";
@@ -351,6 +351,7 @@ function ServiceFormModal({
                 if (!slugTouched) set("slug", slugify(e.target.value));
               }}
               placeholder="Contoh: Makeup Wisuda Glam"
+              minLength={2}
               maxLength={80}
             />
           </Field>
@@ -383,8 +384,7 @@ function ServiceFormModal({
             </datalist>
           </Field>
           <Field label="Urutan tampil" hint="Angka kecil tampil lebih dulu">
-            <Input
-              type="number"
+            <NumberInput
               value={form.sortOrder}
               onChange={(e) => set("sortOrder", Number(e.target.value) || 0)}
               min={0}
@@ -398,6 +398,7 @@ function ServiceFormModal({
             onChange={(e) => set("description", e.target.value)}
             placeholder="Jelaskan apa yang membuat layanan ini cocok untuk klien…"
             rows={3}
+            minLength={10}
             maxLength={600}
           />
         </Field>
@@ -429,6 +430,7 @@ function ServiceFormModal({
               value={priceText}
               onChange={(e) => setPriceText(e.target.value.replace(/[^\d]/g, ""))}
               inputMode="numeric"
+              pattern="[0-9]*"
               placeholder="150000"
             />
           </Field>

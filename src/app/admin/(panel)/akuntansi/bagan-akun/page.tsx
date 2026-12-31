@@ -178,8 +178,8 @@ function AccountModal({ account, onClose }: { account: Account | null; onClose: 
 
   const submit = async () => {
     const trimmedCode = code.trim();
-    if (!/^[0-9A-Za-z.\-]{2,12}$/.test(trimmedCode)) {
-      show("Kode akun 2 sampai 12 karakter (angka, huruf, titik, atau strip).", "error");
+    if (!/^\d{3,6}$/.test(trimmedCode)) {
+      show("Kode akun harus 3 sampai 6 digit angka.", "error");
       return;
     }
     if (name.trim().length < 2) {
@@ -229,11 +229,26 @@ function AccountModal({ account, onClose }: { account: Account | null; onClose: 
     >
       <div className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="Kode akun" hint="Contoh: 6104 atau 6105">
-            <Input value={code} onChange={(e) => setCode(e.target.value)} placeholder="6104" maxLength={12} />
+          <Field label="Kode akun" hint="3 sampai 6 digit angka, contoh: 6104 atau 6105">
+            <Input
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/[^\d]/g, ""))}
+              placeholder="6104"
+              inputMode="numeric"
+              pattern="[0-9]{3,6}"
+              minLength={3}
+              maxLength={6}
+            />
           </Field>
           <Field label="Nama akun">
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Beban Transportasi" maxLength={80} />
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Beban Transportasi"
+              maxLength={80}
+              minLength={2}
+              required
+            />
           </Field>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">

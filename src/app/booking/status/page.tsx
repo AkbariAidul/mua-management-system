@@ -138,6 +138,8 @@ function StatusView() {
           onChange={(e) => setInput(e.target.value)}
           placeholder="https://…/booking/status/?token=…"
           aria-label="Link atau token status booking"
+          maxLength={500}
+          autoComplete="off"
           className="flex-1"
         />
         <Button type="submit" variant="primary">
@@ -693,7 +695,13 @@ function StatusContent({
                   onTokenSelect(value);
                 }}
               >
-                <Input value={tokenInput} onChange={(e) => setTokenInput(e.target.value)} placeholder="Tempel link booking lain" />
+                <Input
+                  value={tokenInput}
+                  onChange={(e) => setTokenInput(e.target.value)}
+                  placeholder="Tempel link booking lain"
+                  maxLength={500}
+                  autoComplete="off"
+                />
                 <Button type="submit" size="sm" variant="primary">
                   Buka
                 </Button>

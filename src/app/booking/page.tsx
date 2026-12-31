@@ -615,16 +615,21 @@ function BookingFlow() {
                           placeholder="Contoh: Salsabila Zahra"
                           autoComplete="name"
                           maxLength={80}
+                          minLength={2}
+                          required
                         />
                       </Field>
                       <Field label="Nomor WhatsApp" hint="Aktif untuk konfirmasi. Contoh: 081234567890">
                         <Input
+                          type="tel"
                           value={customerPhone}
-                          onChange={(e) => setCustomerPhone(e.target.value)}
+                          onChange={(e) => setCustomerPhone(e.target.value.replace(/[^\d]/g, ""))}
                           placeholder="0812xxxxxxxx"
-                          inputMode="tel"
+                          inputMode="numeric"
+                          pattern="(0|62)8[1-9][0-9]{6,11}"
                           autoComplete="tel"
-                          maxLength={20}
+                          minLength={9}
+                          maxLength={15}
                         />
                       </Field>
                     </div>

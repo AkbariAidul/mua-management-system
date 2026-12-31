@@ -174,9 +174,42 @@ export function Input({ className, ...props }: InputHTMLAttributes<HTMLInputElem
 
 export function Select({ className, children, ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select {...props} className={cn("field appearance-none bg-[length:16px] pr-8", className)}>
+    <select {...props} className={cn("field pr-10", className)}>
       {children}
     </select>
+  );
+}
+
+export function NumberInput({
+  className,
+  onKeyDown,
+  onPaste,
+  step = 1,
+  ...props
+}: InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    <Input
+      {...props}
+      type="number"
+      inputMode="numeric"
+      step={step}
+      className={className}
+      onKeyDown={(event) => {
+        const isShortcut = event.ctrlKey || event.metaKey || event.altKey;
+        if (!isShortcut && event.key.length === 1 && !/\d/.test(event.key)) {
+          event.preventDefault();
+          return;
+        }
+        onKeyDown?.(event);
+      }}
+      onPaste={(event) => {
+        if (!/^\d+$/.test(event.clipboardData.getData("text").trim())) {
+          event.preventDefault();
+          return;
+        }
+        onPaste?.(event);
+      }}
+    />
   );
 }
 

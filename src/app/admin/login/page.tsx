@@ -139,6 +139,7 @@ function LoginView() {
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="nama@email.com"
                   autoComplete="username"
+                  maxLength={254}
                   required
                 />
               </Field>
@@ -151,6 +152,7 @@ function LoginView() {
                     placeholder="••••••••"
                     autoComplete="current-password"
                     className="pr-11"
+                    minLength={6}
                     required
                   />
                   <button

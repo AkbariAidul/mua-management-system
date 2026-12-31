@@ -89,6 +89,7 @@ export default function AdminProfilePage() {
                 onChange={(event) => setName(event.target.value)}
                 maxLength={80}
                 autoComplete="name"
+                required
               />
             </Field>
             <Field
@@ -104,6 +105,8 @@ export default function AdminProfilePage() {
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 autoComplete="email"
+                maxLength={254}
+                required
               />
             </Field>
             <Field label="Password baru" hint="Minimal 6 karakter. Kosongkan jika tidak diubah. Password baru langsung aktif setelah disimpan.">
@@ -112,6 +115,7 @@ export default function AdminProfilePage() {
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
                 autoComplete="new-password"
+                minLength={6}
                 placeholder="••••••••"
               />
             </Field>

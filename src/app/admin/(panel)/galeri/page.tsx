@@ -5,7 +5,7 @@ import { FolderPlus, ImagePlus, Images, Pencil, Plus, Trash2 } from "lucide-reac
 import { useAdmin } from "@/components/admin/AdminShell";
 import { TableShell } from "@/components/admin/AdminKit";
 import { ImageDropzone } from "@/components/ImageDropzone";
-import { Badge, Button, Card, EmptyState, Field, Input, Modal, PageHeader, Select, Textarea, useAction, useToast } from "@/components/ui";
+import { Badge, Button, Card, EmptyState, Field, Input, Modal, NumberInput, PageHeader, Select, Textarea, useAction, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
 import { makeImageVariants } from "@/lib/image";
 import { formatBytes, slugify } from "@/lib/utils";
@@ -402,6 +402,7 @@ function CategoryModal({
               if (!slugTouched) setSlug(slugify(e.target.value));
             }}
             placeholder="Contoh: Wisuda"
+            minLength={2}
             maxLength={50}
           />
         </Field>
@@ -414,10 +415,11 @@ function CategoryModal({
                 setSlug(slugify(e.target.value));
               }}
               placeholder="wisuda"
+              maxLength={60}
             />
           </Field>
           <Field label="Urutan">
-            <Input type="number" value={sortOrder} onChange={(e) => setSortOrder(Number(e.target.value) || 0)} min={0} />
+            <NumberInput value={sortOrder} onChange={(e) => setSortOrder(Number(e.target.value) || 0)} min={0} />
           </Field>
         </div>
         <Field label="Deskripsi singkat (opsional)">
@@ -536,7 +538,7 @@ function ItemModal({
             </Select>
           </Field>
           <Field label="Urutan dalam kategori">
-            <Input type="number" value={sortOrder} onChange={(e) => setSortOrder(Number(e.target.value) || 0)} min={0} />
+            <NumberInput value={sortOrder} onChange={(e) => setSortOrder(Number(e.target.value) || 0)} min={0} />
           </Field>
         </div>
 
@@ -572,6 +574,7 @@ function ItemModal({
             value={altText}
             onChange={(e) => setAltText(e.target.value)}
             placeholder="Contoh: Riasan wisuda bernuansa glam lembut dengan aksen mata emas"
+            minLength={4}
             maxLength={160}
           />
         </Field>
