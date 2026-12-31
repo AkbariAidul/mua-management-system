@@ -1,19 +1,9 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  ArrowUpRight,
-  CalendarCheck,
-  CalendarPlus,
-  ChevronRight,
-  House,
-  Images,
-  Menu,
-  Sparkles,
-  X,
-} from "lucide-react";
+import { Menu, X } from "lucide-react";
 import { backend } from "@/lib/data";
 import { useAsync, useRealtimeRefresh } from "@/lib/hooks";
 import { cn, waLink } from "@/lib/utils";
@@ -59,10 +49,10 @@ export function usePublicData(): PublicContextValue {
 }
 
 const NAV = [
-  { href: "/", label: "Beranda", icon: House },
-  { href: "/layanan", label: "Layanan", icon: Sparkles },
-  { href: "/galeri", label: "Galeri", icon: Images },
-  { href: "/booking", label: "Booking", icon: CalendarPlus },
+  { href: "/", label: "Beranda" },
+  { href: "/layanan", label: "Layanan" },
+  { href: "/galeri", label: "Galeri" },
+  { href: "/booking", label: "Booking" },
 ];
 
 const DEFAULT_BRAND = "RiasFlow";
@@ -119,7 +109,8 @@ export function PublicShell({ children }: { children: ReactNode }) {
   );
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [scrollProgress, setScrollProgress] = useState(0);
+  const [pill, setPill] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+  const navItemsRef = useRef<HTMLDivElement>(null);
   const settings = data?.settings;
   const brandName = settings?.brandName || DEFAULT_BRAND;
   const waNumber = settings?.whatsapp ?? "";
@@ -149,20 +140,46 @@ export function PublicShell({ children }: { children: ReactNode }) {
   }, [menuOpen]);
 
   useEffect(() => {
-    const update = () => {
-      const top = window.scrollY;
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      setScrolled(top > 8);
-      setScrollProgress(max > 0 ? Math.min(1, Math.max(0, top / max)) : 0);
-    };
+    const update = () => setScrolled(window.scrollY > 10);
     update();
     window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
+    return () => window.removeEventListener("scroll", update);
   }, []);
+
+  const measurePill = useCallback(() => {
+    const container = navItemsRef.current;
+    if (!container || !container.offsetParent) return;
+    const active = container.querySelector<HTMLElement>('[data-active="true"]');
+    if (!active) {
+      setPill(null);
+      return;
+    }
+    const containerRect = container.getBoundingClientRect();
+    const rect = active.getBoundingClientRect();
+    setPill({
+      left: rect.left - containerRect.left + container.scrollLeft,
+      top: rect.top - containerRect.top,
+      width: rect.width,
+      height: rect.height,
+    });
+  }, []);
+
+  useEffect(() => {
+    measurePill();
+    const container = navItemsRef.current;
+    const observer = container ? new ResizeObserver(measurePill) : null;
+    if (container && observer) observer.observe(container);
+    window.addEventListener("resize", measurePill);
+    let cancelled = false;
+    document.fonts?.ready.then(() => {
+      if (!cancelled) measurePill();
+    });
+    return () => {
+      cancelled = true;
+      observer?.disconnect();
+      window.removeEventListener("resize", measurePill);
+    };
+  }, [pathname, measurePill]);
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || (href === "/booking" && pathname.startsWith("/booking"));
@@ -170,69 +187,61 @@ export function PublicShell({ children }: { children: ReactNode }) {
   return (
     <PublicContext.Provider value={{ data, loading, error, reload }}>
       <div className="flex min-h-dvh flex-col">
-        <header
-          className={cn(
-            "sticky top-0 z-50 border-b border-line/70 bg-white/85 backdrop-blur-xl transition-shadow duration-300",
-            scrolled && "shadow-[0_16px_40px_rgba(122,36,27,0.10)]",
-          )}
-        >
-          <div className="relative mx-auto flex h-[4.25rem] max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
-            <div
-              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand/25 to-transparent"
-              aria-hidden="true"
-            />
-            <BrandLogo name={brandName} className="transition-transform duration-300 hover:scale-[1.02]" />
+        <header className="fixed inset-x-0 top-0 z-50 px-3 pt-2.5 sm:px-5 sm:pt-3 lg:px-6">
+          <nav
+            aria-label="Navigasi utama"
+            data-scrolled={scrolled ? "true" : undefined}
+            className={cn(
+              "public-liquid-glass relative mx-auto flex h-12 max-w-7xl items-center gap-1.5 rounded-3xl px-3 sm:h-[52px] sm:gap-2.5 sm:px-4 lg:h-14 lg:px-5",
+              !scrolled && "public-liquid-glass--flat",
+            )}
+          >
+            <BrandLogo name={brandName} className="[&_img]:h-8 sm:[&_img]:h-9 lg:[&_img]:h-10" />
 
-            <nav
-              className="hidden items-center gap-1 rounded-full border border-line/80 bg-paper/70 p-1 shadow-[inset_0_1px_0_rgba(255,255,255,0.8)] lg:flex"
-              aria-label="Navigasi utama"
-            >
+            <div ref={navItemsRef} className="relative hidden flex-1 items-center justify-center gap-0.5 px-1 lg:flex">
+              <div
+                aria-hidden="true"
+                className="public-liquid-pill"
+                style={
+                  pill
+                    ? { left: pill.left, top: pill.top, width: pill.width, height: pill.height }
+                    : { width: 0, height: 0 }
+                }
+              />
               {NAV.map((item) => {
                 const active = isActive(item.href);
-                const Icon = item.icon;
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
+                    data-active={active ? "true" : undefined}
                     aria-current={active ? "page" : undefined}
                     className={cn(
-                      "group inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-sm transition-all duration-300",
-                      active
-                        ? "bg-brand font-semibold text-white shadow-[0_8px_20px_rgba(122,36,27,0.28)]"
-                        : "font-medium text-ink-2 hover:-translate-y-0.5 hover:bg-white hover:text-brand-deep hover:shadow-[0_6px_16px_rgba(122,36,27,0.08)]",
+                      "relative z-[1] shrink-0 rounded-full px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors lg:text-sm xl:px-3",
+                      active ? "font-semibold text-brand" : "text-muted hover:text-ink",
                     )}
                   >
-                    <Icon
-                      className={cn(
-                        "h-3.5 w-3.5 transition-transform duration-300",
-                        active ? "text-white" : "text-muted group-hover:scale-110 group-hover:text-brand",
-                      )}
-                    />
                     {item.label}
                   </Link>
                 );
               })}
-            </nav>
+            </div>
 
-            <div className="flex items-center gap-2 sm:gap-2.5">
+            <div className="ml-auto flex shrink-0 items-center gap-1.5">
               <a
                 href={waHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="hidden items-center gap-2 rounded-full border border-moss/15 bg-moss-soft/70 px-3.5 py-2 text-sm font-semibold text-moss transition-all duration-300 hover:-translate-y-0.5 hover:border-moss/30 hover:bg-moss hover:text-white hover:shadow-[0_8px_20px_rgba(18,128,92,0.2)] sm:inline-flex"
+                aria-label="Konsultasi via WhatsApp"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line/80 bg-white/50 text-ink-2/80 backdrop-blur-sm transition-colors hover:border-brand/25 hover:bg-white hover:text-brand sm:h-9 sm:w-9"
               >
                 <WhatsAppIcon className="h-4 w-4" />
-                WhatsApp
               </a>
-              <Link href="/booking" className="hidden sm:block">
-                <Button
-                  size="sm"
-                  variant="primary"
-                  className="group h-9 gap-1.5 shadow-[0_8px_20px_rgba(122,36,27,0.22)] transition-all duration-300 hover:-translate-y-0.5 hover:shadow-[0_12px_26px_rgba(122,36,27,0.3)]"
-                >
-                  Booking
-                  <ArrowUpRight className="h-3.5 w-3.5 transition-transform duration-300 group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-                </Button>
+              <Link
+                href="/booking"
+                className="hidden h-9 items-center rounded-full bg-brand px-3.5 text-[13px] font-semibold text-white backdrop-blur-sm transition-colors hover:bg-brand-deep lg:inline-flex"
+              >
+                Booking
               </Link>
               <button
                 type="button"
@@ -240,98 +249,75 @@ export function PublicShell({ children }: { children: ReactNode }) {
                 aria-label={menuOpen ? "Tutup menu" : "Buka menu"}
                 aria-expanded={menuOpen}
                 aria-controls="public-mobile-menu"
-                className="grid h-9 w-9 place-items-center rounded-full border border-line-strong bg-white text-ink transition-all duration-300 hover:border-brand hover:text-brand active:scale-90 lg:hidden"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-2/80 transition-colors hover:bg-brand/10 hover:text-brand sm:h-9 sm:w-9 lg:hidden"
               >
-                {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+                {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
               </button>
             </div>
+          </nav>
 
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] overflow-hidden" aria-hidden="true">
-              <div
-                className="h-full origin-left bg-gradient-to-r from-brand via-ochre to-brand transition-transform duration-150 ease-out"
-                style={{ transform: `scaleX(${scrollProgress})` }}
-              />
+          <div className="mx-auto max-w-7xl lg:hidden">
+            <div
+              className={cn(
+                "grid transition-[grid-template-rows,opacity] duration-300 ease-in-out",
+                menuOpen ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+              )}
+            >
+              <div className="overflow-hidden" inert={!menuOpen}>
+                <div className="relative mt-2 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-2xl border border-line bg-white p-3 shadow-[0_18px_50px_rgba(27,18,19,0.16)]">
+                  <nav id="public-mobile-menu" aria-label="Navigasi seluler" className="flex flex-col gap-0.5">
+                    {NAV.map((item) => {
+                      const active = isActive(item.href);
+                      return (
+                        <Link
+                          key={item.href}
+                          href={item.href}
+                          onClick={() => setMenuOpen(false)}
+                          aria-current={active ? "page" : undefined}
+                          className={cn(
+                            "rounded-xl px-4 py-2.5 text-sm font-medium transition-colors",
+                            active ? "bg-brand-soft text-brand" : "text-muted hover:bg-paper hover:text-ink",
+                          )}
+                        >
+                          {item.label}
+                        </Link>
+                      );
+                    })}
+                    <Link
+                      href="/booking/status"
+                      onClick={() => setMenuOpen(false)}
+                      className="rounded-xl px-4 py-2.5 text-sm font-medium text-muted transition-colors hover:bg-paper hover:text-ink"
+                    >
+                      Cek status booking
+                    </Link>
+                  </nav>
+                  <div className="mt-2 flex flex-col gap-1.5 border-t border-line pt-3">
+                    <InstallButton className="w-full justify-center rounded-full border border-line px-4 py-2.5 text-sm font-medium" />
+                    <a
+                      href={waHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center justify-center gap-2 rounded-full border border-line px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-paper"
+                    >
+                      <WhatsAppIcon className="h-4 w-4" />
+                      WhatsApp
+                    </a>
+                    <Link
+                      href="/booking"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center justify-center rounded-full bg-brand px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-brand-deep"
+                    >
+                      Booking
+                    </Link>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </header>
 
-        {menuOpen ? (
-          <div
-            id="public-mobile-menu"
-            className="animate-fade-up fixed inset-x-0 top-[4.25rem] bottom-0 z-50 flex flex-col overflow-y-auto bg-paper/95 px-4 pt-3 pb-6 backdrop-blur-xl lg:hidden"
-          >
-            <nav className="flex flex-col gap-2" aria-label="Navigasi seluler">
-              {NAV.map((item, index) => {
-                const active = isActive(item.href);
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    aria-current={active ? "page" : undefined}
-                    style={{ animationDelay: `${index * 45}ms` }}
-                    className={cn(
-                      "animate-fade-up group flex items-center justify-between rounded-2xl border px-4 py-3.5 font-display text-lg transition-all duration-300",
-                      active
-                        ? "border-brand bg-brand text-white shadow-lift"
-                        : "border-line bg-white text-ink hover:border-brand/30 hover:bg-brand-soft/50",
-                    )}
-                  >
-                    <span className="flex items-center gap-3">
-                      <span
-                        className={cn(
-                          "grid h-9 w-9 place-items-center rounded-xl transition-colors",
-                          active ? "bg-white/15 text-white" : "bg-brand-soft text-brand",
-                        )}
-                      >
-                        <Icon className="h-4 w-4" />
-                      </span>
-                      {item.label}
-                    </span>
-                    <ChevronRight
-                      className={cn(
-                        "h-4 w-4 transition-transform duration-300 group-hover:translate-x-1",
-                        active ? "text-white/80" : "text-muted",
-                      )}
-                    />
-                  </Link>
-                );
-              })}
-              <Link
-                href="/booking/status"
-                style={{ animationDelay: `${NAV.length * 45}ms` }}
-                className="animate-fade-up group flex items-center justify-between rounded-2xl border border-line bg-white px-4 py-3.5 font-display text-lg text-ink transition-all duration-300 hover:border-brand/30 hover:bg-brand-soft/50"
-              >
-                <span className="flex items-center gap-3">
-                  <span className="grid h-9 w-9 place-items-center rounded-xl bg-moss-soft text-moss">
-                    <CalendarCheck className="h-4 w-4" />
-                  </span>
-                  Cek status booking
-                </span>
-                <ChevronRight className="h-4 w-4 text-muted transition-transform duration-300 group-hover:translate-x-1" />
-              </Link>
-            </nav>
-            <div className="mt-auto flex flex-col gap-3 pt-8">
-              <InstallButton className="justify-center rounded-md border border-line-strong bg-white py-2.5" />
-              <div className="grid grid-cols-2 gap-3">
-                <a href={waHref} target="_blank" rel="noopener noreferrer">
-                  <Button variant="outline" className="w-full">
-                    <WhatsAppIcon className="h-4 w-4" />
-                    WhatsApp
-                  </Button>
-                </a>
-                <Link href="/booking">
-                  <Button variant="primary" className="w-full">
-                    <CalendarPlus className="h-4 w-4" />
-                    Booking
-                  </Button>
-                </Link>
-              </div>
-            </div>
-          </div>
-        ) : null}
-
-        <main className="flex-1">
+        <main className="flex-1 pt-[3.625rem] sm:pt-16 lg:pt-[4.25rem]">
           {breadcrumb ? (
             <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6 sm:pt-5">
               <Breadcrumb items={breadcrumb} separator="slash" />
@@ -357,7 +343,10 @@ export function PublicShell({ children }: { children: ReactNode }) {
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Konsultasi via WhatsApp"
-          className="fixed right-4 bottom-5 z-40 grid h-12 w-12 place-items-center rounded-full bg-moss text-white shadow-[0_12px_28px_rgba(18,128,92,0.3)] transition-transform hover:scale-105 sm:right-6"
+          className={cn(
+            "fixed right-4 bottom-5 z-40 grid h-12 w-12 place-items-center rounded-full bg-moss text-white shadow-[0_12px_28px_rgba(18,128,92,0.3)] transition-transform hover:scale-105 sm:right-6",
+            menuOpen && "hidden",
+          )}
         >
           <WhatsAppIcon className="h-6 w-6" />
         </a>

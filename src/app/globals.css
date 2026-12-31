@@ -199,6 +199,72 @@
   .data-table tbody tr:hover {
     background-color: color-mix(in srgb, var(--color-paper) 70%, transparent);
   }
+  .public-liquid-glass {
+    background: rgba(255, 255, 255, 0.42);
+    -webkit-backdrop-filter: blur(28px) saturate(185%) brightness(1.06);
+    backdrop-filter: blur(28px) saturate(185%) brightness(1.06);
+    border: 1px solid rgba(255, 255, 255, 0.5);
+    box-shadow:
+      0 6px 28px rgba(27, 18, 19, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.18);
+    transition:
+      background-color 0.35s ease,
+      border-color 0.35s ease,
+      box-shadow 0.35s ease,
+      -webkit-backdrop-filter 0.35s ease,
+      backdrop-filter 0.35s ease;
+    position: relative;
+  }
+  .public-liquid-glass::before {
+    content: "";
+    border-radius: inherit;
+    pointer-events: none;
+    z-index: 1;
+    background: linear-gradient(
+      rgba(255, 255, 255, 0.42) 0%,
+      rgba(255, 255, 255, 0.1) 26%,
+      rgba(255, 255, 255, 0) 55%
+    );
+    position: absolute;
+    inset: 0;
+  }
+  .public-liquid-glass[data-scrolled] {
+    background: rgba(255, 255, 255, 0.92);
+    -webkit-backdrop-filter: blur(20px) saturate(100%);
+    backdrop-filter: blur(20px) saturate(100%);
+    border-color: rgba(255, 255, 255, 0.8);
+    box-shadow:
+      0 4px 24px rgba(27, 18, 19, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.8),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.18);
+  }
+  .public-liquid-glass--flat {
+    background: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .public-liquid-glass--flat::before {
+    display: none;
+  }
+  .public-liquid-pill {
+    pointer-events: none;
+    z-index: 0;
+    background: rgba(255, 255, 255, 0.62);
+    border: none;
+    border-radius: 9999px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 2px 12px rgba(122, 36, 27, 0.08);
+    transition:
+      left 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      top 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      width 0.42s cubic-bezier(0.22, 1, 0.36, 1),
+      height 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    position: absolute;
+  }
 }
 
 /* FullCalendar theming */
