@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Menu, X } from "lucide-react";
@@ -109,8 +109,6 @@ export function PublicShell({ children }: { children: ReactNode }) {
   );
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
-  const [pill, setPill] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
-  const navItemsRef = useRef<HTMLDivElement>(null);
   const settings = data?.settings;
   const brandName = settings?.brandName || DEFAULT_BRAND;
   const waNumber = settings?.whatsapp ?? "";
@@ -146,41 +144,6 @@ export function PublicShell({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("scroll", update);
   }, []);
 
-  const measurePill = useCallback(() => {
-    const container = navItemsRef.current;
-    if (!container || !container.offsetParent) return;
-    const active = container.querySelector<HTMLElement>('[data-active="true"]');
-    if (!active) {
-      setPill(null);
-      return;
-    }
-    const containerRect = container.getBoundingClientRect();
-    const rect = active.getBoundingClientRect();
-    setPill({
-      left: rect.left - containerRect.left + container.scrollLeft,
-      top: rect.top - containerRect.top,
-      width: rect.width,
-      height: rect.height,
-    });
-  }, []);
-
-  useEffect(() => {
-    measurePill();
-    const container = navItemsRef.current;
-    const observer = container ? new ResizeObserver(measurePill) : null;
-    if (container && observer) observer.observe(container);
-    window.addEventListener("resize", measurePill);
-    let cancelled = false;
-    document.fonts?.ready.then(() => {
-      if (!cancelled) measurePill();
-    });
-    return () => {
-      cancelled = true;
-      observer?.disconnect();
-      window.removeEventListener("resize", measurePill);
-    };
-  }, [pathname, measurePill]);
-
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname === href || (href === "/booking" && pathname.startsWith("/booking"));
 
@@ -188,73 +151,76 @@ export function PublicShell({ children }: { children: ReactNode }) {
     <PublicContext.Provider value={{ data, loading, error, reload }}>
       <div className="flex min-h-dvh flex-col">
         <header className="fixed inset-x-0 top-0 z-50 px-3 pt-2.5 sm:px-5 sm:pt-3 lg:px-6">
-          <nav
-            aria-label="Navigasi utama"
-            data-scrolled={scrolled ? "true" : undefined}
+          <div
             className={cn(
-              "public-liquid-glass relative mx-auto flex h-12 max-w-7xl items-center gap-1.5 rounded-3xl px-3 sm:h-[52px] sm:gap-2.5 sm:px-4 lg:h-14 lg:px-5",
-              !scrolled && "public-liquid-glass--flat",
+              "mx-auto transition-[max-width] duration-[400ms] ease-out",
+              scrolled ? "max-w-5xl" : "max-w-7xl",
             )}
           >
-            <BrandLogo name={brandName} className="[&_img]:h-8 sm:[&_img]:h-9 lg:[&_img]:h-10" />
+            <nav
+              aria-label="Navigasi utama"
+              data-scrolled={scrolled ? "true" : undefined}
+              className={cn(
+                "public-liquid-glass relative mx-auto flex h-12 w-full items-center gap-1.5 rounded-3xl px-3 sm:h-[52px] sm:gap-2.5 sm:px-4 lg:h-14 lg:px-5",
+                !scrolled && "public-liquid-glass--flat",
+              )}
+            >
+              <BrandLogo name={brandName} className="[&_img]:h-8 sm:[&_img]:h-9 lg:[&_img]:h-11" />
 
-            <div ref={navItemsRef} className="relative hidden flex-1 items-center justify-center gap-0.5 px-1 lg:flex">
-              <div
-                aria-hidden="true"
-                className="public-liquid-pill"
-                style={
-                  pill
-                    ? { left: pill.left, top: pill.top, width: pill.width, height: pill.height }
-                    : { width: 0, height: 0 }
-                }
-              />
-              {NAV.map((item) => {
-                const active = isActive(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    data-active={active ? "true" : undefined}
-                    aria-current={active ? "page" : undefined}
-                    className={cn(
-                      "relative z-[1] shrink-0 rounded-full px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-colors lg:text-sm xl:px-3",
-                      active ? "font-semibold text-brand" : "text-muted hover:text-ink",
-                    )}
-                  >
-                    {item.label}
-                  </Link>
-                );
-              })}
-            </div>
+              <div className="hidden flex-1 items-center justify-center gap-0.5 px-1 lg:flex">
+                {NAV.map((item) => {
+                  const active = isActive(item.href);
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "relative z-[1] shrink-0 rounded-full px-2.5 py-1.5 text-[13px] whitespace-nowrap transition-colors lg:text-sm xl:px-3",
+                        active ? "font-semibold text-brand" : "font-medium text-muted hover:text-ink",
+                      )}
+                    >
+                      {item.label}
+                    </Link>
+                  );
+                })}
+              </div>
 
-            <div className="ml-auto flex shrink-0 items-center gap-1.5">
-              <a
-                href={waHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Konsultasi via WhatsApp"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line/80 bg-white/50 text-ink-2/80 backdrop-blur-sm transition-colors hover:border-brand/25 hover:bg-white hover:text-brand sm:h-9 sm:w-9"
-              >
-                <WhatsAppIcon className="h-4 w-4" />
-              </a>
-              <Link
-                href="/booking"
-                className="hidden h-9 items-center rounded-full bg-brand px-3.5 text-[13px] font-semibold text-white backdrop-blur-sm transition-colors hover:bg-brand-deep lg:inline-flex"
-              >
-                Booking
-              </Link>
-              <button
-                type="button"
-                onClick={() => setMenuOpen((v) => !v)}
-                aria-label={menuOpen ? "Tutup menu" : "Buka menu"}
-                aria-expanded={menuOpen}
-                aria-controls="public-mobile-menu"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-2/80 transition-colors hover:bg-brand/10 hover:text-brand sm:h-9 sm:w-9 lg:hidden"
-              >
-                {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
-              </button>
-            </div>
-          </nav>
+              <div className="ml-auto flex shrink-0 items-center gap-1.5">
+                <a
+                  href={waHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Konsultasi via WhatsApp"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line/80 bg-white/50 text-ink-2/80 backdrop-blur-sm transition-colors hover:border-brand/25 hover:bg-white hover:text-brand sm:h-9 sm:w-9"
+                >
+                  <WhatsAppIcon className="h-4 w-4" />
+                </a>
+                <Link
+                  href="/admin"
+                  className="hidden h-9 items-center rounded-full px-3.5 text-[13px] font-medium text-muted transition-colors hover:bg-brand/5 hover:text-ink lg:inline-flex"
+                >
+                  Masuk
+                </Link>
+                <Link
+                  href="/booking"
+                  className="hidden h-9 items-center rounded-full bg-brand px-3.5 text-[13px] font-semibold text-white backdrop-blur-sm transition-colors hover:bg-brand-deep lg:inline-flex"
+                >
+                  Booking
+                </Link>
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen((v) => !v)}
+                  aria-label={menuOpen ? "Tutup menu" : "Buka menu"}
+                  aria-expanded={menuOpen}
+                  aria-controls="public-mobile-menu"
+                  className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-2/80 transition-colors hover:bg-brand/10 hover:text-brand sm:h-9 sm:w-9 lg:hidden"
+                >
+                  {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+                </button>
+              </div>
+            </nav>
+          </div>
 
           <div className="mx-auto max-w-7xl lg:hidden">
             <div
