@@ -8,6 +8,7 @@ const migration2 = readFileSync(new URL("../migrations/0002_reviews_realtime_bra
 const migration3 = readFileSync(new URL("../migrations/0003_brand_riasflow.sql", import.meta.url), "utf8");
 const migration5 = readFileSync(new URL("../migrations/0005_usage_stats.sql", import.meta.url), "utf8");
 const migration6 = readFileSync(new URL("../migrations/0006_reviews_auto_publish.sql", import.meta.url), "utf8");
+const migration7 = readFileSync(new URL("../migrations/0007_complete_booking_settled.sql", import.meta.url), "utf8");
 
 const ID = {
   svcWisuda: "10000000-0000-4000-8000-000000000001",
@@ -108,7 +109,8 @@ await db.exec(migration2);
 await db.exec(migration3);
 await db.exec(migration5);
 await db.exec(migration6);
-ok("migrations 0001 + 0002 + 0003 + 0005 + 0006 applied on PGlite (Postgres WASM)");
+await db.exec(migration7);
+ok("migrations 0001 + 0002 + 0003 + 0005 + 0006 + 0007 applied on PGlite (Postgres WASM)");
 
 /* --------------------------------- seed ---------------------------------- */
 {
@@ -325,6 +327,7 @@ ok("hourly booking: total, DP rounding, end time");
 const bookingD = await createBooking({ serviceId: ID.svcPesta, startAt: witaIso(day4, "14:00"), name: "Tari CancelRefund", phone: "081200000001", option: "dp" });
 const bookingE = await createBooking({ serviceId: ID.svcFoto, startAt: witaIso(day5, "10:00"), name: "Eka CancelNoRefund", phone: "081200000002", option: "dp" });
 const bookingF = await createBooking({ serviceId: ID.svcPesta, startAt: witaIso(day5, "14:00"), name: "Fajar PendingCancel", phone: "081200000003", option: "full" });
+const bookingSettle = await createBooking({ serviceId: ID.svcPesta, startAt: witaIso(day6, "14:00"), name: "Gita Lunas Langsung", phone: "081200000005", option: "dp" });
 
 /* ----------------------------- admin actor ------------------------------- */
 await setActor("postgres");
@@ -332,8 +335,8 @@ await db.query(`insert into public.admin_users (email) values ('owner@aliyya.loc
 await setActor("authenticated", "Owner@Aliyya.local");
 {
   assert.equal((await one(`select public.is_admin() as v`)).v, true);
-  assert.equal((await one(`select count(*)::int as c from bookings`)).c, 6);
-  assert.equal((await one(`select count(*)::int as c from payments`)).c, 6);
+  assert.equal((await one(`select count(*)::int as c from bookings`)).c, 7);
+  assert.equal((await one(`select count(*)::int as c from payments`)).c, 7);
   assert.equal((await one(`select count(*)::int as c from settings`)).c, 1);
   assert.equal((await one(`select count(*)::int as c from time_blocks`)).c, 1);
   ok("admin allowlist works (case-insensitive email) and admin sees all rows via RLS");
@@ -505,6 +508,51 @@ await db.query(`select public.admin_verify_payment(p_payment_id => $1, p_account
     { k: "service_revenue", d: 0, c: 300000 },
   ]);
   ok("hourly booking: DP cash + full QRIS recorded manually, revenue recognised with no receivable");
+}
+
+/* --------------------- settle at completion (compound) -------------------- */
+{
+  await db.query(`select public.admin_verify_payment(p_payment_id => $1, p_accounting_account_id => $2, p_method => 'transfer')`, [bookingSettle.payment.id, ID.bank]);
+  await expectError(
+    () => db.query(`select public.admin_complete_booking_settled(p_booking_id => $1, p_amount => 1000, p_method => 'cash', p_accounting_account_id => $2)`, [bookingSettle.booking.id, ID.cash]),
+    /harus sebesar sisa tagihan/,
+  );
+  await expectError(
+    () => db.query(`select public.admin_complete_booking_settled(p_booking_id => $1, p_amount => 280000, p_method => 'cash', p_accounting_account_id => $2)`, [bookingSettle.booking.id, ID.ar]),
+    /Pilih akun kas\/bank yang aktif/,
+  );
+  const settled = await callComposite(
+    `public.admin_complete_booking_settled(p_booking_id => $1, p_amount => 280000, p_method => 'cash', p_accounting_account_id => $2)`,
+    [bookingSettle.booking.id, ID.cash],
+  );
+  assert.equal(settled.kind, "settlement");
+  assert.equal(settled.amount, 280000);
+  assert.equal(settled.status, "verified");
+  assert.equal(settled.proof_note, "Pelunasan saat jasa selesai");
+  const bk = await one(`select status, payment_status, amount_paid, hold_expires_at from bookings where id = $1`, [bookingSettle.booking.id]);
+  assert.deepEqual(bk, { status: "completed", payment_status: "paid", amount_paid: 400000, hold_expires_at: null });
+  const revenueJournals = await one(
+    `select count(*)::int as c from journals where source = 'revenue' and source_id = $1`,
+    [bookingSettle.booking.id],
+  );
+  assert.equal(revenueJournals.c, 1);
+  const revenueLines = await all(
+    `select jl.account_id, jl.debit::int, jl.credit::int from journals j join journal_lines jl on jl.journal_id = j.id
+      where j.source = 'revenue' and j.source_id = $1 order by jl.debit desc`,
+    [bookingSettle.booking.id],
+  );
+  assert.deepEqual(revenueLines, [
+    { account_id: ID.cash, debit: 280000, credit: 0 },
+    { account_id: ID.deposit, debit: 120000, credit: 0 },
+    { account_id: ID.revenue, debit: 0, credit: 400000 },
+  ]);
+  const paymentJournal = await one(`select count(*)::int as c from journals where source = 'payment' and source_id = $1`, [settled.id]);
+  assert.equal(paymentJournal.c, 0);
+  await expectError(
+    () => db.query(`select public.admin_complete_booking_settled(p_booking_id => $1, p_amount => 280000, p_method => 'cash', p_accounting_account_id => $2)`, [bookingSettle.booking.id, ID.cash]),
+    /Hanya booking terkonfirmasi/,
+  );
+  ok("settle at completion: one compound journal Dr cash + Dr deposit / Cr revenue, no receivable");
 }
 
 /* --------------------------- cancel bookings ----------------------------- */
@@ -873,9 +921,11 @@ await db.query(`select public.admin_verify_payment(p_payment_id => $1, p_account
   await db.exec(migration2);
   await db.exec(migration3);
   await db.exec(migration6);
+  await db.exec(migration7);
   assert.equal((await one(`select brand_name from settings where id = 1`)).brand_name, "RiasFlow");
   assert.equal((await one(`select count(*)::int as c from reviews`)).c, 1, "re-running migration must keep reviews");
-  ok("migration 0002 + 0003 + 0006 are idempotent and upgrade legacy brand rows");
+  assert.equal((await one(`select count(*)::int as c from pg_proc where proname = 'admin_complete_booking_settled'`)).c, 1);
+  ok("migration 0002 + 0003 + 0006 + 0007 are idempotent and upgrade legacy brand rows");
 }
 {
   await setActor("postgres");

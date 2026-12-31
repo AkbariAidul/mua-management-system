@@ -320,6 +320,14 @@ export interface RecordPaymentInput {
   proofNote?: string;
 }
 
+export interface CompleteBookingInput {
+  settlement?: {
+    amount: number;
+    method: PaymentMethod;
+    accountingAccountId: UUID;
+  } | null;
+}
+
 export interface ExpenseInput {
   date: string;
   description: string;

@@ -470,13 +470,13 @@ export function CompleteBookingModal({ bookingId, onClose }: { bookingId: string
   const receivable = snapshot?.accounts.find((a) => a.systemKey === "accounts_receivable");
   const revenue = snapshot?.accounts.find((a) => a.systemKey === "service_revenue");
   const accounts = snapshot ? cashAccounts(snapshot) : [];
-  const [settlementMode, setSettlementMode] = useState<"receivable" | "settle">("receivable");
+  const [settlementMode, setSettlementMode] = useState<"receivable" | "settle">("settle");
   const [settleMethod, setSettleMethod] = useState<PaymentMethod>("transfer");
   const [settleAccountId, setSettleAccountId] = useState("");
 
   useEffect(() => {
     if (!bookingId) return;
-    setSettlementMode("receivable");
+    setSettlementMode("settle");
     setSettleMethod("transfer");
     const bankAccountId = snapshot?.settings.bankAccounts.find((b) => b.isActive)?.accountingAccountId;
     setSettleAccountId(
@@ -501,18 +501,9 @@ export function CompleteBookingModal({ bookingId, onClose }: { bookingId: string
       "complete",
       async () => {
         if (settling) {
-          await backend.recordPayment(booking.id, {
-            amount: unpaidPart,
-            method: settleMethod,
-            accountingAccountId: settleAccountId,
-            proofNote: "Pelunasan saat jasa selesai",
+          await backend.completeBooking(booking.id, {
+            settlement: { amount: unpaidPart, method: settleMethod, accountingAccountId: settleAccountId },
           });
-          try {
-            await backend.completeBooking(booking.id);
-          } catch {
-            await reload();
-            throw new Error("Pelunasan sudah tercatat. Selesaikan booking sekali lagi untuk mengakui pendapatan.");
-          }
         } else {
           await backend.completeBooking(booking.id);
         }
@@ -555,14 +546,14 @@ export function CompleteBookingModal({ bookingId, onClose }: { bookingId: string
           {unpaidPart > 0 ? (
             <Field
               label="Status sisa pembayaran saat jasa selesai"
-              hint="Pilih pelunasan langsung atau biarkan sisa menjadi piutang usaha."
+              hint="Pilih lunas saat jasa selesai atau biarkan sisa menjadi piutang usaha."
             >
               <Select
                 value={settlementMode}
                 onChange={(e) => setSettlementMode(e.target.value as "receivable" | "settle")}
               >
-                <option value="receivable">Belum dibayar, sisa jadi piutang usaha</option>
                 <option value="settle">Lunas saat jasa selesai, catat kas masuk</option>
+                <option value="receivable">Belum dibayar, sisa jadi piutang usaha</option>
               </Select>
             </Field>
           ) : null}
@@ -597,17 +588,14 @@ export function CompleteBookingModal({ bookingId, onClose }: { bookingId: string
             </p>
             {settling && selectedCash ? (
               <>
-                <p>Pelunasan sisa:</p>
                 <p>
                   Dr {selectedCash.name} <span className="text-white">{formatIDR(unpaidPart)}</span>
                 </p>
-                <p>
-                  Cr {deposit.name} <span className="text-white">{formatIDR(unpaidPart)}</span>
-                </p>
-                <p className="mt-2">Pengakuan pendapatan:</p>
-                <p>
-                  Dr {deposit.name} <span className="text-white">{formatIDR(booking.totalAmount)}</span>
-                </p>
+                {paidPart > 0 ? (
+                  <p>
+                    Dr {deposit.name} <span className="text-white">{formatIDR(paidPart)}</span>
+                  </p>
+                ) : null}
                 <p>
                   Cr {revenue.name} <span className="text-white">{formatIDR(booking.totalAmount)}</span>
                 </p>
@@ -637,8 +625,11 @@ export function CompleteBookingModal({ bookingId, onClose }: { bookingId: string
             selectedCash ? (
               <div className="rounded-xl border border-moss/25 bg-moss-soft px-4 py-3 text-xs leading-relaxed text-moss">
                 Sisa <strong className="font-medium">{formatIDR(unpaidPart)}</strong> dicatat sebagai pelunasan kas masuk ke{" "}
-                <strong className="font-medium">{selectedCash.name}</strong>. Setelah itu seluruh uang muka pelanggan{" "}
-                {formatIDR(booking.totalAmount)} dipindahkan menjadi pendapatan.
+                <strong className="font-medium">{selectedCash.name}</strong>.{" "}
+                {paidPart > 0
+                  ? `Uang muka pelanggan ${formatIDR(paidPart)} dipindahkan menjadi pendapatan jasa.`
+                  : "Seluruh pelunasan langsung diakui sebagai pendapatan jasa."}{" "}
+                Semua dicatat dalam satu jurnal.
               </div>
             ) : (
               <div className="rounded-xl border border-danger/25 bg-danger-soft px-4 py-3 text-xs leading-relaxed text-danger">

@@ -6,6 +6,7 @@ import type {
   AdminSnapshot,
   BookingWithPayments,
   CalendarSyncStatus,
+  CompleteBookingInput,
   CreateBookingInput,
   CreateBookingResult,
   DataUsage,
@@ -96,7 +97,7 @@ export interface Backend {
   verifyPayment(paymentId: string, input: { accountingAccountId: string; method: PaymentMethod }): Promise<void>;
   rejectPayment(paymentId: string, reason: string): Promise<void>;
   recordPayment(bookingId: string, input: RecordPaymentInput & { kind?: PaymentKind }): Promise<Payment>;
-  completeBooking(bookingId: string): Promise<void>;
+  completeBooking(bookingId: string, input?: CompleteBookingInput): Promise<void>;
   cancelBooking(bookingId: string, opts: { refundAccountId?: string | null }): Promise<void>;
   syncBookingCalendar(bookingId: string): Promise<SyncResult>;
   getGoogleBusy(fromDate: string, toDate: string): Promise<GoogleBusyEvent[]>;

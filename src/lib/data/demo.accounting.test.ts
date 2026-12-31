@@ -91,38 +91,28 @@ describe("demo booking payment accounting", () => {
     expect(after.bookings.find((b) => b.id === booking.id)?.paymentStatus).toBe("paid");
   });
 
-  it("records DP and remaining cash paid at service delivery without receivable", async () => {
+  it("records DP plus remaining cash at service delivery in one compound journal", async () => {
     const before = await freshAdmin();
     const booking = before.bookings.find((b) => b.code === "ALY-DEMO-0004")!;
     const remaining = booking.totalAmount - booking.amountPaid;
     const receivable = before.accounts.find((a) => a.systemKey === "accounts_receivable")!;
     const arBefore = accountMovement(receivable.id, before.journals, before.journalLines).raw;
+    const journalCountBefore = before.journals.length;
 
-    const payment = await demoBackend.recordPayment(booking.id, {
-      amount: remaining,
-      method: "cash",
-      accountingAccountId: DEMO_ACCOUNT_IDS.cash,
-      proofNote: "Pelunasan saat jasa selesai",
+    await demoBackend.completeBooking(booking.id, {
+      settlement: { amount: remaining, method: "cash", accountingAccountId: DEMO_ACCOUNT_IDS.cash },
     });
-    expect(payment.kind).toBe("full");
-    let after = await demoBackend.adminSnapshot();
-    const paymentJournal = after.journals.find((j) => j.source === "payment" && j.sourceId === payment.id)!;
-    const paymentLines = linesOf(after, paymentJournal);
-    expect(paymentLines.find((l) => l.accountId === DEMO_ACCOUNT_IDS.cash)).toMatchObject({
+    const after = await demoBackend.adminSnapshot();
+    expect(after.journals.length).toBe(journalCountBefore + 1);
+    const revenueJournal = after.journals.find((j) => j.source === "revenue" && j.sourceId === booking.id)!;
+    const revenueLines = linesOf(after, revenueJournal);
+    expect(revenueLines).toHaveLength(3);
+    expect(revenueLines.find((l) => l.accountId === DEMO_ACCOUNT_IDS.cash)).toMatchObject({
       debit: remaining,
       credit: 0,
     });
-    expect(paymentLines.find((l) => l.accountId === DEMO_ACCOUNT_IDS.customerDeposit)).toMatchObject({
-      debit: 0,
-      credit: remaining,
-    });
-
-    await demoBackend.completeBooking(booking.id);
-    after = await demoBackend.adminSnapshot();
-    const revenueJournal = after.journals.find((j) => j.source === "revenue" && j.sourceId === booking.id)!;
-    const revenueLines = linesOf(after, revenueJournal);
     expect(revenueLines.find((l) => l.accountId === DEMO_ACCOUNT_IDS.customerDeposit)).toMatchObject({
-      debit: booking.totalAmount,
+      debit: booking.amountPaid,
       credit: 0,
     });
     expect(revenueLines.find((l) => l.accountId === DEMO_ACCOUNT_IDS.receivable)).toBeUndefined();
@@ -130,8 +120,13 @@ describe("demo booking payment accounting", () => {
       debit: 0,
       credit: booking.totalAmount,
     });
+    const payment = after.payments.find((p) => p.bookingId === booking.id && p.kind === "settlement")!;
+    expect(payment).toMatchObject({ amount: remaining, status: "verified", accountingAccountId: DEMO_ACCOUNT_IDS.cash });
     expect(accountMovement(receivable.id, after.journals, after.journalLines).raw).toBe(arBefore);
-    expect(after.bookings.find((b) => b.id === booking.id)?.paymentStatus).toBe("paid");
+    const updated = after.bookings.find((b) => b.id === booking.id)!;
+    expect(updated.status).toBe("completed");
+    expect(updated.paymentStatus).toBe("paid");
+    expect(updated.amountPaid).toBe(booking.totalAmount);
   });
 
   it("records full payment upfront as customer deposit before revenue recognition", async () => {

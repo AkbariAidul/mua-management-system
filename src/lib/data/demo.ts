@@ -21,6 +21,7 @@ import type {
   AdminSnapshot,
   Booking,
   BookingWithPayments,
+  CompleteBookingInput,
   CreateBookingInput,
   CreateBookingResult,
   DayAvailability,
@@ -933,7 +934,7 @@ export const demoBackend: Backend = {
     return clone(payment);
   },
 
-  async completeBooking(bookingId) {
+  async completeBooking(bookingId, input?: CompleteBookingInput) {
     const session = requireSession();
     const state = loadState();
     const booking = state.bookings.find((b) => b.id === bookingId);
@@ -943,16 +944,55 @@ export const demoBackend: Backend = {
     }
     if (booking.amountPaid > booking.totalAmount) throw new Error("Pembayaran melebihi total tagihan. Periksa kembali.");
     const now = new Date();
+    const nowIso = now.toISOString();
     const date = toDateKey(now);
     const deposit = requireAccountKey(state, "customer_deposit");
-    const receivable = requireAccountKey(state, "accounts_receivable");
     const revenue = requireAccountKey(state, "service_revenue");
     const paidPart = Math.min(booking.amountPaid, booking.totalAmount);
     const unpaidPart = booking.totalAmount - paidPart;
-
+    const settlement = input?.settlement;
     const lines: Array<{ accountId: string; debit: number; credit: number; memo?: string }> = [];
-    if (paidPart > 0) lines.push({ accountId: deposit.id, debit: paidPart, credit: 0, memo: "Uang muka diakui sebagai pendapatan" });
-    if (unpaidPart > 0) lines.push({ accountId: receivable.id, debit: unpaidPart, credit: 0, memo: "Piutang usaha atas sisa pembayaran" });
+
+    if (settlement) {
+      if (unpaidPart <= 0) throw new Error("Booking ini sudah lunas. Selesaikan tanpa pelunasan.");
+      const amount = Math.round(settlement.amount);
+      if (amount !== unpaidPart) {
+        throw new Error(`Pelunasan harus sebesar sisa tagihan (${unpaidPart.toLocaleString("id-ID")} rupiah).`);
+      }
+      if (!(settlement.method in { transfer: 1, qris: 1, cash: 1 })) throw new Error("Metode pembayaran tidak valid.");
+      const cash = accountIsCash(state, settlement.accountingAccountId);
+      for (const p of state.payments) {
+        if (p.bookingId === booking.id && p.status === "pending") {
+          p.status = "rejected";
+          p.rejectionReason = "Digantikan oleh pelunasan langsung oleh owner.";
+        }
+      }
+      const payment: Payment = {
+        id: uid(),
+        bookingId: booking.id,
+        kind: "settlement",
+        amount,
+        method: settlement.method,
+        accountingAccountId: cash.id,
+        proofUrl: null,
+        proofPath: null,
+        proofNote: "Pelunasan saat jasa selesai",
+        status: "verified",
+        rejectionReason: null,
+        verifiedAt: nowIso,
+        createdAt: nowIso,
+      };
+      state.payments.push(payment);
+      lines.push({ accountId: cash.id, debit: amount, credit: 0, memo: `Kas masuk via ${cash.name}` });
+      if (paidPart > 0) lines.push({ accountId: deposit.id, debit: paidPart, credit: 0, memo: "Uang muka diakui sebagai pendapatan" });
+      booking.amountPaid = booking.totalAmount;
+      booking.paymentStatus = "paid";
+    } else {
+      const receivable = requireAccountKey(state, "accounts_receivable");
+      if (paidPart > 0) lines.push({ accountId: deposit.id, debit: paidPart, credit: 0, memo: "Uang muka diakui sebagai pendapatan" });
+      if (unpaidPart > 0) lines.push({ accountId: receivable.id, debit: unpaidPart, credit: 0, memo: "Piutang usaha atas sisa pembayaran" });
+      booking.paymentStatus = booking.amountPaid >= booking.totalAmount ? "paid" : booking.amountPaid > 0 ? "dp_paid" : "unpaid";
+    }
     lines.push({ accountId: revenue.id, debit: 0, credit: booking.totalAmount, memo: "Pengakuan pendapatan jasa" });
 
     pushJournal(state, {
@@ -964,9 +1004,9 @@ export const demoBackend: Backend = {
       lines,
     });
     booking.status = "completed";
-    booking.completedAt = now.toISOString();
-    booking.updatedAt = now.toISOString();
-    booking.paymentStatus = booking.amountPaid >= booking.totalAmount ? "paid" : booking.amountPaid > 0 ? "dp_paid" : "unpaid";
+    booking.completedAt = nowIso;
+    booking.updatedAt = nowIso;
+    booking.holdExpiresAt = null;
     saveState(state);
   },
 

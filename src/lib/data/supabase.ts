@@ -17,6 +17,7 @@ import type {
   Booking,
   BookingWithPayments,
   ClosedPeriod,
+  CompleteBookingInput,
   CreateBookingInput,
   CreateBookingResult,
   DayAvailability,
@@ -875,7 +876,37 @@ export const supabaseBackend: Backend = {
     return mapPayment(data, proofPath ? signed.get(proofPath) ?? null : null);
   },
 
-  async completeBooking(bookingId) {
+  async completeBooking(bookingId, input?: CompleteBookingInput) {
+    if (input?.settlement) {
+      const settlement = input.settlement;
+      const result = await db().rpc("admin_complete_booking_settled", {
+        p_booking_id: bookingId,
+        p_amount: Math.round(settlement.amount),
+        p_method: settlement.method,
+        p_accounting_account_id: settlement.accountingAccountId,
+      });
+      if (!result.error) return;
+      const code = (result.error as { code?: string }).code;
+      const message = result.error.message ?? "";
+      if (code !== "PGRST202" && !message.includes("admin_complete_booking_settled")) {
+        throw new Error(message || "Operasi gagal.");
+      }
+      // shortcut: fallback while migration 0007 is not applied; remove once live DB has admin_complete_booking_settled.
+      await rpc("admin_record_payment", {
+        p_booking_id: bookingId,
+        p_amount: Math.round(settlement.amount),
+        p_method: settlement.method,
+        p_accounting_account_id: settlement.accountingAccountId,
+        p_proof_path: null,
+        p_proof_note: "Pelunasan saat jasa selesai",
+      });
+      try {
+        await rpc("admin_complete_booking", { p_booking_id: bookingId });
+      } catch {
+        throw new Error("Pelunasan sudah tercatat. Selesaikan booking sekali lagi untuk mengakui pendapatan.");
+      }
+      return;
+    }
     await rpc("admin_complete_booking", { p_booking_id: bookingId });
   },
 

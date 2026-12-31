@@ -81,7 +81,7 @@ Perbedaan yang disengaja antar-adapter dijaga seminimal mungkin; logika bisnis m
    - `admin_verify_payment` mencatat uang masuk (lihat bagian akuntansi), menambah `amountPaid`, mengonfirmasi booking, dan menghapus batas waktu tahan.
    - `admin_reject_payment` menandai pembayaran `rejected` beserta alasan (minimal 3 karakter). Jika belum ada pembayaran terverifikasi, booking kembali ke `pending_payment` dan batas waktu tahan diperpanjang dari `holdMinutes`; klien bisa mengunggah ulang.
 4. Admin bisa mencatat pembayaran manual (`admin_record_payment`, langsung `verified`): kasir tunai, transfer yang sudah masuk, atau pelunasan setelah booking selesai. Pembayaran manual menggantikan bukti klien yang masih `pending` (bukti itu ditolak dengan alasan sistem).
-5. Saat menyelesaikan booking berstatus `confirmed`, admin memilih status sisa tagihan: langsung lunas saat layanan selesai atau menjadi piutang usaha. Jika sisa langsung lunas, aplikasi mencatat pembayaran sisa ke kas/bank sebagai uang muka pelanggan lalu mengakui seluruh pendapatan jasa. Jika menjadi piutang, aplikasi mengakui pendapatan jasa dan mencatat sisa sebagai piutang usaha. Pelunasan piutang setelah booking selesai dicatat lewat **Catat Pembayaran**.
+5. Saat menyelesaikan booking berstatus `confirmed`, admin memilih status sisa tagihan: langsung lunas saat layanan selesai atau menjadi piutang usaha. Jika sisa langsung lunas, aplikasi mencatat satu jurnal gabungan: kas/bank (sisa), uang muka pelanggan (sudah dibayar), dan pendapatan jasa (total), lalu mencatat pembayaran sisa berstatus `verified`. Jika menjadi piutang, aplikasi mengakui pendapatan jasa dan mencatat sisa sebagai piutang usaha. Pelunasan piutang setelah booking selesai dicatat lewat **Catat Pembayaran**.
 6. Pembatalan (`admin_cancel_booking`) hanya untuk booking yang belum `completed`. Jika ada uang masuk dan owner memilih akun pengembalian, sistem membuat jurnal balik: debit Uang Muka Pelanggan, kredit kas/bank. Jika tidak ada akun pengembalian, uang muka tetap menjadi liabilitas (tampil di UI). Pembayaran `pending` milik booking yang dibatalkan ditolak.
 
 ## Akuntansi (double-entry, akrual)
@@ -102,7 +102,7 @@ Aturan jurnal (diterapkan di RPC SQL, dicerminkan di `accounting.test.ts`, `demo
 | --- | --- | --- |
 | Pembayaran terverifikasi / dicatat (sebelum selesai), termasuk lunas di muka | Kas/bank tujuan | Uang Muka Pelanggan |
 | Booking diselesaikan dengan sisa menjadi piutang (`admin_complete_booking`) | Uang Muka Pelanggan (bagian yang sudah dibayar) + Piutang Usaha (sisa) | Pendapatan Jasa (total) |
-| Booking diselesaikan dengan sisa dilunasi saat itu | Kas/bank tujuan + Uang Muka Pelanggan (bagian yang sudah dibayar) | Pendapatan Jasa (total) |
+| Booking diselesaikan dengan sisa dilunasi saat itu (`admin_complete_booking_settled`) | Kas/bank tujuan (sisa) + Uang Muka Pelanggan (bagian yang sudah dibayar) | Pendapatan Jasa (total) |
 | Pelunasan setelah selesai (`kind = settlement`) | Kas/bank tujuan | Piutang Usaha |
 | Beban operasional (`admin_create_expense`) | Akun beban | Kas/bank tujuan |
 | Pembatalan dengan pengembalian dana | Uang Muka Pelanggan | Kas/bank pengembalian |
@@ -125,7 +125,7 @@ RLS:
 - `authenticated` hanya mendapat akses penuh jika `public.is_admin()` bernilai benar (email ada di `admin_users`, case-insensitive). Fungsi admin memakai `_require_admin()` dan `security definer`.
 - Storage: bucket `gallery` publik (tulis hanya admin), bucket `proofs` privat (baca/tulis langsung hanya admin; klien mengunggah lewat Edge Function dengan service role).
 
-RPC: `get_quote_service`, `secure_create_booking` (hanya `service_role`), `admin_save_settings`, `admin_verify_payment`, `admin_reject_payment`, `admin_record_payment`, `admin_complete_booking`, `admin_cancel_booking`, `admin_create_expense`, `admin_void_expense`, `admin_save_account`, `admin_toggle_account`, `admin_create_journal`, `admin_reverse_journal`, `admin_close_period`.
+RPC: `get_quote_service`, `secure_create_booking` (hanya `service_role`), `admin_save_settings`, `admin_verify_payment`, `admin_reject_payment`, `admin_record_payment`, `admin_complete_booking`, `admin_complete_booking_settled`, `admin_cancel_booking`, `admin_create_expense`, `admin_void_expense`, `admin_save_account`, `admin_toggle_account`, `admin_create_journal`, `admin_reverse_journal`, `admin_close_period`.
 
 Fungsi internal: `_assert_period_open`, `_post_journal`, `_account_by_key`, `_cash_account`, `_wita_today`, `_admin_email`, `_derive_payment_status`.
 
@@ -160,7 +160,7 @@ Fungsi internal: `_assert_period_open`, `_post_journal`, `_account_by_key`, `_ca
 ## Pengujian dan verifikasi yang sudah dijalankan
 
 - `pnpm test`: Vitest untuk logika booking, laporan akuntansi, dan alur pembayaran demo (36 tes).
-- `pnpm test:sql` — PGlite (Postgres WASM) menjalankan `0001_init.sql` lalu menguji RLS (anon, authenticated non-admin, admin), pembuatan booking, verifikasi/penolakan/record pembayaran, penyelesaian + pelunasan, pembatalan, beban + void, bagan akun, jurnal manual + balik, tutup buku, pengaturan, dan keseimbangan seluruh jurnal (21 kelompok pemeriksaan).
+- `pnpm test:sql` — PGlite (Postgres WASM) menjalankan seluruh migrasi lalu menguji RLS (anon, authenticated non-admin, admin), pembuatan booking, verifikasi/penolakan/record pembayaran, penyelesaian + pelunasan, pelunasan langsung dalam satu jurnal, pembatalan, beban + void, bagan akun, jurnal manual + balik, tutup buku, pengaturan, dan keseimbangan seluruh jurnal (26 kelompok pemeriksaan).
 - `deno check` untuk keempat Edge Function dan `_shared`.
 - `pnpm typecheck`, `pnpm lint`, `pnpm build` (32 rute statis). `scripts/flatten-rsc.mjs` menyalin payload RSC ke nama datar yang diminta klien; ini menangani bug path di build Windows dan tidak mengubah apa pun saat build di Linux/Cloudflare.
 
