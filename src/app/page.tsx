@@ -465,22 +465,39 @@ function HomeContent() {
                     type="button"
                     onClick={() => setOpenFaq(open ? null : index)}
                     aria-expanded={open}
-                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left sm:px-6 sm:py-5"
+                    aria-controls={`faq-panel-${index}`}
+                    className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors duration-200 hover:bg-paper/60 sm:px-6 sm:py-5"
                   >
-                    <span className={`text-sm font-semibold sm:text-[0.95rem] ${open ? "text-brand" : "text-ink"}`}>
+                    <span
+                      className={`text-sm font-semibold transition-colors duration-200 sm:text-[0.95rem] ${
+                        open ? "text-brand" : "text-ink"
+                      }`}
+                    >
                       {faq.q}
                     </span>
                     <span
-                      className={`grid h-7 w-7 shrink-0 place-items-center rounded-full transition-colors ${
+                      className={`grid h-7 w-7 shrink-0 place-items-center rounded-full transition-colors duration-200 ${
                         open ? "bg-brand-soft text-brand" : "bg-paper text-muted"
                       }`}
                     >
-                      <ChevronDown className={`h-4 w-4 transition-transform ${open ? "rotate-180" : ""}`} aria-hidden />
+                      <ChevronDown
+                        className={`h-4 w-4 transition-transform duration-300 ease-out ${open ? "rotate-180" : ""}`}
+                        aria-hidden
+                      />
                     </span>
                   </button>
-                  {open ? (
-                    <p className="max-w-2xl px-5 pb-5 text-sm leading-relaxed text-muted sm:px-6">{faq.a}</p>
-                  ) : null}
+                  <div
+                    id={`faq-panel-${index}`}
+                    className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out ${
+                      open ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0"
+                    }`}
+                    aria-hidden={!open}
+                    inert={!open}
+                  >
+                    <div className="overflow-hidden">
+                      <p className="max-w-2xl px-5 pb-5 text-sm leading-relaxed text-muted sm:px-6">{faq.a}</p>
+                    </div>
+                  </div>
                 </div>
               );
             })}

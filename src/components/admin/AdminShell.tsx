@@ -125,17 +125,22 @@ function SidebarLink({
       aria-label={collapsed ? label : undefined}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group flex items-center gap-2.5 rounded-full px-3 py-2 text-[0.84rem] font-medium transition-colors",
+        "group flex items-center gap-2.5 rounded-full px-3 py-2 text-[0.84rem] font-medium transition-[background-color,color,box-shadow] duration-200 ease-out",
         collapsed && "justify-center px-0",
-        active ? "bg-white font-semibold text-brand-deep shadow-sm" : "text-white/80 hover:bg-white/10 hover:text-white",
+        active ? "bg-white text-brand-deep shadow-sm" : "text-white/80 hover:bg-white/10 hover:text-white",
       )}
     >
-      <Icon className={cn("h-4 w-4 shrink-0", active ? "text-brand" : "text-white/70 group-hover:text-white")} />
+      <Icon
+        className={cn(
+          "h-4 w-4 shrink-0 transition-colors duration-200",
+          active ? "text-brand" : "text-white/70 group-hover:text-white",
+        )}
+      />
       {collapsed ? null : <span className="truncate">{item.label}</span>}
       {badge !== undefined && !collapsed ? (
         <span
           className={cn(
-            "ml-auto rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums",
+            "ml-auto rounded-full px-1.5 py-0.5 text-xs font-semibold tabular-nums transition-colors duration-200",
             active ? "bg-brand text-white" : "bg-white/15 text-white",
           )}
         >
@@ -365,7 +370,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <aside
           id="admin-sidebar"
           className={cn(
-            "fixed inset-y-0 left-0 z-40 hidden flex-col bg-brand transition-[width] duration-200 lg:flex",
+            "fixed inset-y-0 left-0 z-40 hidden flex-col bg-brand transition-[width] duration-300 ease-in-out lg:flex",
             sidebarCollapsed ? "w-20" : "w-60",
           )}
         >
@@ -421,28 +426,43 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   type="button"
                   onClick={() => setAccountingOpen((v) => !v)}
                   aria-expanded={accountingOpen}
+                  aria-controls="sidebar-accounting-links"
                   className={cn(
-                    "mb-1.5 flex w-full items-center justify-between rounded-full px-3 py-2 text-left transition-colors hover:bg-white/10",
+                    "mb-1.5 flex w-full items-center justify-between rounded-full px-3 py-2 text-left transition-colors duration-200 hover:bg-white/10",
                     isActiveGroup(ACCOUNTING_NAV) && "bg-white/10",
                   )}
                 >
                   <span className="text-xs font-medium text-white/60">Akuntansi</span>
-                  <ChevronDown className={cn("h-4 w-4 text-white/60 transition-transform", accountingOpen && "rotate-180")} />
+                  <ChevronDown
+                    className={cn(
+                      "h-4 w-4 text-white/60 transition-transform duration-300 ease-out",
+                      accountingOpen && "rotate-180",
+                    )}
+                  />
                 </button>
               )}
-              {accountingOpen || sidebarCollapsed ? (
-                <div className={cn("space-y-0.5", !sidebarCollapsed && "border-l border-white/15 pl-2")}>
-                  {ACCOUNTING_NAV.map((item) => (
-                    <SidebarLink
-                      key={item.href}
-                      item={item}
-                      pathname={pathname}
-                      badge={counts[item.href]}
-                      collapsed={sidebarCollapsed}
-                    />
-                  ))}
+              <div
+                id="sidebar-accounting-links"
+                className={cn(
+                  "grid transition-[grid-template-rows,opacity] duration-300 ease-out",
+                  accountingOpen || sidebarCollapsed ? "grid-rows-[1fr] opacity-100" : "grid-rows-[0fr] opacity-0",
+                )}
+                inert={!(accountingOpen || sidebarCollapsed)}
+              >
+                <div className="overflow-hidden">
+                  <div className={cn("space-y-0.5", !sidebarCollapsed && "border-l border-white/15 pl-2")}>
+                    {ACCOUNTING_NAV.map((item) => (
+                      <SidebarLink
+                        key={item.href}
+                        item={item}
+                        pathname={pathname}
+                        badge={counts[item.href]}
+                        collapsed={sidebarCollapsed}
+                      />
+                    ))}
+                  </div>
                 </div>
-              ) : null}
+              </div>
             </div>
 
             <SidebarSection title="Lainnya" collapsed={sidebarCollapsed}>
@@ -563,7 +583,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
         ) : null}
 
         {/* Main content */}
-        <div className={cn("transition-[padding-left] duration-200", sidebarCollapsed ? "lg:pl-20" : "lg:pl-60")}>
+        <div className={cn("transition-[padding-left] duration-300 ease-in-out", sidebarCollapsed ? "lg:pl-20" : "lg:pl-60")}>
           <header className="sticky top-0 z-30 hidden h-16 items-center justify-between gap-4 border-b border-line bg-white/95 px-6 backdrop-blur lg:flex lg:px-8 2xl:px-10">
             <Breadcrumb items={breadcrumbs} className="min-w-0" />
             <div className="flex items-center gap-3">
@@ -694,11 +714,16 @@ export function AdminShell({ children }: { children: ReactNode }) {
                   key={tab.href}
                   href={tab.href}
                   className={cn(
-                    "flex flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-xs font-medium transition-colors",
+                    "flex flex-col items-center gap-1 rounded-lg px-1 py-1.5 text-xs font-medium transition-colors duration-200 ease-out",
                     active ? "text-brand-deep" : "text-muted",
                   )}
                 >
-                  <span className={cn("grid h-7 w-10 place-items-center rounded-full transition-colors", active ? "bg-brand-soft text-brand" : "text-muted")}>
+                  <span
+                    className={cn(
+                      "grid h-7 w-10 place-items-center rounded-full transition-colors duration-200 ease-out",
+                      active ? "bg-brand-soft text-brand" : "text-muted",
+                    )}
+                  >
                     <Icon className="h-4 w-4" />
                   </span>
                   {tab.label}

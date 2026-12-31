@@ -190,8 +190,8 @@ export function PublicShell({ children }: { children: ReactNode }) {
                       href={item.href}
                       aria-current={active ? "page" : undefined}
                       className={cn(
-                        "relative z-[1] shrink-0 rounded-full px-2.5 py-1.5 text-[13px] whitespace-nowrap transition-colors lg:text-sm xl:px-3",
-                        active ? "font-semibold text-brand" : "font-medium text-muted hover:text-ink",
+                        "relative z-[1] shrink-0 rounded-full px-2.5 py-1.5 text-[13px] font-medium whitespace-nowrap transition-[background-color,color] duration-200 ease-out lg:text-sm xl:px-3",
+                        active ? "bg-brand-soft text-brand" : "text-muted hover:bg-white/50 hover:text-ink",
                       )}
                     >
                       {item.label}
