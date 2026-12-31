@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import Link from "next/link";
 import {
-  Banknote,
   CalendarCog,
   Clock,
   CreditCard,
@@ -17,6 +15,7 @@ import {
 } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminShell";
 import { HintBanner } from "@/components/admin/AdminKit";
+import { DonutChart, DonutLegend } from "@/components/admin/Charts";
 import { ImageDropzone } from "@/components/ImageDropzone";
 import { Button, Card, Field, Input, Modal, NumberInput, PageHeader, Select, Textarea, useAction, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
@@ -80,24 +79,45 @@ export default function AdminSettingsPage() {
 
   const dataUsage = useMemo(() => {
     if (!snapshot) return null;
-    let bytes = 0;
-    try {
-      bytes = new Blob([JSON.stringify(snapshot)]).size;
-    } catch {
-      bytes = 0;
-    }
+    const sizeOf = (value: unknown) => {
+      try {
+        return new Blob([JSON.stringify(value)]).size;
+      } catch {
+        return 0;
+      }
+    };
+    const breakdown = [
+      { label: "Booking", value: sizeOf(snapshot.bookings) },
+      { label: "Pembayaran", value: sizeOf(snapshot.payments) },
+      {
+        label: "Akuntansi",
+        value: sizeOf({
+          accounts: snapshot.accounts,
+          journals: snapshot.journals,
+          journalLines: snapshot.journalLines,
+          closedPeriods: snapshot.closedPeriods,
+        }),
+      },
+      { label: "Beban", value: sizeOf(snapshot.expenses) },
+      {
+        label: "Konten dan pengaturan",
+        value: sizeOf({
+          settings: snapshot.settings,
+          services: snapshot.services,
+          galleryCategories: snapshot.galleryCategories,
+          galleryItems: snapshot.galleryItems,
+          reviews: snapshot.reviews,
+          weeklyHours: snapshot.weeklyHours,
+          timeBlocks: snapshot.timeBlocks,
+        }),
+      },
+    ];
     return {
-      bookings: snapshot.bookings.length,
-      payments: snapshot.payments.length,
-      expenses: snapshot.expenses.length,
-      journals: snapshot.journals.length,
-      accounts: snapshot.accounts.length,
-      gallery: snapshot.galleryItems.length,
-      reviews: snapshot.reviews.length,
       proofs:
         snapshot.payments.filter((p) => Boolean(p.proofUrl)).length +
         snapshot.expenses.filter((e) => Boolean(e.receiptUrl)).length,
-      bytes,
+      bytes: breakdown.reduce((sum, item) => sum + item.value, 0),
+      breakdown,
     };
   }, [snapshot]);
 
@@ -695,77 +715,51 @@ export default function AdminSettingsPage() {
           </div>
         </div>
 
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <div className="rounded-xl border border-line bg-paper p-4">
-            <p className="text-sm font-medium text-ink">
-              Penyimpanan: {backend.isDemo ? "di browser ini" : "cloud Supabase"}
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-muted">
-              {backend.isDemo
-                ? "Semua data disimpan di penyimpanan browser ini saja. Cocok untuk mencoba alur tanpa akun Supabase. Data tidak pindah ke perangkat lain."
-                : "Data tersimpan di cloud Supabase dan tersinkron ke semua perangkat admin. Bukti bayar dan struk disimpan di penyimpanan gambar privat."}
-            </p>
-            {dataUsage ? (
-              <>
-                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {[
-                    ["Booking", dataUsage.bookings],
-                    ["Pembayaran", dataUsage.payments],
-                    ["Beban", dataUsage.expenses],
-                    ["Jurnal", dataUsage.journals],
-                    ["Akun", dataUsage.accounts],
-                    ["Galeri", dataUsage.gallery],
-                    ["Ulasan", dataUsage.reviews],
-                  ].map(([label, count]) => (
-                    <div key={String(label)} className="rounded-lg border border-line bg-white px-2.5 py-2">
-                      <p className="text-[0.65rem] font-medium text-muted">{label}</p>
-                      <p className="mt-0.5 tabular-nums text-sm font-semibold text-ink">{count}</p>
-                    </div>
-                  ))}
+        <div className="mt-4 rounded-xl border border-line bg-paper p-4 sm:p-5">
+          <p className="text-sm font-medium text-ink">
+            Penyimpanan: {backend.isDemo ? "di browser ini" : "cloud Supabase"}
+          </p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">
+            {backend.isDemo
+              ? "Semua data disimpan di penyimpanan browser ini saja. Cocok untuk mencoba alur tanpa akun Supabase. Data tidak pindah ke perangkat lain."
+              : "Data tersimpan di cloud Supabase dan tersinkron ke semua perangkat admin. Bukti bayar dan struk disimpan di penyimpanan gambar privat."}
+          </p>
+          {dataUsage ? (
+            <>
+              <div className="mt-4 flex flex-col items-center gap-5 sm:flex-row sm:items-center">
+                <DonutChart
+                  data={dataUsage.breakdown}
+                  size={188}
+                  thickness={26}
+                  centerValue={formatBytes(dataUsage.bytes)}
+                  centerLabel="Total data"
+                />
+                <div className="w-full min-w-0 flex-1">
+                  <p className="text-sm font-medium text-ink">Penggunaan storage</p>
+                  <p className="mt-0.5 text-xs text-muted">Perkiraan pembagian ukuran data aplikasi.</p>
+                  <div className="mt-3">
+                    <DonutLegend data={dataUsage.breakdown} formatValue={formatBytes} />
+                  </div>
                 </div>
-                <p className="mt-3 text-xs leading-relaxed text-ink-2">
-                  Perkiraan ukuran data yang tampil:{" "}
-                  <span className="font-medium">{formatBytes(dataUsage.bytes)}</span> · {dataUsage.proofs} foto bukti dan struk.
-                </p>
-                <p className="mt-1.5 text-xs leading-relaxed text-muted">
-                  {backend.isDemo
-                    ? "Perkiraan ini dihitung dari data di browser, bukan tagihan atau kuota resmi."
-                    : "Aplikasi belum dapat membaca sisa kuota Supabase secara langsung. Angka di atas adalah perkiraan dari data yang tampil, bukan laporan resmi. Lihat dasbor Supabase bagian Usage untuk pemakaian dan sisa kuota resmi."}
-                </p>
-                {!backend.isDemo ? (
-                  <a
-                    href="https://supabase.com/dashboard"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-2 inline-block text-xs font-medium text-brand hover:underline"
-                  >
-                    Buka dasbor Supabase
-                  </a>
-                ) : null}
-              </>
-            ) : null}
-            {backend.isDemo ? (
-              <Button size="sm" variant="outline" className="mt-3 text-danger hover:bg-danger-soft" onClick={() => setResetOpen(true)}>
-                <RotateCcw className="h-3.5 w-3.5" />
-                Reset data demo
-              </Button>
-            ) : null}
-          </div>
-          <div className="rounded-xl border border-line bg-paper p-4">
-            <p className="inline-flex items-center gap-1.5 text-sm font-medium text-ink">
-              <Banknote className="h-4 w-4 text-brand" />
-              Akuntansi
-            </p>
-            <p className="mt-1 text-xs leading-relaxed text-muted">
-              Akun kas/bank, akun beban, dan laporan ada di menu Akuntansi. Ringkasan cepat:
-            </p>
-            <p className="mt-2 text-xs text-ink-2">
-              {cashAccounts.length} akun kas aktif · DP {form.dpEnabled ? `${form.dpPercent}%` : "tidak diaktifkan"} · hold {form.holdMinutes} menit
-            </p>
-            <Link href="/admin/akuntansi" className="mt-2 inline-block text-xs font-medium text-brand hover:underline">
-              Buka ringkasan akuntansi
-            </Link>
-          </div>
+              </div>
+              <p className="mt-4 text-xs leading-relaxed text-ink-2">
+                Perkiraan ukuran data yang tampil:{" "}
+                <span className="font-medium">{formatBytes(dataUsage.bytes)}</span> · {dataUsage.proofs} foto bukti dan struk.
+              </p>
+              <p className="mt-1.5 text-xs leading-relaxed text-muted">
+                Grafik memakai ukuran data teks di aplikasi, belum termasuk ukuran file foto.{" "}
+                {backend.isDemo
+                  ? "Angka ini dihitung dari data di browser, bukan tagihan atau kuota resmi."
+                  : "Angka ini perkiraan data aplikasi, bukan laporan resmi kuota Supabase."}
+              </p>
+            </>
+          ) : null}
+          {backend.isDemo ? (
+            <Button size="sm" variant="outline" className="mt-3 text-danger hover:bg-danger-soft" onClick={() => setResetOpen(true)}>
+              <RotateCcw className="h-3.5 w-3.5" />
+              Reset data demo
+            </Button>
+          ) : null}
         </div>
       </Card>
 

@@ -464,10 +464,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <div className="flex items-center gap-2">
             {clock ? (
               <span
-                className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-line bg-paper px-2 py-1 text-[0.68rem] font-medium text-ink-2 tabular-nums"
+                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-line bg-paper px-2 py-1 text-[0.68rem] font-medium text-ink-2 tabular-nums"
                 title={`${formatDateID(clock.toISOString(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · ${toClockKey(clock)} ${TZ_LABEL}`}
               >
-                <span>{toClockKey(clock)}</span>
+                <span className="inline-block w-[8ch] text-center">{toClockKey(clock)}</span>
                 <span className="hidden text-muted min-[390px]:inline">{TZ_LABEL}</span>
               </span>
             ) : null}
@@ -567,13 +567,13 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <div className="flex items-center gap-3">
               {clock ? (
                 <span
-                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-medium text-ink-2 tabular-nums"
+                  className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-medium text-ink-2 tabular-nums"
                   title={`${formatDateID(clock.toISOString(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · ${toClockKey(clock)} ${TZ_LABEL}`}
                 >
                   <span className="hidden xl:inline">
                     {formatDateID(clock.toISOString(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })} ·{" "}
                   </span>
-                  <span>{toClockKey(clock)}</span>
+                  <span className="inline-block w-[8ch] text-center">{toClockKey(clock)}</span>
                   <span className="text-muted">{TZ_LABEL}</span>
                 </span>
               ) : null}
