@@ -152,13 +152,6 @@ export function PublicShell({ children }: { children: ReactNode }) {
       <div className="flex min-h-dvh flex-col">
         <header className="fixed inset-x-0 top-0 z-50 px-3 pt-2.5 sm:px-5 sm:pt-3 lg:px-6">
           <div
-            aria-hidden="true"
-            className={cn(
-              "pointer-events-none absolute inset-x-0 top-0 h-[3.625rem] bg-brand-soft transition-opacity duration-300 sm:h-16 lg:h-[4.25rem]",
-              pathname === "/" && !scrolled ? "opacity-100" : "opacity-0",
-            )}
-          />
-          <div
             className={cn(
               "mx-auto transition-[max-width] duration-[400ms] ease-out",
               scrolled ? "max-w-5xl" : "max-w-7xl",
@@ -284,7 +277,12 @@ export function PublicShell({ children }: { children: ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 pt-[3.625rem] sm:pt-16 lg:pt-[4.25rem]">
+        <main
+          className={cn(
+            "flex-1",
+            pathname !== "/" && "pt-[3.625rem] sm:pt-16 lg:pt-[4.25rem]",
+          )}
+        >
           {breadcrumb ? (
             <div className="mx-auto max-w-6xl px-4 pt-4 sm:px-6 sm:pt-5">
               <Breadcrumb items={breadcrumb} separator="slash" />

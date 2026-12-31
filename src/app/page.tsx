@@ -108,7 +108,7 @@ function HomeContent() {
       {/* ---------------------------------- Hero --------------------------------- */}
       <section className="relative overflow-hidden">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[30rem] bg-gradient-to-b from-brand-soft via-brand-soft/50 to-transparent" />
-        <div className="relative mx-auto max-w-6xl px-4 pt-12 pb-10 sm:px-6 sm:pt-16 lg:pb-14">
+        <div className="relative mx-auto max-w-6xl px-4 pt-[6.625rem] pb-10 sm:px-6 sm:pt-32 lg:pt-[8.25rem] lg:pb-14">
           <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
             <div className="lg:col-span-6">
               <h1 className="font-display text-[2.4rem] leading-[1.14] text-ink sm:text-[3rem] lg:text-[3.45rem]">
