@@ -394,12 +394,12 @@ export default function AdminSettingsPage() {
                   <span className="text-sm font-medium text-ink">{DAY_NAMES[weekday]}</span>
                 </label>
                 {day.isOpen ? (
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Input
                       type="time"
                       value={day.openTime}
                       onChange={(e) => e.target.value && updateHour(weekday, { openTime: e.target.value.slice(0, 5) })}
-                      className="h-9 w-[7.2rem] py-1.5 text-xs"
+                      className="h-9 w-[8.5rem] px-3 py-1.5 text-xs"
                       aria-label={`Jam buka ${DAY_NAMES[weekday]}`}
                     />
                     <span className="text-xs text-muted">s.d.</span>
@@ -407,7 +407,7 @@ export default function AdminSettingsPage() {
                       type="time"
                       value={day.closeTime}
                       onChange={(e) => e.target.value && updateHour(weekday, { closeTime: e.target.value.slice(0, 5) })}
-                      className="h-9 w-[7.2rem] py-1.5 text-xs"
+                      className="h-9 w-[8.5rem] px-3 py-1.5 text-xs"
                       aria-label={`Jam tutup ${DAY_NAMES[weekday]}`}
                     />
                     <span className="text-xs text-muted">WITA</span>
