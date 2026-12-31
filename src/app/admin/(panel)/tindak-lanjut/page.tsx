@@ -237,7 +237,7 @@ function FollowUpCard({
             </Button>
           </Link>
           {showInvoice ? (
-            <Link href={`/admin/invoice?booking=${encodeURIComponent(booking.id)}`}>
+            <Link href={`/admin/invoice?booking=${encodeURIComponent(booking.id)}&from=tindak-lanjut`}>
               <Button size="sm" variant="outline">
                 <ExternalLink className="h-3.5 w-3.5" />
                 Invoice

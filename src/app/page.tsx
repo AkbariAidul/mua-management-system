@@ -40,19 +40,19 @@ const FAQS = [
   },
   {
     q: "Bagaimana kalau saya belum yakin dengan look atau butuh paket khusus?",
-    a: "Konsultasi dulu lewat WhatsApp. Untuk permintaan di luar katalog, owner bisa membuat penawaran khusus dengan harga dan link booking tersendiri.",
+    a: "Konsultasi dulu lewat WhatsApp. Untuk permintaan di luar katalog, tim studio bisa membuat penawaran khusus dengan harga dan link booking tersendiri.",
   },
   {
     q: "Bisa bayar DP? Berapa persen?",
-    a: "Bisa. Persentase DP diatur owner (default 30%). Kamu bisa memilih bayar DP atau lunas saat booking. Sisa pembayaran diselesaikan sesuai kesepakatan.",
+    a: "Bisa. Persentase DP diatur studio (default 30%). Kamu bisa memilih bayar DP atau lunas saat booking. Sisa pembayaran diselesaikan sesuai kesepakatan.",
   },
   {
     q: "Berapa lama slot saya ditahan setelah booking?",
-    a: "Slot ditahan sementara (default 60 menit) sampai kamu mengunggah bukti pembayaran. Setelah bukti terunggah, slot tetap ditahan sambil menunggu verifikasi owner.",
+    a: "Slot ditahan sementara (default 60 menit) sampai kamu mengunggah bukti pembayaran. Setelah bukti terunggah, slot tetap ditahan sambil menunggu verifikasi studio.",
   },
   {
     q: "Bagaimana cara tahu booking saya sudah dikonfirmasi?",
-    a: "Buka link status booking yang kamu simpan setelah booking. Status berubah menjadi Terkonfirmasi setelah owner memverifikasi pembayaran. Kamu juga bisa menghubungi owner via WhatsApp.",
+    a: "Buka link status booking yang kamu simpan setelah booking. Status berubah menjadi Terkonfirmasi setelah tim studio memverifikasi pembayaran. Kamu juga bisa menghubungi kami via WhatsApp.",
   },
 ];
 
@@ -289,7 +289,7 @@ function HomeContent() {
           </ol>
 
           <p className="mt-9 text-sm leading-relaxed text-muted">
-            Layanan custom atau permintaan khusus di luar katalog? Konsultasi dulu via WhatsApp, lalu owner mengirim
+            Layanan custom atau permintaan khusus di luar katalog? Konsultasi dulu via WhatsApp, lalu tim studio mengirim
             link penawaran khusus untuk kamu.
           </p>
         </div>

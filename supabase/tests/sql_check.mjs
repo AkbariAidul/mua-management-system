@@ -10,6 +10,7 @@ const migration5 = readFileSync(new URL("../migrations/0005_usage_stats.sql", im
 const migration6 = readFileSync(new URL("../migrations/0006_reviews_auto_publish.sql", import.meta.url), "utf8");
 const migration7 = readFileSync(new URL("../migrations/0007_complete_booking_settled.sql", import.meta.url), "utf8");
 const migration8 = readFileSync(new URL("../migrations/0008_operations_roles_push.sql", import.meta.url), "utf8");
+const migration9 = readFileSync(new URL("../migrations/0009_booking_people_count.sql", import.meta.url), "utf8");
 
 const ID = {
   svcWisuda: "10000000-0000-4000-8000-000000000001",
@@ -1073,6 +1074,115 @@ await db.query(`select public.admin_verify_payment(p_payment_id => $1, p_account
   assert.equal((await one(`select event_address from bookings where id = $1`, [target.id])).event_address, "Jl. Melati No. 5");
   assert.equal((await one(`select count(*)::int as c from push_subscriptions`)).c, 1);
   ok("migration 0008: role backfill/default, owner-only RPCs and weekly hours, RLS notes/push, location checks, idempotent");
+}
+
+/* -------------------- booking people count (0009) ------------------------ */
+{
+  await setActor("postgres");
+  assert.equal(
+    (await one(`select count(*)::int as c from pg_proc where proname = 'secure_create_booking'`)).c,
+    1,
+    "hanya overload lama sebelum 0009",
+  );
+  await db.exec(migration9);
+  assert.equal((await one(`select count(*)::int as c from pg_proc where proname = 'secure_create_booking'`)).c, 2);
+
+  const createBookingCount = async (params) => {
+    const row = await one(
+      `select public.secure_create_booking(
+        p_service_id => $1, p_quote_token => $2, p_start_at => $3::timestamptz, p_hours => $4,
+        p_customer_name => $5, p_customer_phone => $6, p_notes => $7, p_payment_option => $8,
+        p_people_count => $9, p_external_busy => $10::jsonb) as r`,
+      [
+        params.serviceId,
+        params.quoteToken ?? null,
+        params.startAt,
+        params.hours ?? null,
+        params.name,
+        params.phone,
+        params.notes ?? "",
+        params.option,
+        params.peopleCount,
+        JSON.stringify(params.externalBusy ?? []),
+      ],
+    );
+    return row.r;
+  };
+
+  await setActor("service_role");
+  const day7 = addDaysKey(today, 7);
+  const day8 = addDaysKey(today, 8);
+  const day9 = addDaysKey(today, 9);
+  await expectError(
+    () => createBookingCount({ serviceId: ID.svcWisuda, startAt: witaIso(day7, "10:00"), name: "Budi", phone: "081234567891", option: "full", peopleCount: null }),
+    /wajib diisi/,
+    "count null",
+  );
+  await expectError(
+    () => createBookingCount({ serviceId: ID.svcWisuda, startAt: witaIso(day7, "10:00"), name: "Budi", phone: "081234567891", option: "full", peopleCount: 0 }),
+    /1 sampai 100/,
+    "count 0",
+  );
+  await expectError(
+    () => createBookingCount({ serviceId: ID.svcWisuda, startAt: witaIso(day7, "10:00"), name: "Budi", phone: "081234567891", option: "full", peopleCount: 101 }),
+    /1 sampai 100/,
+    "count 101",
+  );
+
+  const bookingPeopleSession = await createBookingCount({
+    serviceId: ID.svcWisuda,
+    startAt: witaIso(day7, "10:00"),
+    name: "Siti Tiga Orang",
+    phone: "081234567892",
+    option: "dp",
+    peopleCount: 3,
+  });
+  assert.equal(bookingPeopleSession.booking.people_count, 3);
+  assert.equal(bookingPeopleSession.booking.total_amount, 1050000);
+  assert.equal(bookingPeopleSession.booking.amount_due, 315000);
+  assert.equal(bookingPeopleSession.payment.amount, 315000);
+
+  const bookingPeopleHourly = await createBookingCount({
+    serviceId: ID.svcHourly,
+    hours: 2,
+    startAt: witaIso(day8, "10:00"),
+    name: "Dewi Dua Orang",
+    phone: "081298765433",
+    option: "full",
+    peopleCount: 2,
+  });
+  assert.equal(bookingPeopleHourly.booking.hours, 2);
+  assert.equal(bookingPeopleHourly.booking.people_count, 2);
+  assert.equal(bookingPeopleHourly.booking.total_amount, 600000);
+  assert.equal(bookingPeopleHourly.booking.amount_due, 600000);
+  assert.equal(bookingPeopleHourly.payment.amount, 600000);
+
+  const bookingLegacyNine = await createBooking({
+    serviceId: ID.svcWisuda,
+    startAt: witaIso(day9, "10:00"),
+    name: "Legacy Sembilan",
+    phone: "081234567893",
+    option: "full",
+  });
+  assert.equal(bookingLegacyNine.booking.people_count, null);
+  assert.equal(bookingLegacyNine.booking.total_amount, 350000);
+
+  await setActor("anon");
+  await expectError(
+    () =>
+      db.query(
+        `select public.secure_create_booking($1::uuid, null::text, $2::timestamptz, null::int, 'Anon'::text, '081234567890'::text, ''::text, 'full'::text, 1::int, '[]'::jsonb)`,
+        [ID.svcWisuda, witaIso(day7, "14:00")],
+      ),
+    /permission denied/,
+    "anon new overload",
+  );
+
+  await setActor("postgres");
+  await db.exec(migration9);
+  assert.equal((await one(`select count(*)::int as c from pg_proc where proname = 'secure_create_booking'`)).c, 2);
+  assert.equal((await one(`select people_count from bookings where id = $1`, [bookingPeopleSession.booking.id])).people_count, 3);
+  ok("migration 0009: overload jumlah orang, validasi 1..100, harga sesi & per jam dikali orang, kompatibilitas 9 argumen, idempoten");
 }
 
 await setActor("postgres");

@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ChevronDown, ExternalLink, LogOut, Menu, PanelLeftClose, PanelLeftOpen, UserRound, X } from "lucide-react";
 import { backend } from "@/lib/data";
 import { useRealtimeRefresh } from "@/lib/hooks";
@@ -18,10 +18,12 @@ import {
   CONTENT_NAV,
   CUSTOMER_NAV,
   FINANCE_EXTRA_NAV,
+  INVOICE_ORIGINS,
   MOBILE_TABS,
   PRIMARY_NAV,
   SETTINGS_NAV,
   isNavActive,
+  parseInvoiceOrigin,
   sidebarCounts,
   type NavItem,
 } from "./nav";
@@ -84,11 +86,15 @@ function clearSnapshotCache(): void {
   }
 }
 
-function adminBreadcrumbs(pathname: string): BreadcrumbItem[] {
+function adminBreadcrumbs(pathname: string, invoiceFrom: string | null = null): BreadcrumbItem[] {
   const items: BreadcrumbItem[] = [{ label: "Admin", href: "/admin" }];
   if (pathname === "/admin") return [...items, { label: "Dashboard" }];
   if (pathname === PROFILE_HREF) return [...items, { label: "Profil" }];
-  if (pathname === "/admin/invoice") return [...items, { label: "Invoice" }];
+  if (pathname === "/admin/invoice") {
+    const origin = parseInvoiceOrigin(invoiceFrom);
+    if (origin) items.push(INVOICE_ORIGINS[origin]);
+    return [...items, { label: "Invoice" }];
+  }
   if (pathname.startsWith("/admin/akuntansi")) {
     if (pathname === "/admin/akuntansi") {
       items.push({ label: "Akuntansi" });
@@ -180,6 +186,7 @@ function SidebarSection({
 
 export function AdminShell({ children }: { children: ReactNode }) {
   const pathname = normalize(usePathname() || "/admin");
+  const searchParams = useSearchParams();
   const router = useRouter();
   const [session, setSession] = useState<AdminSession | null | undefined>(undefined);
   const [snapshot, setSnapshot] = useState<AdminSnapshot | null>(null);
@@ -370,7 +377,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
   );
 
   const isActiveGroup = (items: NavItem[]) => items.some((i) => isNavActive(pathname, i.href));
-  const breadcrumbs = adminBreadcrumbs(pathname);
+  const breadcrumbs = adminBreadcrumbs(
+    pathname,
+    pathname === "/admin/invoice" ? searchParams.get("from") : null,
+  );
   const profileActive = pathname === PROFILE_HREF;
   const isOwner = session.role !== "staff";
   const roleLabel = isOwner ? "Owner" : "Staf";

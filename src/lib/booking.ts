@@ -61,7 +61,19 @@ export interface NormalizedBookingLocation {
   locationType: BookingLocationType;
   eventAddress: string;
   eventMapsUrl: string;
-  peopleCount: number | null;
+  peopleCount: number;
+}
+
+export function parsePeopleCount(value: number | string | null | undefined): number {
+  const raw = typeof value === "string" ? value.trim() : value;
+  if (raw === null || raw === undefined || raw === "") {
+    throw new Error("Jumlah orang wajib diisi, bilangan bulat 1 sampai 100.");
+  }
+  const count = Number(raw);
+  if (!Number.isInteger(count) || count < 1 || count > 100) {
+    throw new Error("Jumlah orang harus bilangan bulat 1 sampai 100.");
+  }
+  return count;
 }
 
 /** Validates operational booking fields. Studio bookings clear the onsite address. */
@@ -85,14 +97,7 @@ export function normalizeBookingLocation(input: BookingLocationInput): Normalize
       throw new Error("Link Google Maps harus berupa URL http atau https yang valid.");
     }
   }
-  let peopleCount: number | null = null;
-  const rawPeople = input.peopleCount;
-  if (rawPeople !== null && rawPeople !== undefined && String(rawPeople).trim() !== "") {
-    peopleCount = Number(rawPeople);
-    if (!Number.isInteger(peopleCount) || peopleCount < 1 || peopleCount > 100) {
-      throw new Error("Jumlah orang harus bilangan bulat 1 sampai 100.");
-    }
-  }
+  const peopleCount = parsePeopleCount(input.peopleCount);
   return {
     locationType,
     eventAddress: locationType === "onsite" ? rawAddress : "",
@@ -159,10 +164,15 @@ export function resolveHours(service: Pick<Service, "mode" | "minHours">, hours?
   return value;
 }
 
-export function calculateTotal(service: Pick<Service, "mode" | "price" | "minHours">, hours?: number | null): number {
+export function calculateTotal(
+  service: Pick<Service, "mode" | "price" | "minHours">,
+  hours: number | null | undefined,
+  peopleCount: number,
+): number {
   const resolved = resolveHours(service, hours);
-  if (service.mode === "hourly") return service.price * (resolved as number);
-  return service.price;
+  const count = parsePeopleCount(peopleCount);
+  const base = service.mode === "hourly" ? service.price * (resolved as number) : service.price;
+  return base * count;
 }
 
 export function calculateDue(

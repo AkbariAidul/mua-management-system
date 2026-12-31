@@ -156,7 +156,7 @@ export default function AdminReceivablesPage() {
                           Tagih via WhatsApp
                         </Button>
                       )}
-                      <Link href={`/admin/invoice?booking=${encodeURIComponent(booking.id)}`}>
+                      <Link href={`/admin/invoice?booking=${encodeURIComponent(booking.id)}&from=piutang`}>
                         <Button size="sm" variant="outline">
                           <ExternalLink className="h-3.5 w-3.5" />
                           Invoice

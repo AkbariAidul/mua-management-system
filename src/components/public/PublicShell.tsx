@@ -461,7 +461,13 @@ function PublicFooter({
           <div className="flex flex-wrap items-center gap-4">
             <span className="inline-flex items-center gap-2">
               Dikembangkan oleh
-              <span className="inline-flex items-center rounded-full bg-white px-3 py-1.5">
+              <a
+                href="https://shiftdigitalid.vercel.app"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Buka situs Shift Digital Indonesia"
+                className="inline-flex items-center rounded-full bg-white px-3 py-1.5 transition-opacity hover:opacity-85 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"
+              >
                 <SmartImage
                   src="/images/shift-digital.png"
                   alt="Shift Digital Indonesia"
@@ -469,7 +475,7 @@ function PublicFooter({
                   height={104}
                   className="h-5 w-auto"
                 />
-              </span>
+              </a>
             </span>
             <InstallButton className="text-white/70 hover:bg-white/10 hover:text-white" label="Pasang aplikasi" />
             {backend.isDemo ? <span className="text-white/60">Mode demo lokal</span> : null}

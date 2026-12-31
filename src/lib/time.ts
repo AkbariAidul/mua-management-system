@@ -4,9 +4,16 @@ const WITA_OFFSET = "+08:00";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+export function isDateKey(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+}
+
 /** Converts an instant to YYYY-MM-DD in WITA. Date-only strings pass through. */
 export function toDateKey(value: string | Date): string {
-  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+  if (typeof value === "string" && isDateKey(value)) return value;
   const date = typeof value === "string" ? new Date(value) : value;
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: TZ,

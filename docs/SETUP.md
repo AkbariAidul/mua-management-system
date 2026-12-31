@@ -37,12 +37,12 @@ Kuota free tier bisa berubah. Cek halaman harga resmi masing-masing layanan sebe
 
 ## 2. Jalankan skema database
 
-File `supabase/migrations/0001_init.sql` membuat semua tabel, RLS, fungsi RPC, bucket Storage (`gallery` publik, `proofs` privat), dan data contoh (20 akun, 1 rekening, 7 layanan, 6 kategori, 24 foto galeri). Jalankan juga `0002_reviews_realtime_brand.sql`, `0003_brand_riasflow.sql`, `0004_admin_profile.sql`, `0005_usage_stats.sql`, `0006_reviews_auto_publish.sql`, `0007_complete_booking_settled.sql`, dan `0008_operations_roles_push.sql` untuk ulasan, realtime, nama brand terbaru, sinkronisasi profil admin, ukuran data aplikasi, ulasan yang langsung tampil di beranda, pelunasan sisa dalam satu jurnal gabungan saat jasa selesai, detail lokasi booking, peran staf, catatan pelanggan, dan Web Push. Untuk database yang sudah berjalan, cukup jalankan `0006`, `0007`, lalu `0008` secara berurutan.
+File `supabase/migrations/0001_init.sql` membuat semua tabel, RLS, fungsi RPC, bucket Storage (`gallery` publik, `proofs` privat), dan data contoh (20 akun, 1 rekening, 7 layanan, 6 kategori, 24 foto galeri). Jalankan juga `0002_reviews_realtime_brand.sql`, `0003_brand_riasflow.sql`, `0004_admin_profile.sql`, `0005_usage_stats.sql`, `0006_reviews_auto_publish.sql`, `0007_complete_booking_settled.sql`, `0008_operations_roles_push.sql`, dan `0009_booking_people_count.sql` untuk ulasan, realtime, nama brand terbaru, sinkronisasi profil admin, ukuran data aplikasi, ulasan yang langsung tampil di beranda, pelunasan sisa dalam satu jurnal gabungan saat jasa selesai, detail lokasi booking, peran staf, catatan pelanggan, Web Push, serta jumlah orang wajib dengan total layanan dikali jumlah orang. Untuk database yang sudah berjalan, cukup jalankan `0006`, `0007`, `0008`, lalu `0009` secara berurutan.
 
 **Cara termudah (SQL Editor):**
 
 1. Supabase Dashboard → **SQL Editor** → **New query**.
-2. Salin seluruh isi file migrasi di `supabase/migrations/` secara berurutan (`0001` sampai `0008`), tempel, lalu **Run**.
+2. Salin seluruh isi file migrasi di `supabase/migrations/` secara berurutan (`0001` sampai `0009`), tempel, lalu **Run**.
 3. Pastikan tidak ada error.
 
 **Cara alternatif (Supabase CLI):**
@@ -63,7 +63,7 @@ Data demo berisi 117 booking, 152 pembayaran, 217 jurnal, 487 baris jurnal, 28 b
 
 **Cara langsung tanpa copy-paste (disarankan):**
 
-1. Jalankan migrasi `0001` sampai `0008` terlebih dahulu.
+1. Jalankan migrasi `0001` sampai `0009` terlebih dahulu.
 2. Buka Supabase Dashboard → **Project Settings** → **API Keys**, salin service role key atau secret key.
 3. Tambahkan ke `.env.local` (file ini sudah diabaikan Git):
    `SUPABASE_SERVICE_ROLE_KEY=isi-key`
@@ -149,7 +149,31 @@ npx supabase secrets set GOOGLE_SERVICE_ACCOUNT_EMAIL="nama@proyek.iam.gservicea
 - `SUPABASE_URL` dan `SUPABASE_SERVICE_ROLE_KEY` sudah otomatis tersedia di Edge Functions; tidak perlu diisi manual.
 - Setelah mengubah secret, fungsi langsung memakai nilai baru tanpa deploy ulang.
 
-**Web Push (opsional):** buat pasangan kunci VAPID (mis. dengan `npx web-push generate-vapid-keys`). Isi `VAPID_PRIVATE_KEY` dan `VAPID_SUBJECT` (contoh `mailto:email-owner@gmail.com`) sebagai secret Edge Functions, lalu isi kunci publik yang sama ke `NEXT_PUBLIC_VAPID_PUBLIC_KEY` di Cloudflare Pages. Jika `VAPID_PUBLIC_KEY` tidak diisi sebagai secret, fungsi `send-push` menghitung kunci publik dari private key. Tanpa kunci VAPID, tombol notifikasi disembunyikan dan semua notifikasi dilewati tanpa mengganggu booking. Setelah owner mengaktifkan notifikasi di panel admin, langganan perangkat disimpan di tabel `push_subscriptions` (perlu migrasi `0008`). Notifikasi otomatis dikirim untuk booking baru, bukti pembayaran masuk, dan pembatalan booking.
+**Web Push (opsional):**
+
+1. Buat pasangan kunci VAPID di komputer pengembang:
+
+   ```bash
+   npx web-push generate-vapid-keys
+   ```
+
+   Perintah ini menampilkan **Public Key** dan **Private Key** (format base64url). Simpan keduanya di tempat aman, jangan di-commit ke Git.
+
+2. Isi secret Edge Functions lewat Supabase CLI:
+
+   ```powershell
+   npx supabase secrets set VAPID_PRIVATE_KEY="isi-private-key" VAPID_SUBJECT="mailto:email-owner@gmail.com"
+   ```
+
+   `VAPID_SUBJECT` boleh berupa `mailto:` email owner atau URL `https://` situs. Jika `VAPID_PUBLIC_KEY` tidak diisi sebagai secret, fungsi `send-push` menghitung kunci publik dari private key. Opsional, isi juga `VAPID_PUBLIC_KEY` dengan public key yang sama:
+
+   ```powershell
+   npx supabase secrets set VAPID_PUBLIC_KEY="isi-public-key"
+   ```
+
+3. Buka Cloudflare Pages → project situs → **Settings → Environment variables**. Tambahkan variabel `NEXT_PUBLIC_VAPID_PUBLIC_KEY` berisi **Public Key** yang sama, untuk **Production** (dan Preview bila dipakai). Variabel `NEXT_PUBLIC_*` dibaca saat build, jadi jalankan ulang deploy setelah mengubahnya.
+
+4. Tanpa kunci VAPID, tombol notifikasi disembunyikan dan semua notifikasi dilewati tanpa mengganggu booking. Setelah owner mengaktifkan notifikasi di panel admin, langganan perangkat disimpan di tabel `push_subscriptions` (perlu migrasi `0008`). Notifikasi otomatis dikirim untuk booking baru, bukti pembayaran masuk, dan pembatalan booking.
 
 ## 5. Google Calendar (satu arah)
 

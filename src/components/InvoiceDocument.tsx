@@ -32,9 +32,9 @@ const STATUS_CLASS: Record<Booking["status"], string> = {
 };
 
 const STATUS_NOTE: Partial<Record<Booking["status"], string>> = {
-  cancelled: "Booking ini dibatalkan. Hubungi owner via WhatsApp bila ingin menjadwalkan ulang.",
-  expired: "Booking ini kedaluwarsa karena batas pembayaran sudah lewat. Hubungi owner via WhatsApp untuk jadwal baru.",
-  rejected: "Booking ini ditolak. Hubungi owner via WhatsApp untuk informasi lanjutan.",
+  cancelled: "Booking ini dibatalkan. Hubungi studio via WhatsApp bila ingin menjadwalkan ulang.",
+  expired: "Booking ini kedaluwarsa karena batas pembayaran sudah lewat. Hubungi studio via WhatsApp untuk jadwal baru.",
+  rejected: "Booking ini ditolak. Hubungi studio via WhatsApp untuk informasi lanjutan.",
 };
 
 export function InvoiceDocument({
@@ -58,19 +58,32 @@ export function InvoiceDocument({
   const sortedPayments = [...payments].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const durationLabel =
     booking.serviceMode === "hourly" ? `${booking.hours ?? 1} jam` : "Paket sesi";
+  const peopleCount = booking.peopleCount && booking.peopleCount > 0 ? booking.peopleCount : null;
+  const unitAmount =
+    peopleCount && booking.totalAmount % peopleCount === 0 ? booking.totalAmount / peopleCount : null;
 
   return (
     <article className="mx-auto w-full max-w-3xl overflow-hidden rounded-2xl border border-line bg-white text-ink shadow-card print:max-w-none print:rounded-none print:border-0 print:shadow-none">
       <div className="h-2 bg-brand print:h-0" aria-hidden="true" />
       <div className="space-y-6 p-5 sm:p-8 print:p-0">
-        <header className="flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
-            <p className="font-display text-2xl leading-tight text-ink">{brand}</p>
-            {settings.tagline ? <p className="mt-1 text-xs leading-relaxed text-muted">{settings.tagline}</p> : null}
-            {addressLine ? <p className="mt-2 text-xs leading-relaxed text-muted">{addressLine}</p> : null}
-            {contactLine ? <p className="mt-0.5 text-xs leading-relaxed text-muted">{contactLine}</p> : null}
+        <header className="flex flex-wrap items-start justify-between gap-5 rounded-2xl border border-brand-soft-deep bg-brand-soft/40 p-4 sm:p-5 print:rounded-none print:border-0 print:bg-white print:p-0">
+          <div className="flex min-w-0 items-start gap-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/logo.webp"
+              alt={`Logo ${brand}`}
+              width={480}
+              height={330}
+              className="h-12 w-auto shrink-0 object-contain sm:h-14 print:h-10"
+            />
+            <div className="min-w-0">
+              <p className="font-display text-2xl leading-tight text-ink">{brand}</p>
+              {settings.tagline ? <p className="mt-1 text-xs leading-relaxed text-muted">{settings.tagline}</p> : null}
+              {addressLine ? <p className="mt-2 text-xs leading-relaxed text-muted">{addressLine}</p> : null}
+              {contactLine ? <p className="mt-0.5 text-xs leading-relaxed text-muted">{contactLine}</p> : null}
+            </div>
           </div>
-          <div className="text-left sm:text-right">
+          <div className="rounded-xl border border-brand-soft-deep bg-white px-4 py-3 text-left sm:text-right print:border-0 print:bg-white print:p-0">
             <p className="text-xs font-semibold tracking-wide text-brand uppercase">{isPaid ? "Kwitansi" : "Invoice"}</p>
             <p className="mt-1 font-display text-xl leading-tight text-ink tabular-nums">{booking.code}</p>
             <span
@@ -107,7 +120,7 @@ export function InvoiceDocument({
             <div>
               <dt className="text-xs text-muted">Jumlah orang</dt>
               <dd className="font-medium text-ink">
-                {booking.peopleCount ? `${booking.peopleCount} orang` : "Tidak dicatat"}
+                {peopleCount ? `${peopleCount} orang` : "Tidak dicatat"}
               </dd>
             </div>
             {booking.locationType === "onsite" && booking.eventMapsUrl ? (
@@ -128,6 +141,20 @@ export function InvoiceDocument({
         <section>
           <p className="text-xs font-medium text-muted">Ringkasan tagihan</p>
           <dl className="mt-2 divide-y divide-dashed divide-line rounded-xl border border-line bg-paper px-4 text-sm print:bg-white">
+            {peopleCount ? (
+              <>
+                <div className="flex justify-between gap-3 py-2.5">
+                  <dt className="text-muted">Jumlah orang</dt>
+                  <dd className="font-medium text-ink">{peopleCount} orang</dd>
+                </div>
+                {unitAmount !== null ? (
+                  <div className="flex justify-between gap-3 py-2.5">
+                    <dt className="text-muted">Harga layanan per orang</dt>
+                    <dd className="font-medium text-ink tabular-nums">{formatIDR(unitAmount)}</dd>
+                  </div>
+                ) : null}
+              </>
+            ) : null}
             <div className="flex justify-between gap-3 py-2.5">
               <dt className="text-muted">Total layanan</dt>
               <dd className="font-medium text-ink tabular-nums">{formatIDR(booking.totalAmount)}</dd>

@@ -302,7 +302,7 @@ export interface CreateBookingInput {
   locationType?: BookingLocationType;
   eventAddress?: string;
   eventMapsUrl?: string;
-  peopleCount?: number | null;
+  peopleCount: number;
   paymentOption: PaymentOption;
   turnstileToken?: string | null;
 }

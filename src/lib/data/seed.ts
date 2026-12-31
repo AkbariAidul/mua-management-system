@@ -1397,7 +1397,7 @@ export function createSeedState(now: Date = new Date()): AdminData {
       const bookingNumber = 9 + seq;
       const code = `ALY-DEMO-${String(bookingNumber).padStart(4, "0")}`;
       const isPast = offset < 0;
-      const totalAmount = calculateTotal(service, hours);
+      const totalAmount = calculateTotal(service, hours, 1);
       const variant = (dayIndex * 3 + slotIndex * 5 + seq) % 10;
       let status: Booking["status"] = "pending_payment";
       let paymentOption: Booking["paymentOption"] = seq % 4 === 3 ? "full" : "dp";

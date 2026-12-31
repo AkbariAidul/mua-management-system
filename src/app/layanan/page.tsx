@@ -11,8 +11,8 @@ import { formatIDR, waLink } from "@/lib/utils";
 
 const PAYMENT_STEPS = [
   { title: "Pilih DP atau lunas", text: "DP default 30% dari total, atau bayar penuh kalau ingin selesai sekaligus." },
-  { title: "Slot ditahan sementara", text: "Setelah booking, slot ditahan sementara sambil menunggu bukti dan verifikasi owner." },
-  { title: "Verifikasi oleh owner", text: "Status booking berubah menjadi Terkonfirmasi. Simpan link status untuk memantau." },
+  { title: "Slot ditahan sementara", text: "Setelah booking, slot ditahan sementara sambil menunggu bukti dan verifikasi studio." },
+  { title: "Verifikasi oleh studio", text: "Status booking berubah menjadi Terkonfirmasi. Simpan link status untuk memantau." },
 ];
 
 export default function LayananPage() {

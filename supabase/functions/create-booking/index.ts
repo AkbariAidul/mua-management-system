@@ -59,12 +59,16 @@ Deno.serve(async (req) => {
         return json({ error: "Link Google Maps harus berupa URL http atau https yang valid." }, 400);
       }
     }
-    let peopleCount: number | null = null;
-    if (body.peopleCount !== null && body.peopleCount !== undefined && String(body.peopleCount).trim() !== "") {
-      peopleCount = Number(body.peopleCount);
-      if (!Number.isInteger(peopleCount) || peopleCount < 1 || peopleCount > 100) {
-        return json({ error: "Jumlah orang harus bilangan bulat 1 sampai 100." }, 400);
-      }
+    if (
+      body.peopleCount === null ||
+      body.peopleCount === undefined ||
+      String(body.peopleCount).trim() === ""
+    ) {
+      return json({ error: "Jumlah orang wajib diisi, bilangan bulat 1 sampai 100." }, 400);
+    }
+    const peopleCount = Number(body.peopleCount);
+    if (!Number.isInteger(peopleCount) || peopleCount < 1 || peopleCount > 100) {
+      return json({ error: "Jumlah orang harus bilangan bulat 1 sampai 100." }, 400);
     }
     const eventAddress = locationType === "onsite" ? rawAddress : "";
 
@@ -89,7 +93,7 @@ Deno.serve(async (req) => {
     const hours =
       typeof body.hours === "number" && Number.isFinite(body.hours) ? Math.round(body.hours) : null;
 
-    const { data, error } = await sb.rpc("secure_create_booking", {
+    const legacyRpcArgs = {
       p_service_id: body.serviceId,
       p_quote_token: typeof body.quoteToken === "string" && body.quoteToken ? body.quoteToken : null,
       p_start_at: start.toISOString(),
@@ -99,7 +103,22 @@ Deno.serve(async (req) => {
       p_notes: typeof body.notes === "string" ? body.notes : "",
       p_payment_option: body.paymentOption === "dp" ? "dp" : "full",
       p_external_busy: externalBusy,
+    };
+    let { data, error } = await sb.rpc("secure_create_booking", {
+      ...legacyRpcArgs,
+      p_people_count: peopleCount,
     });
+    let legacyPricing = false;
+    if (error) {
+      const message = error.message ?? "";
+      const missingOverload = error.code === "PGRST202" || /could not find the function|does not exist/i.test(message);
+      if (!missingOverload) throw error;
+      // shortcut: overload 10 argumen belum ada sebelum migrasi 0009; harga dikoreksi setelah RPC lama.
+      const retry = await sb.rpc("secure_create_booking", legacyRpcArgs);
+      data = retry.data;
+      error = retry.error;
+      legacyPricing = !retry.error;
+    }
     if (error) throw error;
 
     const result = data as { booking?: Record<string, unknown>; payment?: Record<string, unknown> } | null;
@@ -107,22 +126,44 @@ Deno.serve(async (req) => {
       throw new HttpError(500, "Respons server tidak lengkap. Coba lagi.");
     }
     let bookingRow = result.booking;
-    const needsLocationUpdate =
-      locationType !== "studio" || Boolean(eventAddress) || Boolean(rawMaps) || peopleCount !== null;
-    if (needsLocationUpdate && typeof bookingRow.id === "string") {
-      const locationPatch = {
-        location_type: locationType,
-        event_address: eventAddress,
-        event_maps_url: rawMaps,
-        people_count: peopleCount,
-      };
-      const { error: locationError } = await sb.from("bookings").update(locationPatch).eq("id", bookingRow.id);
-      if (!locationError) {
-        bookingRow = { ...bookingRow, ...locationPatch };
+    let paymentRow = result.payment;
+    let pricingPatch: Record<string, unknown> | null = null;
+    if (legacyPricing) {
+      const baseTotal = Number(bookingRow.total_amount) || 0;
+      const totalAmount = baseTotal * peopleCount;
+      const dpPercent = Number(bookingRow.dp_percent) || 0;
+      const amountDue =
+        bookingRow.payment_option === "dp" && dpPercent > 0
+          ? Math.round((totalAmount * dpPercent) / 100)
+          : totalAmount;
+      pricingPatch = { total_amount: totalAmount, amount_due: amountDue };
+      bookingRow = { ...bookingRow, ...pricingPatch };
+      paymentRow = { ...paymentRow, amount: amountDue };
+    }
+    const locationPatch = {
+      location_type: locationType,
+      event_address: eventAddress,
+      event_maps_url: rawMaps,
+      people_count: peopleCount,
+    };
+    if (typeof bookingRow.id === "string") {
+      const patch = { ...locationPatch, ...(pricingPatch ?? {}) };
+      const { error: patchError } = await sb.from("bookings").update(patch).eq("id", bookingRow.id);
+      if (!patchError) {
+        bookingRow = { ...bookingRow, ...patch };
       } else {
-        // shortcut: kolom lokasi belum ada sebelum migrasi 0008; booking tetap tersimpan tanpa detail lokasi.
-        console.warn("Detail lokasi booking dilewati:", locationError.message);
+        // shortcut: kolom lokasi belum ada sebelum migrasi 0008; harga tetap dikoreksi bila perlu.
+        console.warn("Detail lokasi booking dilewati:", patchError.message);
+        if (pricingPatch) {
+          const { error: pricingError } = await sb.from("bookings").update(pricingPatch).eq("id", bookingRow.id);
+          if (pricingError) throw new HttpError(500, "Gagal menyimpan total booking. Coba lagi.");
+          bookingRow = { ...bookingRow, ...pricingPatch };
+        }
       }
+    }
+    if (legacyPricing && typeof paymentRow.id === "string") {
+      const { error: paymentError } = await sb.from("payments").update({ amount: paymentRow.amount }).eq("id", paymentRow.id);
+      if (paymentError) throw new HttpError(500, "Gagal menyimpan tagihan booking. Coba lagi.");
     }
     const mappedBooking = mapBookingRow(bookingRow);
     try {
@@ -137,7 +178,7 @@ Deno.serve(async (req) => {
     }
     return json({
       booking: mappedBooking,
-      payment: mapPaymentRow(result.payment, null),
+      payment: mapPaymentRow(paymentRow, null),
     });
   });
 });

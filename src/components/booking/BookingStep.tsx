@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowLeft,
+  ChevronLeft,
   ChevronRight,
   CalendarDays,
   Check as CheckIcon,
@@ -21,7 +22,7 @@ import { SmartImage } from "@/components/SmartImage";
 import { TurnstileWidget, turnstileEnabled } from "@/components/TurnstileWidget";
 import { Badge, Button, Card, Field, Input, LoadingBlock, Textarea } from "@/components/ui";
 import { BOOKING_LOCATION_LABEL, SLOT_STEP_MINUTES } from "@/lib/booking";
-import { addDays, formatDateID, formatDateShort, formatTimeRange, toTimeKey, todayDateKey, weekdayOfDate } from "@/lib/time";
+import { addDays, formatDateID, formatDateShort, formatTimeRange, isDateKey, toTimeKey, todayDateKey, weekdayOfDate } from "@/lib/time";
 import { formatIDR, waLink } from "@/lib/utils";
 import { useBooking } from "./BookingProvider";
 
@@ -48,6 +49,8 @@ export function BookingStep({ step }: { step: BookingStepId }) {
     days,
     availLoading,
     availError,
+    windowStart,
+    setWindowStart,
     dateKey,
     setDateKey,
     slotStart,
@@ -67,6 +70,7 @@ export function BookingStep({ step }: { step: BookingStepId }) {
     eventMapsUrl,
     setEventMapsUrl,
     peopleCount,
+    peopleCountValue,
     setPeopleCount,
     setPaymentOption,
     turnstileToken,
@@ -134,7 +138,7 @@ export function BookingStep({ step }: { step: BookingStepId }) {
         <Card className="mt-8 border-danger/25 bg-danger-soft p-6 text-center">
           <p className="font-medium text-ink">Link penawaran tidak ditemukan.</p>
           <p className="mx-auto mt-2 max-w-md text-sm text-muted">
-            Link khusus ini mungkin sudah tidak aktif atau layanannya dinonaktifkan. Hubungi owner via WhatsApp untuk
+            Link khusus ini mungkin sudah tidak aktif atau layanannya dinonaktifkan. Hubungi studio via WhatsApp untuk
             mendapatkan link penawaran terbaru.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
@@ -174,6 +178,9 @@ export function BookingStep({ step }: { step: BookingStepId }) {
     { id: 2, label: "Pilih Jadwal", short: "Jadwal" },
     { id: 3, label: "Data & Pembayaran", short: "Bayar" },
   ];
+  const rangeStart = windowStart ?? today ?? todayDateKey();
+  const windowDays = Array.from({ length: 14 }, (_, i) => addDays(rangeStart, i));
+  const totalReady = peopleCountValue !== null;
 
   const goStep = (next: BookingStepId) => {
     const path = next === 1 ? "/booking" : next === 2 ? "/booking/jadwal" : "/booking/data";
@@ -252,7 +259,7 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                       <p className="mt-1.5 text-sm text-muted">
                         {lockedByQuote
                           ? "Layanan khusus ini disiapkan berdasarkan kesepakatan via WhatsApp."
-                          : "Pilih satu layanan. Harga dan durasi sudah termasuk jelas di bawah."}
+                          : "Pilih satu layanan. Harga per orang dan durasi ditampilkan jelas di bawah."}
                       </p>
                     </div>
                     {!lockedByQuote ? <Badge tone="sky" className="self-start">Langkah 1 dari 3</Badge> : <Badge tone="sun" className="self-start">Penawaran khusus</Badge>}
@@ -262,7 +269,7 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                     <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-ochre/25 bg-ochre-soft px-4 py-3 text-sm text-ochre">
                       <Info className="mt-0.5 h-4 w-4 shrink-0" />
                       Layanan custom ini tidak tampil di katalog publik dan hanya bisa dibooking lewat link penawaran
-                      dari owner.
+                      dari studio.
                     </div>
                   ) : null}
 
@@ -299,7 +306,7 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                                 <span>
                                   {formatIDR(service.price)}
                                   <span className="ml-1 text-xs font-medium text-muted">
-                                    / {service.mode === "hourly" ? "jam" : "sesi"}
+                                    / {service.mode === "hourly" ? "jam" : "sesi"} per orang
                                   </span>
                                 </span>
                                 <span className="inline-flex items-center gap-1 text-xs font-medium text-muted">
@@ -338,7 +345,7 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                     <div>
                       <h2 className="font-display text-2xl text-ink">Pilih tanggal & jam</h2>
                       <p className="mt-1.5 text-sm text-muted">
-                        Jam kosong di bawah sudah memperhitungkan booking lain dan jadwal pribadi owner.
+                        Jam kosong di bawah sudah memperhitungkan booking lain dan jadwal pribadi studio.
                       </p>
                     </div>
                     <Badge tone="sky" className="self-start">Langkah 2 dari 3</Badge>
@@ -364,21 +371,43 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                         ))}
                       </div>
                       <p className="mt-2.5 text-xs text-muted">
-                        {formatIDR(selectedService.price)} / jam · total {formatIDR(total)} untuk {hours ?? selectedService.minHours} jam
+                        {formatIDR(selectedService.price)} / jam per orang · total {formatIDR(total)} untuk{" "}
+                        {hours ?? selectedService.minHours} jam
+                        {peopleCountValue ? ` dan ${peopleCountValue} orang` : ""}
                       </p>
                     </div>
                   ) : null}
 
                   <div className="mt-5">
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <p className="label mb-0 flex items-center gap-1.5">
                         <CalendarDays className="h-4 w-4 text-brand" />
                         Pilih tanggal
                       </p>
-                      <span className="text-xs font-medium text-muted">14 hari ke depan</span>
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={rangeStart <= (today ?? rangeStart)}
+                          onClick={() => setWindowStart(addDays(rangeStart, -14))}
+                        >
+                          <ChevronLeft className="h-4 w-4" />
+                          Sebelumnya
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          onClick={() => setWindowStart(addDays(rangeStart, 14))}
+                        >
+                          Berikutnya
+                          <ChevronRight className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </div>
                     <div className="no-scrollbar -mx-1 mt-2.5 flex gap-2 overflow-x-auto px-1 pt-1 pb-2">
-                      {Array.from({ length: 14 }, (_, i) => addDays(today ?? todayDateKey(), i)).map((d) => {
+                      {windowDays.map((d) => {
                         const info = days.find((x) => x.date === d);
                         const openByHours = weeklyHours.find((w) => w.weekday === weekdayOfDate(d))?.isOpen ?? true;
                         const closed = info ? !info.isOpen : !openByHours;
@@ -412,6 +441,21 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                         );
                       })}
                     </div>
+                    <Field
+                      label="Atau pilih tanggal lain"
+                      hint="Bisa untuk jadwal jauh ke depan."
+                      className="mt-3 max-w-xs"
+                    >
+                      <Input
+                        type="date"
+                        min={today ?? undefined}
+                        value={dateKey ?? ""}
+                        onChange={(event) => {
+                          const next = event.target.value;
+                          if (isDateKey(next)) setDateKey(next);
+                        }}
+                      />
+                    </Field>
                   </div>
 
                   <div className="mt-5">
@@ -540,7 +584,7 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                       >
                         <span className="block text-sm font-medium text-ink">{BOOKING_LOCATION_LABEL.studio}</span>
                         <span className="mt-1 block text-xs leading-relaxed text-muted">
-                          Klien datang ke studio owner.
+                          Klien datang ke studio.
                         </span>
                       </button>
                       <button
@@ -555,7 +599,7 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                       >
                         <span className="block text-sm font-medium text-ink">{BOOKING_LOCATION_LABEL.onsite}</span>
                         <span className="mt-1 block text-xs leading-relaxed text-muted">
-                          Owner datang ke lokasi acara.
+                          Tim studio datang ke lokasi acara.
                         </span>
                       </button>
                     </div>
@@ -587,26 +631,31 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                       <p className="mt-3 text-xs leading-relaxed text-muted">
                         Alamat studio:{" "}
                         <span className="font-medium text-ink-2">
-                          {[settings?.address, settings?.city].map((part) => (part ?? "").trim()).filter(Boolean).join(", ") || "akan dikonfirmasi owner via WhatsApp"}
+                          {[settings?.address, settings?.city].map((part) => (part ?? "").trim()).filter(Boolean).join(", ") || "akan dikonfirmasi studio via WhatsApp"}
                         </span>
                       </p>
                     )}
-                    <div className="mt-4 max-w-xs">
-                      <Field label="Jumlah orang yang dirias (opsional)" hint="Isi 1 sampai 100 orang.">
-                        <Input
-                          value={peopleCount}
-                          onChange={(e) => setPeopleCount(e.target.value.replace(/[^\d]/g, "").slice(0, 3))}
-                          placeholder="Contoh: 2"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                          maxLength={3}
-                          autoComplete="off"
-                        />
-                      </Field>
-                    </div>
+                    <Field
+                      label="Jumlah orang yang dirias"
+                      hint="Wajib diisi, 1 sampai 100 orang. Total layanan dihitung per orang."
+                      error={peopleCountValue === null ? "Isi jumlah orang 1 sampai 100." : undefined}
+                      className="mt-4 max-w-xs"
+                    >
+                      <Input
+                        value={peopleCount}
+                        onChange={(e) => setPeopleCount(e.target.value.replace(/[^\d]/g, "").slice(0, 3))}
+                        placeholder="Contoh: 2"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        maxLength={3}
+                        autoComplete="off"
+                        required
+                        aria-invalid={peopleCountValue === null}
+                      />
+                    </Field>
                   </div>
 
-                  <Field label="Catatan & kebutuhan tambahan (opsional)" className="mt-4" hint="Warna outfit, request look, atau kebutuhan lain yang perlu disiapkan owner.">
+                  <Field label="Catatan & kebutuhan tambahan (opsional)" className="mt-4" hint="Warna outfit, request look, atau kebutuhan lain yang perlu disiapkan studio.">
                     <Textarea
                       value={notes}
                       onChange={(e) => setNotes(e.target.value)}
@@ -634,11 +683,13 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                             <WalletCards className="h-4 w-4 text-brand" />
                           </div>
                           <p className="mt-2 font-display text-2xl text-ink">
-                            {formatIDR(dueInfo?.due ?? total)}
+                            {totalReady ? formatIDR(dueInfo?.due ?? total) : "Isi jumlah orang"}
                           </p>
-                          <p className="mt-1 text-xs text-muted">
-                            Sisa {formatIDR(total - (dueInfo?.due ?? total))} dibayar kemudian.
-                          </p>
+                          {totalReady ? (
+                            <p className="mt-1 text-xs text-muted">
+                              Sisa {formatIDR(total - (dueInfo?.due ?? total))} dibayar kemudian.
+                            </p>
+                          ) : null}
                         </button>
                       ) : null}
                       <button
@@ -654,7 +705,9 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                           <span className="text-sm font-medium text-ink">Bayar lunas</span>
                           <ShieldCheck className="h-4 w-4 text-brand" />
                         </div>
-                        <p className="mt-2 font-display text-2xl text-ink">{formatIDR(total)}</p>
+                        <p className="mt-2 font-display text-2xl text-ink">
+                          {totalReady ? formatIDR(total) : "Isi jumlah orang"}
+                        </p>
                         <p className="mt-1 text-xs text-muted">Sekali bayar, selesai. Slot langsung menunggu verifikasi.</p>
                       </button>
                     </div>
@@ -665,7 +718,7 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                     <span>
                       Setelah menekan tombol booking, slot ditahan <strong className="font-medium text-ink">{holdMinutes} menit</strong>.
                       Kamu langsung diarahkan ke halaman pembayaran untuk melihat QRIS / rekening dan mengunggah bukti
-                      bayar sebesar <strong className="font-medium text-ink">{formatIDR(dueInfo?.due ?? total)}</strong>.
+                      bayar sebesar <strong className="font-medium text-ink">{totalReady ? formatIDR(dueInfo?.due ?? total) : "nominal sesuai jumlah orang"}</strong>.
                     </span>
                   </div>
 
@@ -687,7 +740,7 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                     <Button
                       size="lg"
                       loading={submitting}
-                      disabled={!selectedSlot || (turnstileEnabled && !turnstileToken)}
+                      disabled={!selectedSlot || peopleCountValue === null || (turnstileEnabled && !turnstileToken)}
                       onClick={() => void submitBooking()}
                       className="w-full sm:w-auto"
                     >
@@ -743,6 +796,15 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                     </div>
                     <div className="flex items-start justify-between gap-3">
                       <span className="flex items-center gap-1 text-muted">
+                        <Users className="h-3.5 w-3.5" />
+                        Jumlah orang
+                      </span>
+                      <span className="text-right font-medium text-ink">
+                        {peopleCountValue ? `${peopleCountValue} orang` : "Belum diisi"}
+                      </span>
+                    </div>
+                    <div className="flex items-start justify-between gap-3">
+                      <span className="flex items-center gap-1 text-muted">
                         <MapPin className="h-3.5 w-3.5" />
                         Lokasi
                       </span>
@@ -753,26 +815,31 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                             ? eventAddress.trim() || "Alamat belum diisi"
                             : [settings?.address, settings?.city].map((part) => (part ?? "").trim()).filter(Boolean).join(", ") || "Studio"}
                         </span>
-                        {peopleCount.trim() ? (
-                          <span className="mt-0.5 flex items-center justify-end gap-1 text-xs font-normal text-muted">
-                            <Users className="h-3 w-3" />
-                            {peopleCount.trim()} orang
-                          </span>
-                        ) : null}
                       </span>
                     </div>
                     <div className="border-t border-dashed border-line pt-3">
+                      {peopleCountValue ? (
+                        <p className="mb-2 text-right text-xs text-muted">
+                          {formatIDR(total / peopleCountValue)} per orang × {peopleCountValue} orang
+                        </p>
+                      ) : (
+                        <p className="mb-2 text-right text-xs font-medium text-danger">
+                          Isi jumlah orang untuk menghitung total.
+                        </p>
+                      )}
                       <div className="flex items-center justify-between">
                         <span className="text-muted">Total</span>
-                        <span className="font-medium text-ink">{formatIDR(total)}</span>
+                        <span className="font-medium text-ink">{totalReady ? formatIDR(total) : "Belum dihitung"}</span>
                       </div>
                       <div className="mt-2 flex items-center justify-between rounded-xl bg-brand-soft/40 px-3 py-2.5">
                         <span className="text-xs font-medium text-ink">
                           {effectiveOption === "dp" ? `Bayar DP ${dueInfo?.appliedDpPercent ?? dpPercent}%` : "Bayar lunas"}
                         </span>
-                        <span className="font-display text-lg text-ink">{formatIDR(dueInfo?.due ?? total)}</span>
+                        <span className="font-display text-lg text-ink">
+                          {totalReady ? formatIDR(dueInfo?.due ?? total) : "Lengkapi jumlah"}
+                        </span>
                       </div>
-                      {effectiveOption === "dp" && dueInfo ? (
+                      {effectiveOption === "dp" && dueInfo && totalReady ? (
                         <p className="mt-2 text-right text-xs text-muted">Sisa pelunasan {formatIDR(dueInfo.remaining)}</p>
                       ) : null}
                     </div>
@@ -802,7 +869,7 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                       "Harga jelas, tanpa biaya tersembunyi",
                       `DP ${dpPercent}% atau lunas via QRIS / transfer bank`,
                       "Slot ditahan sementara sambil menunggu pembayaran",
-                      "Diverifikasi langsung oleh owner",
+                      "Diverifikasi langsung oleh studio",
                     ].map((item) => (
                       <li key={item} className="flex items-start gap-2">
                         <CheckIcon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" strokeWidth={3} />

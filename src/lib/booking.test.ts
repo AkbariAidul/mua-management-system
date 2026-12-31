@@ -22,17 +22,21 @@ describe("booking pricing", () => {
   const wisuda = SEED_SERVICES[0];
   const harian = SEED_SERVICES[5];
 
-  it("calculates session and hourly totals", () => {
-    expect(calculateTotal(wisuda)).toBe(350000);
-    expect(calculateTotal(harian, 2)).toBe(300000);
+  it("calculates session and hourly totals per person", () => {
+    expect(calculateTotal(wisuda, null, 1)).toBe(350000);
+    expect(calculateTotal(wisuda, null, 3)).toBe(1050000);
+    expect(calculateTotal(harian, 2, 1)).toBe(300000);
+    expect(calculateTotal(harian, 2, 3)).toBe(900000);
     expect(serviceDurationMinutes(harian, 2)).toBe(120);
     expect(serviceDurationMinutes(wisuda)).toBe(120);
   });
 
-  it("rejects invalid hourly duration", () => {
-    expect(() => calculateTotal(harian, 0)).toThrow();
-    expect(() => calculateTotal(harian, 9)).toThrow();
-    expect(() => calculateTotal(harian, 1.5)).toThrow();
+  it("rejects invalid hourly duration and people count", () => {
+    expect(() => calculateTotal(harian, 0, 1)).toThrow();
+    expect(() => calculateTotal(harian, 9, 1)).toThrow();
+    expect(() => calculateTotal(harian, 1.5, 1)).toThrow();
+    expect(() => calculateTotal(wisuda, null, 0)).toThrow(/1 sampai 100/);
+    expect(() => calculateTotal(wisuda, null, 101)).toThrow(/1 sampai 100/);
   });
 
   it("rounds DP to integer rupiah and clamps percent", () => {
@@ -162,17 +166,26 @@ describe("booking operational location", () => {
         locationType: "studio",
         eventAddress: "Alamat lama",
         eventMapsUrl: "",
-        peopleCount: "",
+        peopleCount: "1",
       }),
     ).toEqual({
       locationType: "studio",
       eventAddress: "",
       eventMapsUrl: "",
-      peopleCount: null,
+      peopleCount: 1,
     });
-    expect(() => normalizeBookingLocation({ locationType: "onsite", eventAddress: "ok" })).toThrow(/minimal 5/);
     expect(() =>
-      normalizeBookingLocation({ locationType: "onsite", eventAddress: "Jl. Melati", eventMapsUrl: "javascript:alert(1)" }),
+      normalizeBookingLocation({ locationType: "studio", eventAddress: "Alamat lama", eventMapsUrl: "", peopleCount: "" }),
+    ).toThrow(/wajib diisi/);
+    expect(() => normalizeBookingLocation({ locationType: "studio" })).toThrow(/wajib diisi/);
+    expect(() => normalizeBookingLocation({ locationType: "onsite", eventAddress: "ok", peopleCount: 1 })).toThrow(/minimal 5/);
+    expect(() =>
+      normalizeBookingLocation({
+        locationType: "onsite",
+        eventAddress: "Jl. Melati",
+        eventMapsUrl: "javascript:alert(1)",
+        peopleCount: 1,
+      }),
     ).toThrow(/URL http atau https/);
     expect(() =>
       normalizeBookingLocation({ locationType: "studio", peopleCount: 0 }),

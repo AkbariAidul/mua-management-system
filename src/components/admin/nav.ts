@@ -34,6 +34,17 @@ export interface NavItem {
   icon: LucideIcon;
 }
 
+export const INVOICE_ORIGINS = {
+  "tindak-lanjut": { href: "/admin/tindak-lanjut", label: "Tindak lanjut" },
+  piutang: { href: "/admin/piutang", label: "Piutang" },
+} as const;
+
+export type InvoiceOrigin = keyof typeof INVOICE_ORIGINS;
+
+export function parseInvoiceOrigin(value: string | null | undefined): InvoiceOrigin | null {
+  return value === "tindak-lanjut" || value === "piutang" ? value : null;
+}
+
 export const PRIMARY_NAV: NavItem[] = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/booking", label: "Booking", icon: ClipboardList },

@@ -310,7 +310,7 @@ function StatusContent({
       key: "verified",
       label: "Pembayaran diverifikasi",
       done: booking.status === "confirmed" || booking.status === "completed",
-      desc: verifiedPayments[0]?.verifiedAt ? formatDateTimeID(verifiedPayments[0].verifiedAt) : "Owner mengecek bukti bayarmu",
+      desc: verifiedPayments[0]?.verifiedAt ? formatDateTimeID(verifiedPayments[0].verifiedAt) : "Studio mengecek bukti bayarmu",
     },
     {
       key: "done",
@@ -383,10 +383,10 @@ function StatusContent({
                 <p className="mt-1 text-[0.82rem] leading-relaxed">
                   {booking.status === "expired"
                     ? "Batas waktu pembayaran sudah lewat sehingga slot dilepas. Silakan buat booking baru untuk mendapatkan jadwal lain."
-                    : "Silakan hubungi owner via WhatsApp bila ada pertanyaan atau ingin menjadwalkan ulang."}
+                    : "Silakan hubungi studio via WhatsApp bila ada pertanyaan atau ingin menjadwalkan ulang."}
                 </p>
                 {rejected?.rejectionReason ? (
-                  <p className="mt-2 rounded-lg bg-white px-3 py-2 text-xs">Catatan owner: {rejected.rejectionReason}</p>
+                  <p className="mt-2 rounded-lg bg-white px-3 py-2 text-xs">Catatan studio: {rejected.rejectionReason}</p>
                 ) : null}
               </div>
             </div>
@@ -439,7 +439,7 @@ function StatusContent({
         {booking.status === "awaiting_verification" ? (
           <div className="flex flex-wrap items-center gap-2.5 border-b border-line/70 bg-brand-soft/40 px-5 py-3.5 text-sm font-medium text-brand-deep sm:px-7">
             <ShieldCheck className="h-4 w-4 shrink-0" />
-            Bukti pembayaran sudah kami terima. Slot tetap ditahan sambil menunggu verifikasi owner.
+            Bukti pembayaran sudah kami terima. Slot tetap ditahan sambil menunggu verifikasi studio.
           </div>
         ) : null}
 
@@ -506,7 +506,7 @@ function StatusContent({
                       </div>
                     </div>
                     <p className="mt-3 border-t border-moss/25 pt-3 text-xs leading-relaxed text-moss">
-                      Owner akan memverifikasi pembayaranmu. Halaman ini otomatis menampilkan status terbaru saat kamu
+                      Studio akan memverifikasi pembayaranmu. Halaman ini otomatis menampilkan status terbaru saat kamu
                       memuat ulang. Kamu juga bisa mengirim pesan konfirmasi via WhatsApp.
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2">
@@ -561,13 +561,13 @@ function StatusContent({
                   </p>
                 ) : booking.status === "completed" ? (
                   <p className="mt-3 rounded-xl bg-ochre-soft px-3 py-2 text-xs leading-relaxed text-ochre">
-                    Masih ada sisa pembayaran {formatIDR(remainingBill)}. Owner akan menghubungimu via WhatsApp untuk
+                    Masih ada sisa pembayaran {formatIDR(remainingBill)}. Studio akan menghubungimu via WhatsApp untuk
                     menyelesaikan pelunasan.
                   </p>
                 ) : booking.status === "confirmed" ? (
                   <p className="mt-3 rounded-xl bg-brand-soft/40 px-3 py-2 text-xs leading-relaxed text-brand-deep">
                     Slotmu sudah terkonfirmasi. Sisa {formatIDR(remainingBill)} dibayarkan saat pelunasan sesuai
-                    kesepakatan dengan owner.
+                    kesepakatan dengan studio.
                   </p>
                 ) : null}
                 {booking.status === "pending_payment" && !holdActive ? (
@@ -696,7 +696,7 @@ function StatusContent({
                 <a href={waLink(waNumber, notifMessage)} target="_blank" rel="noopener noreferrer" className="mt-3 block">
                   <Button variant="outline" className="w-full justify-center">
                     <WhatsAppIcon className="h-4 w-4 text-moss" />
-                    Hubungi owner via WhatsApp
+                    Hubungi studio via WhatsApp
                   </Button>
                 </a>
               ) : null}
@@ -752,7 +752,7 @@ function StatusContent({
       <p className="mt-5 text-center text-xs text-muted">
         Butuh bantuan atau ingin menjadwalkan ulang?{" "}
         <a href={waLink(waNumber, `Halo ${brandName}! Saya mau tanya soal booking ${booking.code}.`)} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-deep hover:underline">
-          Chat owner via WhatsApp
+          Chat studio via WhatsApp
         </a>
       </p>
       <ImagePreview
@@ -801,7 +801,7 @@ function PaymentInstructions({
 
       {!hasAny ? (
         <div className="mt-4 rounded-xl border border-dashed border-line bg-paper p-4 text-sm text-muted">
-          Info rekening dan QRIS belum diatur owner. Silakan hubungi owner via WhatsApp untuk instruksi pembayaran.
+          Info rekening dan QRIS belum diatur studio. Silakan hubungi studio via WhatsApp untuk instruksi pembayaran.
         </div>
       ) : (
         <div className="mt-4 grid gap-4">
@@ -854,7 +854,7 @@ function PaymentInstructions({
         <Info className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
           Sudah transfer atau scan QRIS? Unggah foto bukti transaksi di formulir di bawah, lalu konfirmasi via WhatsApp
-          agar owner bisa segera memverifikasi.
+          agar studio bisa segera memverifikasi.
           {waNumber ? (
             <>
               {" "}
@@ -915,7 +915,7 @@ function ProofUploadForm({
     setBusy(true);
     try {
       await backend.submitProof(token, paymentId, { method, proofFile: proofBlob, proofNote: note.trim() });
-      show("Bukti pembayaran terkirim. Menunggu verifikasi owner.", "success");
+      show("Bukti pembayaran terkirim. Menunggu verifikasi studio.", "success");
       onDone();
     } catch (err) {
       show(err instanceof Error ? err.message : "Gagal mengirim bukti pembayaran.", "error");
@@ -979,7 +979,7 @@ function ProofUploadForm({
 
       {!proofBlob ? (
         <p className="mt-2 text-xs text-muted">
-          Tidak bisa unggah foto? Tulis keterangan pembayaran lalu kirim bukti ke owner via WhatsApp.
+          Tidak bisa unggah foto? Tulis keterangan pembayaran lalu kirim bukti ke studio via WhatsApp.
         </p>
       ) : null}
 

@@ -70,12 +70,12 @@ Perbedaan yang disengaja antar-adapter dijaga seminimal mungkin; logika bisnis m
 - Slot yang mulai sebelum `now` (WITA) tidak ditawarkan. Slot bentrok dengan booking aktif, `time_blocks`, atau jadwal sibuk Google Calendar tidak ditawarkan.
 - **Aturan penahanan slot**: status `confirmed`, `completed`, dan `awaiting_verification` selalu menahan slot. `pending_payment` hanya menahan slot sampai `holdExpiresAt`; lewat dari itu dianggap kedaluwarsa.
 - Booking kedaluwarsa disapu menjadi `expired` dan pembayaran `pending`-nya ditolak dengan alasan "Kedaluwarsa: batas waktu pembayaran habis." (di demo saat data dimuat; di produksi saat portal klien dibuka).
-- Total: `session` = harga; `hourly` = harga per jam × jumlah jam. Pembayaran penuh = total. DP = `round(total × dpPercent / 100)`, tersedia bila opsi DP aktif di **Pengaturan** dan klien memilih DP; jika tidak, tagihan penuh.
+- Jumlah orang wajib diisi, bilangan bulat 1 sampai 100. Total: `session` = harga × jumlah orang; `hourly` = harga per jam × jumlah jam × jumlah orang. Pembayaran penuh = total. DP = `round(total × dpPercent / 100)`, tersedia bila opsi DP aktif di **Pengaturan** dan klien memilih DP; jika tidak, tagihan penuh.
 - Kode booking: `ALY-YYMMDD-XXXX` (tanggal WITA). Token portal: 32 karakter heksadesimal dari UUID tanpa tanda hubung, menjadi kunci link `/booking/status/?token=...`.
 
 ## Alur pembayaran dan portal klien
 
-1. Klien memilih layanan, jadwal, opsi bayar → `create-booking` memanggil RPC `secure_create_booking` (mengunci bentrok, memeriksa jam buka, grid 30 menit, blokir waktu, `external_busy` dari Google, lalu membuat booking `pending_payment` dan satu pembayaran `pending` sebesar `amountDue`).
+1. Klien memilih layanan, jadwal, jumlah orang, opsi bayar → `create-booking` memanggil RPC `secure_create_booking` 10 argumen (mengunci bentrok, memeriksa jam buka, grid 30 menit, blokir waktu, `external_busy` dari Google, lalu membuat booking `pending_payment` dan satu pembayaran `pending` sebesar `amountDue`). Bila overload 10 argumen belum ada sebelum migrasi `0009`, fungsi memakai RPC 9 argumen lama lalu mengoreksi total dan tagihan booking.
 2. Klien membuka link status. Portal menampilkan instruksi transfer/QRIS dan tombol unggah bukti. `submit-proof` menerima `multipart/form-data` (token, metode, catatan, file WebP/JPG/PNG maks. 10 MB; file atau catatan wajib ada). Jika tidak ada pembayaran `pending` (mis. bukti sebelumnya ditolak), portal membuat pembayaran `pending` baru sebesar `amountDue`. Booking berubah menjadi `awaiting_verification`.
 3. Admin memverifikasi di **Pembayaran**:
    - `admin_verify_payment` mencatat uang masuk (lihat bagian akuntansi), menambah `amountPaid`, mengonfirmasi booking, dan menghapus batas waktu tahan.
@@ -125,7 +125,7 @@ RLS:
 - `authenticated` hanya mendapat akses penuh jika `public.is_admin()` bernilai benar (email ada di `admin_users`, case-insensitive). Fungsi admin memakai `_require_admin()` dan `security definer`.
 - Storage: bucket `gallery` publik (tulis hanya admin), bucket `proofs` privat (baca/tulis langsung hanya admin; klien mengunggah lewat Edge Function dengan service role).
 
-RPC: `get_quote_service`, `secure_create_booking` (hanya `service_role`), `admin_save_settings`, `admin_verify_payment`, `admin_reject_payment`, `admin_record_payment`, `admin_complete_booking`, `admin_complete_booking_settled`, `admin_cancel_booking`, `admin_create_expense`, `admin_void_expense`, `admin_save_account`, `admin_toggle_account`, `admin_create_journal`, `admin_reverse_journal`, `admin_close_period`.
+RPC: `get_quote_service`, `secure_create_booking` (hanya `service_role`; migrasi `0009` menambah overload 10 argumen dengan `p_people_count` wajib, overload 9 argumen lama tetap ada), `admin_save_settings`, `admin_verify_payment`, `admin_reject_payment`, `admin_record_payment`, `admin_complete_booking`, `admin_complete_booking_settled`, `admin_cancel_booking`, `admin_create_expense`, `admin_void_expense`, `admin_save_account`, `admin_toggle_account`, `admin_create_journal`, `admin_reverse_journal`, `admin_close_period`.
 
 Fungsi internal: `_assert_period_open`, `_post_journal`, `_account_by_key`, `_cash_account`, `_wita_today`, `_admin_email`, `_derive_payment_status`.
 
@@ -152,8 +152,8 @@ Fungsi internal: `_assert_period_open`, `_post_journal`, `_account_by_key`, `_ca
 
 ## Keamanan
 
-- Rahasia hanya di Edge Function secrets: `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`, `GOOGLE_CALENDAR_ID` (opsional), `TURNSTILE_SECRET_KEY`. `SUPABASE_SERVICE_ROLE_KEY` otomatis tersedia di Edge Functions.
-- Frontend hanya memegang `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `NEXT_PUBLIC_SITE_URL`.
+- Rahasia hanya di Edge Function secrets: `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_PRIVATE_KEY`, `GOOGLE_CALENDAR_ID` (opsional), `TURNSTILE_SECRET_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, dan `VAPID_PUBLIC_KEY` (opsional). `SUPABASE_SERVICE_ROLE_KEY` otomatis tersedia di Edge Functions.
+- Frontend hanya memegang `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`, `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `NEXT_PUBLIC_SITE_URL`.
 - Semua operasi uang dan stok dilakukan di RPC SQL dengan `security definer` dan `_require_admin()`; frontend tidak menulis langsung ke tabel `bookings`, `payments`, `journals`, `journal_lines`, `expenses`, `closed_periods`, `settings`.
 - Token portal hanya membuka satu booking; tidak ada data booking lain yang bisa diakses dengan token tersebut.
 

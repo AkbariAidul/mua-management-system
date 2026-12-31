@@ -12,7 +12,7 @@ import {
   normalizeBookingLocation,
   serviceDurationMinutes,
 } from "@/lib/booking";
-import { todayDateKey } from "@/lib/time";
+import { addDays, isDateKey, todayDateKey } from "@/lib/time";
 import { isValidPhone, normalizePhone } from "@/lib/utils";
 import type { BookingLocationType, DayAvailability, PaymentOption, PublicData, Service } from "@/lib/types";
 
@@ -79,6 +79,8 @@ export interface BookingContextValue {
   days: DayAvailability[];
   availLoading: boolean;
   availError: string | null;
+  windowStart: string | null;
+  setWindowStart: (date: string) => void;
   dateKey: string | null;
   setDateKey: (date: string) => void;
   slotStart: string | null;
@@ -98,6 +100,7 @@ export interface BookingContextValue {
   eventMapsUrl: string;
   setEventMapsUrl: (value: string) => void;
   peopleCount: string;
+  peopleCountValue: number | null;
   setPeopleCount: (value: string) => void;
   paymentOption: PaymentOption;
   setPaymentOption: (value: PaymentOption) => void;
@@ -143,6 +146,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
   const [days, setDays] = useState<DayAvailability[]>([]);
   const [availLoading, setAvailLoading] = useState(false);
   const [availError, setAvailError] = useState<string | null>(null);
+  const [windowStart, setWindowStartState] = useState<string | null>(null);
   const [dateKey, setDateKeyState] = useState<string | null>(null);
   const [slotStart, setSlotStartState] = useState<string | null>(null);
   const [customerName, setCustomerName] = useState("");
@@ -151,7 +155,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
   const [locationType, setLocationType] = useState<BookingLocationType>("studio");
   const [eventAddress, setEventAddress] = useState("");
   const [eventMapsUrl, setEventMapsUrl] = useState("");
-  const [peopleCount, setPeopleCount] = useState("");
+  const [peopleCount, setPeopleCount] = useState("1");
   const [paymentOption, setPaymentOption] = useState<PaymentOption>("dp");
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileAttempt, setTurnstileAttempt] = useState(0);
@@ -178,10 +182,13 @@ export function BookingProvider({ children }: { children: ReactNode }) {
       setLocationType(draft.locationType);
       setEventAddress(draft.eventAddress);
       setEventMapsUrl(draft.eventMapsUrl);
-      setPeopleCount(draft.peopleCount);
+      setPeopleCount(draft.peopleCount.trim() || "1");
       setPaymentOption(draft.paymentOption);
     }
-    setToday(todayDateKey());
+    const todayKey = todayDateKey();
+    const draftDate = draft?.dateKey && isDateKey(draft.dateKey) && draft.dateKey >= todayKey ? draft.dateKey : null;
+    setToday(todayKey);
+    setWindowStartState(draftDate && draftDate > addDays(todayKey, 13) ? draftDate : todayKey);
     setHydrated(true);
   }, []);
 
@@ -212,6 +219,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
           setHoursState(svc.mode === "hourly" ? svc.minHours : null);
           setDateKeyState(null);
           setSlotStartState(null);
+          setWindowStartState(todayDateKey());
         } else {
           setHoursState((prev) => prev ?? (svc.mode === "hourly" ? svc.minHours : null));
         }
@@ -234,6 +242,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     setHoursState(match.mode === "hourly" ? match.minHours : null);
     setDateKeyState(null);
     setSlotStartState(null);
+    setWindowStartState(todayDateKey());
   }, [hydrated, data, urlLayanan, urlQuote]);
 
   useEffect(() => {
@@ -296,6 +305,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
       setHoursState(svc.mode === "hourly" ? svc.minHours : null);
       setDateKeyState(null);
       setSlotStartState(null);
+      setWindowStartState(todayDateKey());
       if (typeof window !== "undefined") {
         const params = new URLSearchParams(window.location.search);
         if (params.has("layanan")) {
@@ -314,19 +324,31 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     setSlotStartState(null);
   }, [hours]);
 
+  const setWindowStart = useCallback((next: string) => {
+    if (!isDateKey(next)) return;
+    const min = today ?? todayDateKey();
+    setWindowStartState(next < min ? min : next);
+  }, [today]);
+
   const setDateKey = useCallback((next: string) => {
+    if (!isDateKey(next)) return;
+    const min = today ?? todayDateKey();
+    if (next < min) return;
     if (next === dateKeyRef.current) return;
     dateKeyRef.current = next;
     setDateKeyState(next);
     setSlotStartState(null);
-  }, []);
+    if (!windowStart || next < windowStart || next > addDays(windowStart, 13)) {
+      setWindowStartState(next);
+    }
+  }, [today, windowStart]);
 
   const setSlotStart = useCallback((slot: string | null) => {
     setSlotStartState(slot);
   }, []);
 
   useEffect(() => {
-    if (!serviceId || !today) {
+    if (!serviceId || !today || !windowStart) {
       setDays([]);
       return;
     }
@@ -334,7 +356,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     setAvailLoading(true);
     setAvailError(null);
     backend
-      .getAvailability({ serviceId, quoteToken: quoteToken ?? undefined, fromDate: today, days: 14, hours })
+      .getAvailability({ serviceId, quoteToken: quoteToken ?? undefined, fromDate: windowStart, days: 14, hours })
       .then((result) => {
         if (cancelled) return;
         setDays(result);
@@ -362,7 +384,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [serviceId, quoteToken, hours, today]);
+  }, [serviceId, quoteToken, hours, today, windowStart]);
 
   const settings = data?.settings;
   const dpEnabled = settings?.dpEnabled ?? true;
@@ -371,9 +393,16 @@ export function BookingProvider({ children }: { children: ReactNode }) {
   const weeklyHours = data?.weeklyHours ?? [];
   const selectedDay = days.find((d) => d.date === dateKey) ?? null;
   const selectedSlot = selectedDay?.slots.find((s) => s.startAt === slotStart) ?? null;
-  const total = selectedService ? calculateTotal(selectedService, hours) : 0;
+  const peopleCountValue = (() => {
+    const trimmed = peopleCount.trim();
+    if (!/^\d+$/.test(trimmed)) return null;
+    const value = Number(trimmed);
+    return value >= 1 && value <= 100 ? value : null;
+  })();
+  const total = selectedService && peopleCountValue ? calculateTotal(selectedService, hours, peopleCountValue) : 0;
   const effectiveOption: PaymentOption = dpEnabled ? paymentOption : "full";
-  const dueInfo = selectedService ? calculateDue(total, effectiveOption, dpEnabled, dpPercent) : null;
+  const dueInfo =
+    selectedService && peopleCountValue ? calculateDue(total, effectiveOption, dpEnabled, dpPercent) : null;
   const duration = selectedService ? serviceDurationMinutes(selectedService, hours) : 0;
   const hourOptions = selectedService?.mode === "hourly"
     ? Array.from({ length: 8 - selectedService.minHours + 1 }, (_, i) => selectedService.minHours + i)
@@ -431,9 +460,9 @@ export function BookingProvider({ children }: { children: ReactNode }) {
         setTurnstileToken(null);
         setTurnstileAttempt((value) => value + 1);
       }
-      if (selectedService && today) {
+      if (selectedService && today && windowStart) {
         backend
-          .getAvailability({ serviceId: selectedService.id, quoteToken: quoteToken ?? undefined, fromDate: today, days: 14, hours })
+          .getAvailability({ serviceId: selectedService.id, quoteToken: quoteToken ?? undefined, fromDate: windowStart, days: 14, hours })
           .then((result) => {
             setDays(result);
             setSlotStartState(null);
@@ -460,6 +489,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     router,
     show,
     today,
+    windowStart,
   ]);
 
   const value: BookingContextValue = {
@@ -481,6 +511,8 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     days,
     availLoading,
     availError,
+    windowStart,
+    setWindowStart,
     dateKey,
     setDateKey,
     slotStart,
@@ -500,6 +532,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     eventMapsUrl,
     setEventMapsUrl,
     peopleCount,
+    peopleCountValue,
     setPeopleCount,
     paymentOption,
     setPaymentOption,

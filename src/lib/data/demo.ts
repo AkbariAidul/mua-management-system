@@ -351,7 +351,7 @@ export const demoBackend: Backend = {
     if (!slot) throw new Error("Jadwal yang dipilih sudah tidak tersedia. Silakan pilih jam lain.");
 
     const hours = service.mode === "hourly" ? (input.hours ?? service.minHours) : null;
-    const total = calculateTotal(service, hours);
+    const total = calculateTotal(service, hours, location.peopleCount);
     const useDp = service ? state.settings.dpEnabled && input.paymentOption === "dp" : false;
     const option = useDp ? "dp" : "full";
     const dueInfo = calculateDue(total, option, state.settings.dpEnabled, state.settings.dpPercent);
