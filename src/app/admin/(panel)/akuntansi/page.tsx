@@ -4,20 +4,16 @@ import { useMemo } from "react";
 import Link from "next/link";
 import {
   ChevronRight,
-  BookOpenText,
   Check as CheckIcon,
-  FileBarChart2,
   Landmark,
   Lock,
-  NotebookTabs,
   PieChart,
-  Scale,
   TrendingUp,
   Waves,
 } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminShell";
-import { HintBanner, StatCard, monthRange } from "@/components/admin/AdminKit";
-import { Badge, Card, PageHeader } from "@/components/ui";
+import { HintBanner, ReportCard, ReportTableWrap, StatCard, monthRange } from "@/components/admin/AdminKit";
+import { Badge, PageHeader } from "@/components/ui";
 import { ACCOUNTING_NAV } from "@/components/admin/nav";
 import { balanceSheet, cashBalance, currentPeriod, incomeStatement } from "@/lib/accounting";
 import { formatIDR } from "@/lib/utils";
@@ -84,29 +80,55 @@ export default function AdminAccountingHubPage() {
         </HintBanner>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {ACCOUNTING_NAV.filter((item) => item.href !== "/admin/akuntansi").map((item) => {
-          const Icon = item.icon;
-          const meta = reportMeta(item.href, snapshot, income, bs);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="group flex flex-col rounded-2xl border border-line bg-white shadow-card p-4.5 transition-colors hover:border-brand sm:p-5"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <span className="grid h-10 w-10 place-items-center rounded-lg bg-paper text-brand">
-                  <Icon className="h-5 w-5" />
-                </span>
-                <ChevronRight className="h-4 w-4 text-muted transition-colors group-hover:text-brand" />
-              </div>
-              <h2 className="mt-3.5 text-sm font-medium text-ink sm:text-[0.95rem]">{item.label}</h2>
-              <p className="mt-1 flex-1 text-xs leading-relaxed text-muted">{DESCRIPTIONS[item.href]}</p>
-              {meta ? <div className="mt-3">{meta}</div> : null}
-            </Link>
-          );
-        })}
-      </div>
+      <ReportCard
+        title="Daftar menu akuntansi"
+        subtitle="Pilih laporan atau alat pembukuan yang ingin dibuka."
+      >
+        <ReportTableWrap>
+          <table className="data-table min-w-[48rem]">
+            <thead>
+              <tr>
+                <th>Menu</th>
+                <th>Keterangan</th>
+                <th>Ringkasan</th>
+                <th className="text-right">Buka</th>
+              </tr>
+            </thead>
+            <tbody>
+              {ACCOUNTING_NAV.filter((item) => item.href !== "/admin/akuntansi").map((item) => {
+                const Icon = item.icon;
+                const meta = reportMeta(item.href, snapshot, income, bs);
+                return (
+                  <tr key={item.href}>
+                    <td>
+                      <Link
+                        href={item.href}
+                        className="inline-flex items-center gap-2.5 font-medium text-ink transition-colors hover:text-brand"
+                      >
+                        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-paper text-brand">
+                          <Icon className="h-4 w-4" />
+                        </span>
+                        {item.label}
+                      </Link>
+                    </td>
+                    <td className="text-xs text-muted">{DESCRIPTIONS[item.href]}</td>
+                    <td>{meta}</td>
+                    <td className="text-right">
+                      <Link
+                        href={item.href}
+                        aria-label={`Buka ${item.label}`}
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-line text-muted transition-colors hover:border-brand hover:text-brand"
+                      >
+                        <ChevronRight className="h-4 w-4" />
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </ReportTableWrap>
+      </ReportCard>
     </div>
   );
 }

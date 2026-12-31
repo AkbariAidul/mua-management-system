@@ -4,8 +4,8 @@ import { useMemo, useState } from "react";
 import { Check as CheckIcon, TriangleAlert } from "lucide-react";
 import { AccountingTabs } from "@/components/admin/AccountingTabs";
 import { useAdmin } from "@/components/admin/AdminShell";
-import { CsvButton } from "@/components/admin/AdminKit";
-import { Card, Field, Input, PageHeader } from "@/components/ui";
+import { CsvButton, HintBanner, ReportCard, ReportTableWrap } from "@/components/admin/AdminKit";
+import { Badge, Card, Field, Input, PageHeader } from "@/components/ui";
 import { balanceSheet } from "@/lib/accounting";
 import { formatDateID, todayDateKey } from "@/lib/time";
 import { formatIDR } from "@/lib/utils";
@@ -57,106 +57,138 @@ export default function BalanceSheetPage() {
         <Field label="Per tanggal" className="w-full max-w-xs">
           <Input type="date" value={asOf} onChange={(e) => e.target.value && setAsOf(e.target.value)} />
         </Field>
-        <div className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium ${report.balanced ? "bg-moss-soft text-moss" : "bg-danger-soft text-danger"}`}>
+        <div
+          className={`flex items-center gap-2 rounded-xl px-4 py-3 text-sm font-medium ${
+            report.balanced ? "bg-moss-soft text-moss" : "bg-danger-soft text-danger"
+          }`}
+        >
           {report.balanced ? <CheckIcon className="h-4.5 w-4.5" /> : <TriangleAlert className="h-4.5 w-4.5" />}
           {report.balanced ? "Neraca seimbang" : "Neraca tidak seimbang"}
         </div>
       </Card>
 
       {!report.balanced ? (
-        <div className="rounded-xl border border-danger/25 bg-danger-soft p-4 text-sm text-danger">
-          Aset {formatIDR(report.totalAssets)} tidak sama dengan liabilitas + ekuitas {formatIDR(report.totalLiabilitiesAndEquity)}.
-          Selisih {formatIDR(Math.abs(report.totalAssets - report.totalLiabilitiesAndEquity))}. Periksa jurnal manual terbaru.
-        </div>
+        <HintBanner tone="rose">
+          Aset {formatIDR(report.totalAssets)} tidak sama dengan liabilitas ditambah ekuitas{" "}
+          {formatIDR(report.totalLiabilitiesAndEquity)}. Selisih{" "}
+          {formatIDR(Math.abs(report.totalAssets - report.totalLiabilitiesAndEquity))}. Periksa jurnal manual terbaru.
+        </HintBanner>
       ) : null}
 
-      <div className="grid gap-5 lg:grid-cols-2">
-        <Card className="overflow-hidden">
-          <div className="border-b border-line/70 bg-paper px-5 py-3.5">
-            <h2 className="text-sm font-medium text-ink">Aset</h2>
-          </div>
-          <div className="p-5">
-            <dl className="space-y-2.5 text-sm">
-              {assets.length === 0 ? <p className="text-muted">Belum ada aset.</p> : assets.map((row) => (
-                <div key={row.account.id} className="flex justify-between gap-4">
-                  <dt className="text-ink-2">
-                    <span className="mr-1.5 tabular-nums text-xs text-muted">{row.account.code}</span>
-                    {row.account.name}
-                  </dt>
-                  <dd className="tabular-nums text-xs font-medium text-ink">{formatIDR(row.amount)}</dd>
-                </div>
+      <ReportCard
+        title={`Laporan posisi keuangan per ${formatDateID(asOf)}`}
+        subtitle="Aset, liabilitas, dan ekuitas beserta saldo masing-masing akun pada tanggal laporan."
+      >
+        <ReportTableWrap>
+          <table className="data-table min-w-[44rem]">
+            <thead>
+              <tr>
+                <th>Kode</th>
+                <th>Nama akun</th>
+                <th>Kelompok</th>
+                <th className="text-right">Nominal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {assets.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="text-xs text-muted">
+                    Belum ada aset.
+                  </td>
+                </tr>
+              ) : (
+                assets.map((row) => (
+                  <tr key={row.account.id}>
+                    <td className="tabular-nums text-xs font-medium text-muted">{row.account.code}</td>
+                    <td className="font-medium text-ink">{row.account.name}</td>
+                    <td>
+                      <Badge tone="sky">Aset</Badge>
+                    </td>
+                    <td className="text-right tabular-nums text-xs font-medium text-ink">{formatIDR(row.amount)}</td>
+                  </tr>
+                ))
+              )}
+              <tr className="bg-paper font-semibold text-ink">
+                <td colSpan={3} className="text-xs">
+                  Total aset
+                </td>
+                <td className="text-right tabular-nums text-xs">{formatIDR(report.totalAssets)}</td>
+              </tr>
+
+              {liabilities.length === 0 ? (
+                <tr>
+                  <td colSpan={4} className="text-xs text-muted">
+                    Belum ada liabilitas.
+                  </td>
+                </tr>
+              ) : (
+                liabilities.map((row) => (
+                  <tr key={row.account.id}>
+                    <td className="tabular-nums text-xs font-medium text-muted">{row.account.code}</td>
+                    <td className="font-medium text-ink">{row.account.name}</td>
+                    <td>
+                      <Badge tone="sun">Liabilitas</Badge>
+                    </td>
+                    <td className="text-right tabular-nums text-xs font-medium text-ink">{formatIDR(row.amount)}</td>
+                  </tr>
+                ))
+              )}
+              <tr className="bg-paper font-semibold text-ink">
+                <td colSpan={3} className="text-xs">
+                  Total liabilitas
+                </td>
+                <td className="text-right tabular-nums text-xs">{formatIDR(report.totalLiabilities)}</td>
+              </tr>
+
+              {equity.map((row) => (
+                <tr key={row.account.id}>
+                  <td className="tabular-nums text-xs font-medium text-muted">{row.account.code}</td>
+                  <td className="font-medium text-ink">{row.account.name}</td>
+                  <td>
+                    <Badge tone="mint">Ekuitas</Badge>
+                  </td>
+                  <td className="text-right tabular-nums text-xs font-medium text-ink">{formatIDR(row.amount)}</td>
+                </tr>
               ))}
-            </dl>
-            <div className="mt-4 flex justify-between gap-4 border-t-2 border-line pt-3 text-sm font-medium text-ink">
-              <span>Total Aset</span>
-              <span className="tabular-nums text-xs">{formatIDR(report.totalAssets)}</span>
-            </div>
-          </div>
-        </Card>
+              <tr>
+                <td />
+                <td>
+                  <span className="block font-medium text-ink">Laba (rugi) belum ditutup</span>
+                  <span className="mt-0.5 block text-xs text-muted">
+                    Akumulasi pendapatan dikurangi beban sampai tanggal laporan
+                  </span>
+                </td>
+                <td>
+                  <Badge tone="mint">Ekuitas</Badge>
+                </td>
+                <td className="text-right tabular-nums text-xs font-medium text-ink">
+                  {formatIDR(report.unclosedEarnings)}
+                </td>
+              </tr>
+              <tr className="bg-paper font-semibold text-ink">
+                <td colSpan={3} className="text-xs">
+                  Total ekuitas
+                </td>
+                <td className="text-right tabular-nums text-xs">{formatIDR(report.totalEquity)}</td>
+              </tr>
+            </tbody>
+            <tfoot>
+              <tr className="border-t-2 border-line bg-ink font-semibold text-white">
+                <td colSpan={3} className="text-xs">
+                  Total liabilitas dan ekuitas
+                </td>
+                <td className="text-right tabular-nums text-xs">{formatIDR(report.totalLiabilitiesAndEquity)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </ReportTableWrap>
+      </ReportCard>
 
-        <div className="space-y-5">
-          <Card className="overflow-hidden">
-            <div className="border-b border-line/70 bg-paper px-5 py-3.5">
-              <h2 className="text-sm font-medium text-ink">Liabilitas</h2>
-            </div>
-            <div className="p-5">
-              <dl className="space-y-2.5 text-sm">
-                {liabilities.length === 0 ? <p className="text-muted">Belum ada liabilitas.</p> : liabilities.map((row) => (
-                  <div key={row.account.id} className="flex justify-between gap-4">
-                    <dt className="text-ink-2">
-                      <span className="mr-1.5 tabular-nums text-xs text-muted">{row.account.code}</span>
-                      {row.account.name}
-                    </dt>
-                    <dd className="tabular-nums text-xs font-medium text-ink">{formatIDR(row.amount)}</dd>
-                  </div>
-                ))}
-              </dl>
-              <div className="mt-4 flex justify-between gap-4 border-t-2 border-line pt-3 text-sm font-medium text-ink">
-                <span>Total Liabilitas</span>
-                <span className="tabular-nums text-xs">{formatIDR(report.totalLiabilities)}</span>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="overflow-hidden">
-            <div className="border-b border-line/70 bg-paper px-5 py-3.5">
-              <h2 className="text-sm font-medium text-ink">Ekuitas</h2>
-            </div>
-            <div className="p-5">
-              <dl className="space-y-2.5 text-sm">
-                {equity.map((row) => (
-                  <div key={row.account.id} className="flex justify-between gap-4">
-                    <dt className="text-ink-2">
-                      <span className="mr-1.5 tabular-nums text-xs text-muted">{row.account.code}</span>
-                      {row.account.name}
-                    </dt>
-                    <dd className="tabular-nums text-xs font-medium text-ink">{formatIDR(row.amount)}</dd>
-                  </div>
-                ))}
-                <div className="flex justify-between gap-4">
-                  <dt className="text-ink-2">
-                    Laba (rugi) belum ditutup
-                    <span className="block text-xs text-muted">Akumulasi pendapatan dikurangi beban sampai tanggal laporan</span>
-                  </dt>
-                  <dd className="shrink-0 tabular-nums text-xs font-medium text-ink">{formatIDR(report.unclosedEarnings)}</dd>
-                </div>
-              </dl>
-              <div className="mt-4 flex justify-between gap-4 border-t-2 border-line pt-3 text-sm font-medium text-ink">
-                <span>Total Ekuitas</span>
-                <span className="tabular-nums text-xs">{formatIDR(report.totalEquity)}</span>
-              </div>
-            </div>
-          </Card>
-        </div>
-      </div>
-
-      <Card className="flex flex-wrap items-center justify-between gap-3 bg-ink px-5 py-4 text-white sm:px-6">
-        <div>
-          <p className="text-xs font-medium text-white/60">Total liabilitas dan ekuitas</p>
-          <p className="mt-1 font-display text-xl sm:text-2xl">{formatIDR(report.totalLiabilitiesAndEquity)}</p>
-        </div>
-        <p className="text-xs text-white/65">Per {formatDateID(asOf, { day: "numeric", month: "long", year: "numeric" })} · Total aset {formatIDR(report.totalAssets)}</p>
-      </Card>
+      <HintBanner tone={report.balanced ? "mint" : "rose"}>
+        {report.balanced
+          ? `Neraca seimbang per ${formatDateID(asOf, { day: "numeric", month: "long", year: "numeric" })}. Total aset ${formatIDR(report.totalAssets)}.`
+          : `Total aset ${formatIDR(report.totalAssets)} berbeda dengan total liabilitas dan ekuitas ${formatIDR(report.totalLiabilitiesAndEquity)}.`}
+      </HintBanner>
     </div>
   );
 }

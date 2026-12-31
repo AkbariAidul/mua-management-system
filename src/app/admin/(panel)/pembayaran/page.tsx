@@ -7,11 +7,11 @@ import { useAdmin } from "@/components/admin/AdminShell";
 import { PaymentRecordBadge, BookingStatusBadge } from "@/components/admin/StatusBadges";
 import { PaymentReviewModal } from "@/components/admin/PaymentModals";
 import { StatCard, TableShell, monthRange } from "@/components/admin/AdminKit";
-import { Button, Card, EmptyState, Input, PageHeader, Select } from "@/components/ui";
+import { Button, Card, EmptyState, ImagePreview, Input, PageHeader, Select } from "@/components/ui";
 import { currentPeriod } from "@/lib/accounting";
 import { PAYMENT_METHOD_LABEL } from "@/lib/booking";
-import { formatDateID, formatDateTimeID } from "@/lib/time";
-import { formatIDR } from "@/lib/utils";
+import { formatDateTimeID } from "@/lib/time";
+import { formatIDR, normalizePhone } from "@/lib/utils";
 import type { PaymentRecordStatus } from "@/lib/types";
 
 export default function AdminPaymentsPage() {
@@ -19,12 +19,15 @@ export default function AdminPaymentsPage() {
   const [statusFilter, setStatusFilter] = useState<PaymentRecordStatus | "all">("all");
   const [query, setQuery] = useState("");
   const [reviewId, setReviewId] = useState<string | null>(null);
+  const [previewProof, setPreviewProof] = useState<string | null>(null);
 
   const bookingMap = useMemo(() => new Map((snapshot?.bookings ?? []).map((b) => [b.id, b])), [snapshot]);
 
   const rows = useMemo(() => {
     if (!snapshot) return [];
     const needle = query.trim().toLowerCase();
+    const digits = needle.replace(/\D/g, "");
+    const phoneNeedle = digits.length >= 2 ? normalizePhone(needle) : "";
     return [...snapshot.payments]
       .filter((p) => (statusFilter === "all" ? true : p.status === statusFilter))
       .filter((p) => {
@@ -33,8 +36,11 @@ export default function AdminPaymentsPage() {
         return (
           (booking?.code.toLowerCase().includes(needle) ?? false) ||
           (booking?.customerName.toLowerCase().includes(needle) ?? false) ||
+          (phoneNeedle.length > 0 && (booking ? normalizePhone(booking.customerPhone).includes(phoneNeedle) : false)) ||
+          (booking?.serviceName.toLowerCase().includes(needle) ?? false) ||
           p.proofNote.toLowerCase().includes(needle) ||
-          formatIDR(p.amount).toLowerCase().includes(needle)
+          formatIDR(p.amount).toLowerCase().includes(needle) ||
+          (digits.length > 0 && String(p.amount).includes(digits))
         );
       })
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -96,7 +102,7 @@ export default function AdminPaymentsPage() {
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Cari kode booking, nama klien, atau nominal…"
+              placeholder="Cari kode booking, nama, nomor WA, nominal, atau catatan…"
               className="pl-9"
               aria-label="Cari pembayaran"
             />
@@ -169,15 +175,15 @@ export default function AdminPaymentsPage() {
                   </td>
                   <td>
                     {payment.proofUrl ? (
-                      <a
-                        href={payment.proofUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block h-12 w-12 overflow-hidden rounded-xl border border-line bg-paper"
+                      <button
+                        type="button"
+                        onClick={() => setPreviewProof(payment.proofUrl)}
+                        aria-label="Lihat bukti pembayaran"
+                        className="block h-12 w-12 cursor-zoom-in overflow-hidden rounded-xl border border-line bg-paper"
                       >
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img src={payment.proofUrl} alt="Bukti pembayaran" className="h-full w-full object-cover" />
-                      </a>
+                      </button>
                     ) : (
                       <span className="grid h-12 w-12 place-items-center rounded-xl border border-dashed border-line bg-paper text-muted">
                         <ReceiptText className="h-4 w-4" />
@@ -213,6 +219,13 @@ export default function AdminPaymentsPage() {
       )}
 
       <PaymentReviewModal paymentId={reviewId} onClose={() => setReviewId(null)} />
+      <ImagePreview
+        open={Boolean(previewProof)}
+        onClose={() => setPreviewProof(null)}
+        src={previewProof}
+        alt="Bukti pembayaran"
+        label="Bukti pembayaran"
+      />
     </div>
   );
 }

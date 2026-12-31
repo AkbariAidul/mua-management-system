@@ -6,7 +6,7 @@ describe("supabase auth fetch", () => {
     vi.unstubAllGlobals();
   });
 
-  it("aborts hung refresh token requests with a non-retryable response", async () => {
+  it("aborts hung refresh token requests with a retryable response", async () => {
     let aborted = false;
     vi.stubGlobal(
       "fetch",
@@ -23,7 +23,7 @@ describe("supabase auth fetch", () => {
       method: "POST",
     });
     expect(aborted).toBe(true);
-    expect(response.status).toBe(400);
+    expect(response.status).toBe(503);
     await expect(response.json()).resolves.toMatchObject({ error_code: "refresh_timeout" });
   });
 

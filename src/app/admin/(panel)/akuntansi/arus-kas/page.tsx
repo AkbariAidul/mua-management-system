@@ -1,11 +1,19 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Check as CheckIcon, TriangleAlert } from "lucide-react";
+import { Fragment, useMemo, useState } from "react";
 import { AccountingTabs } from "@/components/admin/AccountingTabs";
 import { useAdmin } from "@/components/admin/AdminShell";
-import { CsvButton, PeriodBar, monthRange, type DateRange } from "@/components/admin/AdminKit";
-import { Badge, Card, PageHeader } from "@/components/ui";
+import {
+  CsvButton,
+  HintBanner,
+  PeriodBar,
+  ReportCard,
+  ReportTableWrap,
+  StatCard,
+  monthRange,
+  type DateRange,
+} from "@/components/admin/AdminKit";
+import { PageHeader } from "@/components/ui";
 import { CASH_FLOW_LABEL, cashFlowStatement, type CashFlowCategory } from "@/lib/accounting";
 import { formatDateID } from "@/lib/time";
 import { formatIDR } from "@/lib/utils";
@@ -60,102 +68,132 @@ export default function CashFlowPage() {
       <AccountingTabs />
       <PeriodBar range={range} onChange={setRange} />
 
-      <div className="grid gap-4 lg:grid-cols-12">
-        <Card className="overflow-hidden lg:col-span-8">
-          <div className="border-b border-line/70 px-5 py-4 sm:px-6">
-            <p className="eyebrow">Arus kas</p>
-            <h2 className="mt-1.5 font-display text-xl text-ink">
-              Periode {formatDateID(range.from)} sampai {formatDateID(range.to)}
-            </h2>
-          </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <StatCard
+          label="Kas di awal periode"
+          value={formatIDR(report.beginningCash)}
+          hint={`Per ${formatDateID(range.from)}`}
+          tone="ink"
+        />
+        <StatCard
+          label="Arus kas bersih"
+          value={`${report.netChange > 0 ? "+" : ""}${formatIDR(report.netChange)}`}
+          hint={`${totalItems} jurnal kas pada periode ini`}
+          tone={report.netChange >= 0 ? "mint" : "rose"}
+        />
+        <StatCard
+          label="Kas di akhir periode"
+          value={formatIDR(report.computedEndingCash)}
+          hint={`Per ${formatDateID(range.to)}`}
+          tone="sky"
+        />
+      </div>
 
-          <div className="divide-y divide-line/60">
-            {CATEGORY_ORDER.map((key) => {
-              const category = report.categories[key];
-              return (
-                <section key={key} className="px-5 py-4 sm:px-6 sm:py-5">
-                  <div className="flex items-center justify-between gap-3">
-                    <h3 className="text-xs font-medium text-ink-2">{CASH_FLOW_LABEL[key]}</h3>
-                    <Badge tone={category.total > 0 ? "mint" : category.total < 0 ? "rose" : "neutral"}>
-                      {category.total > 0 ? "+" : ""}
-                      {formatIDR(category.total)}
-                    </Badge>
-                  </div>
-                  {category.items.length === 0 ? (
-                    <p className="mt-2.5 text-xs text-muted">Tidak ada mutasi kas pada kelompok ini.</p>
-                  ) : (
-                    <ul className="mt-3 space-y-2">
-                      {category.items.map((item) => (
-                        <li key={`${item.journalId}-${item.number}`} className="flex items-start justify-between gap-4 text-sm">
-                          <div className="min-w-0">
-                            <p className="text-xs font-medium text-ink-2">{item.memo}</p>
-                            <p className="mt-0.5 text-xs text-muted">
-                              {formatDateID(item.date)} · <span className="tabular-nums">{item.number}</span>
-                            </p>
-                          </div>
-                          <span className={`shrink-0 tabular-nums text-xs font-medium ${item.amount < 0 ? "text-danger" : "text-ink"}`}>
+      <HintBanner tone={report.balanced ? "mint" : "rose"}>
+        {report.balanced
+          ? "Kas awal ditambah arus kas bersih sama dengan saldo kas di neraca. Laporan konsisten."
+          : `Selisih ${formatIDR(Math.abs(report.endingCash - report.computedEndingCash))} antara perhitungan arus kas dan saldo buku ${formatIDR(report.endingCash)}. Periksa jurnal manual.`}
+      </HintBanner>
+
+      <ReportCard
+        title={`Arus kas ${formatDateID(range.from)} sampai ${formatDateID(range.to)}`}
+        subtitle="Hanya jurnal yang menyentuh akun bertanda kas atau bank yang masuk laporan ini."
+      >
+        <ReportTableWrap>
+          <table className="data-table min-w-[44rem]">
+            <thead>
+              <tr>
+                <th>Tanggal</th>
+                <th>Nomor jurnal</th>
+                <th>Keterangan</th>
+                <th className="text-right">Nominal</th>
+              </tr>
+            </thead>
+            <tbody>
+              {CATEGORY_ORDER.map((key) => {
+                const category = report.categories[key];
+                const signedTotal = `${category.total > 0 ? "+" : ""}${formatIDR(category.total)}`;
+                return (
+                  <Fragment key={key}>
+                    <tr className="bg-paper">
+                      <td colSpan={3} className="text-xs font-semibold text-ink">
+                        {CASH_FLOW_LABEL[key]}
+                      </td>
+                      <td
+                        className={`text-right tabular-nums text-xs font-semibold ${
+                          category.total < 0 ? "text-danger" : "text-ink"
+                        }`}
+                      >
+                        {signedTotal}
+                      </td>
+                    </tr>
+                    {category.items.length === 0 ? (
+                      <tr>
+                        <td colSpan={4} className="text-xs text-muted">
+                          Tidak ada mutasi kas pada kelompok ini. {CATEGORY_NOTE[key]}
+                        </td>
+                      </tr>
+                    ) : (
+                      category.items.map((item) => (
+                        <tr key={`${item.journalId}-${item.number}`}>
+                          <td className="text-xs whitespace-nowrap text-ink-2">{formatDateID(item.date)}</td>
+                          <td className="tabular-nums text-xs font-medium text-ink-2">{item.number}</td>
+                          <td className="text-xs text-ink-2">{item.memo}</td>
+                          <td
+                            className={`text-right tabular-nums text-xs font-medium ${
+                              item.amount < 0 ? "text-danger" : "text-ink"
+                            }`}
+                          >
                             {item.amount > 0 ? "+" : ""}
                             {formatIDR(item.amount)}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                  <p className="mt-2.5 text-xs text-muted">{CATEGORY_NOTE[key]}</p>
-                </section>
-              );
-            })}
-          </div>
-
-          <div className="border-t border-line/70 bg-paper px-5 py-4 sm:px-6">
-            <dl className="space-y-2 text-sm">
-              <div className="flex justify-between gap-4">
-                <dt className="text-ink-2">Kenaikan (penurunan) kas bersih</dt>
-                <dd className={`tabular-nums text-xs font-medium ${report.netChange < 0 ? "text-danger" : "text-ink"}`}>
+                          </td>
+                        </tr>
+                      ))
+                    )}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+            <tfoot>
+              <tr className="border-t-2 border-line bg-paper font-medium text-ink">
+                <td colSpan={3} className="text-xs">
+                  Kenaikan (penurunan) kas bersih
+                </td>
+                <td
+                  className={`text-right tabular-nums text-xs ${
+                    report.netChange < 0 ? "text-danger" : "text-ink"
+                  }`}
+                >
                   {report.netChange > 0 ? "+" : ""}
                   {formatIDR(report.netChange)}
-                </dd>
-              </div>
-              <div className="flex justify-between gap-4">
-                <dt className="text-ink-2">Kas di awal periode</dt>
-                <dd className="tabular-nums text-xs font-medium text-ink">{formatIDR(report.beginningCash)}</dd>
-              </div>
-              <div className="flex justify-between gap-4 border-t-2 border-line pt-2.5 font-medium text-ink">
-                <dt>Kas di akhir periode</dt>
-                <dd className="tabular-nums text-xs">{formatIDR(report.computedEndingCash)}</dd>
-              </div>
-            </dl>
-          </div>
-        </Card>
+                </td>
+              </tr>
+              <tr className="bg-paper text-ink">
+                <td colSpan={3} className="text-xs">
+                  Kas di awal periode
+                </td>
+                <td className="text-right tabular-nums text-xs font-medium">{formatIDR(report.beginningCash)}</td>
+              </tr>
+              <tr className="border-t-2 border-line bg-ink font-semibold text-white">
+                <td colSpan={3} className="text-xs">
+                  Kas di akhir periode
+                </td>
+                <td className="text-right tabular-nums text-xs">{formatIDR(report.computedEndingCash)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </ReportTableWrap>
+      </ReportCard>
 
-        <div className="space-y-4 lg:col-span-4">
-          <Card className="p-5">
-            <p className="text-xs font-medium text-muted">Kas buku per {formatDateID(range.to)}</p>
-            <p className="mt-2 font-display text-[1.8rem] leading-none text-ink">{formatIDR(report.endingCash)}</p>
-            <div className={`mt-3 flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-xs leading-relaxed ${report.balanced ? "bg-moss-soft text-moss" : "bg-danger-soft text-danger"}`}>
-              {report.balanced ? (
-                <CheckIcon className="mt-0.5 h-4 w-4 shrink-0" />
-              ) : (
-                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-              )}
-              <span>
-                {report.balanced
-                  ? "Kas awal ditambah arus kas bersih sama dengan saldo kas di neraca. Laporan konsisten."
-                  : `Selisih ${formatIDR(Math.abs(report.endingCash - report.computedEndingCash))} antara perhitungan arus kas dan saldo buku. Periksa jurnal manual.`}
-              </span>
-            </div>
-          </Card>
-          <Card className="p-5">
-            <p className="text-sm font-medium text-ink">Cara membaca</p>
-            <ul className="mt-3 space-y-2.5 text-xs leading-relaxed text-muted">
-              <li>• Hanya jurnal yang menyentuh akun bertanda kas/bank yang masuk laporan ini.</li>
-              <li>• Pembayaran klien dan beban operasional masuk aktivitas operasi.</li>
-              <li>• {totalItems} jurnal kas tercatat pada periode ini.</li>
-              <li>• Jurnal nonkas seperti pengakuan pendapatan akrual tidak mengubah kas.</li>
-            </ul>
-          </Card>
-        </div>
-      </div>
+      <HintBanner tone="sky">
+        <span className="font-medium">Cara membaca</span>
+        <ul className="mt-1.5 list-disc space-y-1 pl-4">
+          <li>Pembayaran klien dan beban operasional masuk aktivitas operasi.</li>
+          <li>{totalItems} jurnal kas tercatat pada periode ini.</li>
+          <li>Jurnal nonkas seperti pengakuan pendapatan akrual tidak mengubah kas.</li>
+          <li>{CATEGORY_NOTE.investing} {CATEGORY_NOTE.financing}</li>
+        </ul>
+      </HintBanner>
     </div>
   );
 }

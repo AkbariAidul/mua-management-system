@@ -4,8 +4,8 @@ import { useMemo, useState } from "react";
 import { Check as CheckIcon, Scale, TriangleAlert } from "lucide-react";
 import { AccountingTabs } from "@/components/admin/AccountingTabs";
 import { useAdmin } from "@/components/admin/AdminShell";
-import { CsvButton } from "@/components/admin/AdminKit";
-import { Badge, Card, Field, Input, PageHeader } from "@/components/ui";
+import { CsvButton, HintBanner, ReportCard, ReportTableWrap } from "@/components/admin/AdminKit";
+import { Card, Field, Input, PageHeader } from "@/components/ui";
 import { ACCOUNT_TYPE_LABEL, trialBalance } from "@/lib/accounting";
 import { formatDateID, todayDateKey } from "@/lib/time";
 import { formatIDR } from "@/lib/utils";
@@ -57,71 +57,67 @@ export default function TrialBalancePage() {
       </Card>
 
       {!result.balanced ? (
-        <div className="rounded-xl border border-danger/25 bg-danger-soft p-4 text-sm text-danger">
+        <HintBanner tone="rose">
           Selisih debit dan kredit {formatIDR(Math.abs(result.totalDebit - result.totalCredit))}. Periksa jurnal manual
           terbaru atau hubungi bantuan sebelum melanjutkan laporan.
-        </div>
+        </HintBanner>
       ) : null}
 
-      <Card className="overflow-hidden">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/70 px-4 py-3.5 sm:px-5">
-          <div>
-            <h2 className="text-sm font-medium text-ink">Neraca saldo per {formatDateID(asOf)}</h2>
-            <p className="mt-0.5 text-xs text-muted">Saldo debit dan kredit absolut dari mutasi buku besar.</p>
-          </div>
-          <Badge tone="sky">{sorted.length} akun</Badge>
-        </div>
-        <div className="overflow-x-auto">
-          <table className="w-full min-w-[40rem] text-left text-sm">
+      <ReportCard
+        title={`Neraca saldo per ${formatDateID(asOf)}`}
+        subtitle={`${sorted.length} akun · saldo debit dan kredit absolut dari mutasi buku besar.`}
+      >
+        <ReportTableWrap>
+          <table className="data-table min-w-[44rem]">
             <thead>
-              <tr className="border-b border-line/70 text-xs font-medium text-muted">
-                <th className="px-4 py-2.5 sm:px-5">Kode</th>
-                <th className="px-4 py-2.5">Nama akun</th>
-                <th className="px-4 py-2.5">Tipe</th>
-                <th className="px-4 py-2.5 text-right">Debit</th>
-                <th className="px-4 py-2.5 text-right sm:px-5">Kredit</th>
+              <tr>
+                <th>Kode</th>
+                <th>Nama akun</th>
+                <th>Tipe</th>
+                <th className="text-right">Debit</th>
+                <th className="text-right">Kredit</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-line/50">
+            <tbody>
               {sorted.map((row) => (
                 <tr key={row.account.id} className={row.debit === 0 && row.credit === 0 ? "text-muted" : ""}>
-                  <td className="px-4 py-2.5 tabular-nums text-xs font-medium text-ink-2 sm:px-5">{row.account.code}</td>
-                  <td className="px-4 py-2.5 font-medium text-ink">
+                  <td className="tabular-nums text-xs font-medium text-ink-2">{row.account.code}</td>
+                  <td className="font-medium text-ink">
                     {row.account.name}
                     {!row.account.isActive ? <span className="ml-1.5 text-xs font-normal text-muted">(nonaktif)</span> : null}
                   </td>
-                  <td className="px-4 py-2.5 text-xs text-muted">{ACCOUNT_TYPE_LABEL[row.account.type]}</td>
-                  <td className="px-4 py-2.5 text-right tabular-nums text-xs text-ink">
+                  <td className="text-xs text-muted">{ACCOUNT_TYPE_LABEL[row.account.type]}</td>
+                  <td className="text-right tabular-nums text-xs text-ink">
                     {row.debit !== 0 ? formatIDR(row.debit) : "0"}
                   </td>
-                  <td className="px-4 py-2.5 text-right tabular-nums text-xs text-ink sm:px-5">
+                  <td className="text-right tabular-nums text-xs text-ink">
                     {row.credit !== 0 ? formatIDR(row.credit) : "0"}
                   </td>
                 </tr>
               ))}
               {sorted.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-sm text-muted">
+                  <td colSpan={5} className="py-8 text-center text-sm text-muted">
                     Belum ada saldo pada tanggal ini.
                   </td>
                 </tr>
               ) : null}
             </tbody>
             <tfoot>
-              <tr className="border-t-2 border-line bg-ink font-medium text-white">
-                <td className="px-4 py-3 text-xs sm:px-5" colSpan={3}>
+              <tr className="border-t-2 border-line bg-ink font-semibold text-white">
+                <td className="text-xs" colSpan={3}>
                   <span className="inline-flex items-center gap-1.5">
-                    <Scale className="h-3.5 w-3.5 text-brand" />
+                    <Scale className="h-3.5 w-3.5" />
                     Total
                   </span>
                 </td>
-                <td className="px-4 py-3 text-right tabular-nums text-xs">{formatIDR(result.totalDebit)}</td>
-                <td className="px-4 py-3 text-right tabular-nums text-xs sm:px-5">{formatIDR(result.totalCredit)}</td>
+                <td className="text-right tabular-nums text-xs">{formatIDR(result.totalDebit)}</td>
+                <td className="text-right tabular-nums text-xs">{formatIDR(result.totalCredit)}</td>
               </tr>
             </tfoot>
           </table>
-        </div>
-      </Card>
+        </ReportTableWrap>
+      </ReportCard>
     </div>
   );
 }

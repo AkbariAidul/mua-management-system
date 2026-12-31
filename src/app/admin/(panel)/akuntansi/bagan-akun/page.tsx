@@ -4,8 +4,8 @@ import { useMemo, useState } from "react";
 import { Landmark, Lock, Pencil, Plus } from "lucide-react";
 import { AccountingTabs } from "@/components/admin/AccountingTabs";
 import { useAdmin } from "@/components/admin/AdminShell";
-import { HintBanner } from "@/components/admin/AdminKit";
-import { Badge, Button, Card, Field, Input, Modal, PageHeader, Select, useAction, useToast } from "@/components/ui";
+import { HintBanner, ReportCard, ReportTableWrap } from "@/components/admin/AdminKit";
+import { Badge, Button, Field, Input, Modal, PageHeader, Select, useAction, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
 import { ACCOUNT_TYPE_LABEL, normalBalanceLabel } from "@/lib/accounting";
 import type { Account, AccountInput, AccountType, NormalBalance } from "@/lib/types";
@@ -52,40 +52,35 @@ export default function ChartOfAccountsPage() {
 
       <div className="space-y-4">
         {grouped.map((group) => (
-          <Card key={group.type} className="overflow-hidden">
-            <div className="flex items-center justify-between gap-3 border-b border-line/70 bg-paper px-4 py-3 sm:px-5">
-              <h2 className="text-sm font-medium text-ink">
-                {ACCOUNT_TYPE_LABEL[group.type]}
-                <span className="ml-2 text-xs font-medium text-muted">
-                  saldo normal {normalBalanceLabel(NORMAL_DEFAULT[group.type]).toLowerCase()}
-                </span>
-              </h2>
-              <span className="text-xs font-medium text-muted">{group.accounts.length} akun</span>
-            </div>
+          <ReportCard
+            key={group.type}
+            title={ACCOUNT_TYPE_LABEL[group.type]}
+            subtitle={`Saldo normal ${normalBalanceLabel(NORMAL_DEFAULT[group.type]).toLowerCase()} · ${group.accounts.length} akun`}
+          >
             {group.accounts.length === 0 ? (
-              <p className="px-4 py-5 text-center text-xs text-muted">Belum ada akun pada kelompok ini.</p>
+              <p className="px-5 py-5 text-center text-xs text-muted">Belum ada akun pada kelompok ini.</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[42rem] text-left text-sm">
+              <ReportTableWrap>
+                <table className="data-table min-w-[46rem]">
                   <thead>
-                    <tr className="border-b border-line/70 text-xs font-medium text-muted">
-                      <th className="px-4 py-2.5 sm:px-5">Kode</th>
-                      <th className="px-4 py-2.5">Nama akun</th>
-                      <th className="px-4 py-2.5">Saldo normal</th>
-                      <th className="px-4 py-2.5">Kas</th>
-                      <th className="px-4 py-2.5">Status</th>
-                      <th className="px-4 py-2.5 text-right sm:px-5">Aksi</th>
+                    <tr>
+                      <th>Kode</th>
+                      <th>Nama akun</th>
+                      <th>Saldo normal</th>
+                      <th>Kas</th>
+                      <th>Status</th>
+                      <th className="text-right">Aksi</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-line/60">
+                  <tbody>
                     {group.accounts.map((account) => (
                       <AccountRow key={account.id} account={account} onEdit={() => setEditing(account)} />
                     ))}
                   </tbody>
                 </table>
-              </div>
+              </ReportTableWrap>
             )}
-          </Card>
+          </ReportCard>
         ))}
       </div>
 
@@ -107,8 +102,8 @@ function AccountRow({ account, onEdit }: { account: Account; onEdit: () => void 
 
   return (
     <tr className={account.isActive ? "" : "text-muted"}>
-      <td className="px-4 py-3 tabular-nums text-xs font-medium text-ink-2 sm:px-5">{account.code}</td>
-      <td className="px-4 py-3">
+      <td className="tabular-nums text-xs font-medium text-ink-2">{account.code}</td>
+      <td>
         <span className="font-medium text-ink">{account.name}</span>
         {isSystem ? (
           <Badge tone="neutral" className="ml-2">
@@ -117,8 +112,8 @@ function AccountRow({ account, onEdit }: { account: Account; onEdit: () => void 
           </Badge>
         ) : null}
       </td>
-      <td className="px-4 py-3 text-xs">{normalBalanceLabel(account.normalBalance)}</td>
-      <td className="px-4 py-3 text-xs">
+      <td className="text-xs">{normalBalanceLabel(account.normalBalance)}</td>
+      <td className="text-xs">
         {account.isCash ? (
           <span className="inline-flex items-center gap-1 font-medium text-brand">
             <Landmark className="h-3.5 w-3.5" />
@@ -128,7 +123,7 @@ function AccountRow({ account, onEdit }: { account: Account; onEdit: () => void 
           <span className="text-muted">Bukan kas</span>
         )}
       </td>
-      <td className="px-4 py-3">
+      <td>
         {isSystem ? (
           <Badge tone="mint">Aktif</Badge>
         ) : (
@@ -154,7 +149,7 @@ function AccountRow({ account, onEdit }: { account: Account; onEdit: () => void 
           </button>
         )}
       </td>
-      <td className="px-4 py-3 text-right sm:px-5">
+      <td className="text-right">
         <Button size="sm" variant="outline" className="h-8 px-2.5 text-xs" onClick={onEdit}>
           <Pencil className="h-3 w-3" />
           Edit

@@ -25,12 +25,12 @@ import {
   RecordPaymentModal,
 } from "@/components/admin/PaymentModals";
 import { HintBanner, TableShell } from "@/components/admin/AdminKit";
-import { Badge, Button, Card, CopyButton, EmptyState, Input, LoadingBlock, Modal, PageHeader, Select, useToast } from "@/components/ui";
+import { Badge, Button, Card, CopyButton, EmptyState, ImagePreview, Input, LoadingBlock, Modal, PageHeader, Select, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
-import { BOOKING_STATUS_LABEL, PAYMENT_METHOD_LABEL } from "@/lib/booking";
+import { PAYMENT_METHOD_LABEL } from "@/lib/booking";
 import { formatDateID, formatDateRangeLong, formatDateTimeID, formatTimeRange, toDateKey, todayDateKey } from "@/lib/time";
-import { formatIDR, waLink } from "@/lib/utils";
-import type { Booking, BookingStatus, Payment } from "@/lib/types";
+import { formatIDR, normalizePhone, waLink } from "@/lib/utils";
+import type { BookingStatus, Payment } from "@/lib/types";
 
 export default function AdminBookingPage() {
   return (
@@ -90,6 +90,8 @@ function BookingListPage() {
   const filtered = useMemo(() => {
     if (!snapshot) return [];
     const needle = query.trim().toLowerCase();
+    const digits = needle.replace(/\D/g, "");
+    const phoneNeedle = digits.length >= 2 ? normalizePhone(needle) : "";
     return [...snapshot.bookings]
       .filter((b) => matchesStatus(b.status, statusFilter))
       .filter((b) => {
@@ -104,7 +106,7 @@ function BookingListPage() {
         return (
           b.code.toLowerCase().includes(needle) ||
           b.customerName.toLowerCase().includes(needle) ||
-          b.customerPhone.includes(needle.replace(/\D/g, "")) ||
+          (phoneNeedle.length > 0 && normalizePhone(b.customerPhone).includes(phoneNeedle)) ||
           b.serviceName.toLowerCase().includes(needle)
         );
       })
@@ -562,14 +564,20 @@ function BookingDetailModal({
 }
 
 function PaymentRow({ payment, onReview }: { payment: Payment; onReview: () => void }) {
+  const [preview, setPreview] = useState<string | null>(null);
   return (
     <li className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line/80 bg-white px-3.5 py-3">
       <div className="flex min-w-0 items-center gap-3">
         {payment.proofUrl ? (
-          <a href={payment.proofUrl} target="_blank" rel="noopener noreferrer" className="block h-11 w-11 shrink-0 overflow-hidden rounded-xl border border-line bg-paper">
+          <button
+            type="button"
+            onClick={() => setPreview(payment.proofUrl)}
+            aria-label="Lihat bukti pembayaran"
+            className="block h-11 w-11 shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-line bg-paper"
+          >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={payment.proofUrl} alt="Bukti pembayaran" className="h-full w-full object-cover" />
-          </a>
+          </button>
         ) : (
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-paper text-muted">
             <Copy className="h-4 w-4" />
@@ -599,6 +607,13 @@ function PaymentRow({ payment, onReview }: { payment: Payment; onReview: () => v
           </Button>
         ) : null}
       </div>
+      <ImagePreview
+        open={Boolean(preview)}
+        onClose={() => setPreview(null)}
+        src={preview}
+        alt="Bukti pembayaran"
+        label="Bukti pembayaran"
+      />
     </li>
   );
 }

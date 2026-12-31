@@ -7,6 +7,7 @@ import {
   CalendarCog,
   Clock,
   CreditCard,
+  Database,
   Plus,
   RotateCcw,
   Save,
@@ -21,7 +22,7 @@ import { Button, Card, Field, Input, Modal, NumberInput, PageHeader, Select, Tex
 import { backend } from "@/lib/data";
 import { resetDemoData } from "@/lib/data/demo";
 import { compressImage } from "@/lib/image";
-import { formatBytes, formatIDR, isValidPhone } from "@/lib/utils";
+import { formatBytes, isValidPhone } from "@/lib/utils";
 import {
   formatDateID,
   formatTimeRange,
@@ -76,6 +77,29 @@ export default function AdminSettingsPage() {
         .sort((a, b) => a.code.localeCompare(b.code)),
     [snapshot],
   );
+
+  const dataUsage = useMemo(() => {
+    if (!snapshot) return null;
+    let bytes = 0;
+    try {
+      bytes = new Blob([JSON.stringify(snapshot)]).size;
+    } catch {
+      bytes = 0;
+    }
+    return {
+      bookings: snapshot.bookings.length,
+      payments: snapshot.payments.length,
+      expenses: snapshot.expenses.length,
+      journals: snapshot.journals.length,
+      accounts: snapshot.accounts.length,
+      gallery: snapshot.galleryItems.length,
+      reviews: snapshot.reviews.length,
+      proofs:
+        snapshot.payments.filter((p) => Boolean(p.proofUrl)).length +
+        snapshot.expenses.filter((e) => Boolean(e.receiptUrl)).length,
+      bytes,
+    };
+  }, [snapshot]);
 
   if (!snapshot || !form || !hours) return null;
 
@@ -660,11 +684,11 @@ export default function AdminSettingsPage() {
       {/* Lain-lain */}
       <Card id="lain" className="scroll-mt-24 p-5 sm:p-6">
         <div className="flex items-start gap-3">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-danger-soft text-danger">
-            <RotateCcw className="h-5 w-5" />
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-deep">
+            <Database className="h-5 w-5" />
           </span>
           <div>
-            <h2 className="text-base font-medium text-ink">Data & status backend</h2>
+            <h2 className="text-base font-medium text-ink">Data dan penyimpanan aplikasi</h2>
             <p className="mt-0.5 text-xs text-muted">
               {snapshot ? `${snapshot.bookings.length} booking · ${snapshot.journals.length} jurnal · ${snapshot.accounts.length} akun` : ""}
             </p>
@@ -673,12 +697,53 @@ export default function AdminSettingsPage() {
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
           <div className="rounded-xl border border-line bg-paper p-4">
-            <p className="text-sm font-medium text-ink">Mode data: {backend.isDemo ? "Demo (browser)" : "Supabase (cloud)"}</p>
+            <p className="text-sm font-medium text-ink">
+              Penyimpanan: {backend.isDemo ? "di browser ini" : "cloud Supabase"}
+            </p>
             <p className="mt-1 text-xs leading-relaxed text-muted">
               {backend.isDemo
-                ? "Semua data disimpan di localStorage browser ini saja. Cocok untuk mencoba alur tanpa akun Supabase. Data tidak pindah ke perangkat lain."
-                : "Data tersimpan di proyek Supabase dan tersinkron ke semua perangkat admin. Bukti bayar ada di bucket privat."}
+                ? "Semua data disimpan di penyimpanan browser ini saja. Cocok untuk mencoba alur tanpa akun Supabase. Data tidak pindah ke perangkat lain."
+                : "Data tersimpan di cloud Supabase dan tersinkron ke semua perangkat admin. Bukti bayar dan struk disimpan di penyimpanan gambar privat."}
             </p>
+            {dataUsage ? (
+              <>
+                <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {[
+                    ["Booking", dataUsage.bookings],
+                    ["Pembayaran", dataUsage.payments],
+                    ["Beban", dataUsage.expenses],
+                    ["Jurnal", dataUsage.journals],
+                    ["Akun", dataUsage.accounts],
+                    ["Galeri", dataUsage.gallery],
+                    ["Ulasan", dataUsage.reviews],
+                  ].map(([label, count]) => (
+                    <div key={String(label)} className="rounded-lg border border-line bg-white px-2.5 py-2">
+                      <p className="text-[0.65rem] font-medium text-muted">{label}</p>
+                      <p className="mt-0.5 tabular-nums text-sm font-semibold text-ink">{count}</p>
+                    </div>
+                  ))}
+                </div>
+                <p className="mt-3 text-xs leading-relaxed text-ink-2">
+                  Perkiraan ukuran data yang tampil:{" "}
+                  <span className="font-medium">{formatBytes(dataUsage.bytes)}</span> · {dataUsage.proofs} foto bukti dan struk.
+                </p>
+                <p className="mt-1.5 text-xs leading-relaxed text-muted">
+                  {backend.isDemo
+                    ? "Perkiraan ini dihitung dari data di browser, bukan tagihan atau kuota resmi."
+                    : "Aplikasi belum dapat membaca sisa kuota Supabase secara langsung. Angka di atas adalah perkiraan dari data yang tampil, bukan laporan resmi. Lihat dasbor Supabase bagian Usage untuk pemakaian dan sisa kuota resmi."}
+                </p>
+                {!backend.isDemo ? (
+                  <a
+                    href="https://supabase.com/dashboard"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-block text-xs font-medium text-brand hover:underline"
+                  >
+                    Buka dasbor Supabase
+                  </a>
+                ) : null}
+              </>
+            ) : null}
             {backend.isDemo ? (
               <Button size="sm" variant="outline" className="mt-3 text-danger hover:bg-danger-soft" onClick={() => setResetOpen(true)}>
                 <RotateCcw className="h-3.5 w-3.5" />

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -8,7 +8,6 @@ import {
   Banknote,
   Check as CheckIcon,
   Clock,
-  Copy,
   Info,
   Landmark,
   QrCode,
@@ -22,14 +21,14 @@ import { PublicShell, usePublicData } from "@/components/public/PublicShell";
 import { useRealtimeRefresh } from "@/lib/hooks";
 import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { ImageDropzone } from "@/components/ImageDropzone";
-import { Badge, Button, Card, CopyButton, Field, Input, LoadingBlock, Textarea, useToast } from "@/components/ui";
+import { Badge, Button, Card, CopyButton, Field, ImagePreview, Input, LoadingBlock, Textarea, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
 import {
   BOOKING_STATUS_LABEL,
   PAYMENT_METHOD_LABEL,
   PAYMENT_STATUS_LABEL,
 } from "@/lib/booking";
-import { formatDateID, formatDateRangeLong, formatDateTimeID, formatTimeRange, toTimeKey } from "@/lib/time";
+import { formatDateRangeLong, formatDateTimeID, toTimeKey } from "@/lib/time";
 import { compressProof } from "@/lib/image";
 import { formatIDR, formatBytes, waLink } from "@/lib/utils";
 import type { Booking, BookingWithPayments, Payment, PaymentMethod } from "@/lib/types";
@@ -256,6 +255,7 @@ function StatusContent({
   const [statusUrl, setStatusUrl] = useState("");
   const [showTokenForm, setShowTokenForm] = useState(false);
   const [tokenInput, setTokenInput] = useState("");
+  const [previewProof, setPreviewProof] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined") setStatusUrl(`${window.location.origin}/booking/status/?token=${token}`);
@@ -475,10 +475,15 @@ function StatusContent({
                   <div className="mt-4 rounded-xl border border-moss/25 bg-moss-soft p-4">
                     <div className="flex items-start gap-3">
                       {pendingPayment.proofUrl ? (
-                        <a href={pendingPayment.proofUrl} target="_blank" rel="noopener noreferrer" className="block h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-moss/25 bg-white">
+                        <button
+                          type="button"
+                          onClick={() => setPreviewProof(pendingPayment.proofUrl)}
+                          aria-label="Lihat pratinjau bukti pembayaran"
+                          className="block h-16 w-16 shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-moss/25 bg-white"
+                        >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={pendingPayment.proofUrl} alt="Pratinjau bukti pembayaran" className="h-full w-full object-cover" />
-                        </a>
+                        </button>
                       ) : (
                         <span className="grid h-16 w-16 shrink-0 place-items-center rounded-xl bg-white text-moss">
                           <ReceiptText className="h-6 w-6" />
@@ -580,10 +585,15 @@ function StatusContent({
                     <div key={payment.id} className="flex items-center justify-between gap-3 rounded-xl border border-line/80 bg-white px-3.5 py-3">
                       <div className="flex min-w-0 items-center gap-3">
                         {payment.proofUrl ? (
-                          <a href={payment.proofUrl} target="_blank" rel="noopener noreferrer" className="block h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-line bg-paper">
+                          <button
+                            type="button"
+                            onClick={() => setPreviewProof(payment.proofUrl)}
+                            aria-label="Lihat bukti pembayaran"
+                            className="block h-10 w-10 shrink-0 cursor-zoom-in overflow-hidden rounded-lg border border-line bg-paper"
+                          >
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img src={payment.proofUrl} alt="Bukti pembayaran" className="h-full w-full object-cover" />
-                          </a>
+                          </button>
                         ) : (
                           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-paper text-muted">
                             <Banknote className="h-4 w-4" />
@@ -719,6 +729,13 @@ function StatusContent({
           Chat owner via WhatsApp
         </a>
       </p>
+      <ImagePreview
+        open={Boolean(previewProof)}
+        onClose={() => setPreviewProof(null)}
+        src={previewProof}
+        alt="Bukti pembayaran"
+        label="Bukti pembayaran"
+      />
     </div>
   );
 }

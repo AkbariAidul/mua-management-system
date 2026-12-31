@@ -14,6 +14,7 @@ import {
   type SelectHTMLAttributes,
   type TextareaHTMLAttributes,
 } from "react";
+import { createPortal } from "react-dom";
 import { AlertTriangle, Check as CheckIcon, Info, X, Loader2, Inbox } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -293,6 +294,74 @@ export function Modal({
         ) : null}
       </div>
     </div>
+  );
+}
+
+/* ------------------------------ Image preview ------------------------------ */
+
+export function ImagePreview({
+  open,
+  onClose,
+  src,
+  alt,
+  label,
+}: {
+  open: boolean;
+  onClose: () => void;
+  src: string | null | undefined;
+  alt: string;
+  label?: string;
+}) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopImmediatePropagation();
+        onClose();
+      }
+    };
+    document.addEventListener("keydown", onKey, true);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey, true);
+      document.body.style.overflow = prev;
+    };
+  }, [open, onClose]);
+
+  if (!open || !src || typeof document === "undefined") return null;
+  const closeOnBackdrop = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (event.target === event.currentTarget) onClose();
+  };
+
+  return createPortal(
+    <div
+      className="fixed inset-0 z-[100] flex flex-col bg-ink/95"
+      role="dialog"
+      aria-modal="true"
+      aria-label={label ?? alt}
+      onMouseDown={closeOnBackdrop}
+    >
+      <div className="flex items-center justify-between gap-4 px-4 py-4 text-white sm:px-6">
+        <p className="min-w-0 truncate text-sm font-medium">{label ?? alt}</p>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Tutup pratinjau"
+          className="grid h-10 w-10 shrink-0 place-items-center rounded-full border border-white/20 text-white transition-colors hover:bg-white/10"
+        >
+          <X className="h-5 w-5" />
+        </button>
+      </div>
+      <div
+        className="flex flex-1 items-center justify-center overflow-hidden px-3 pb-6 sm:px-10"
+        onMouseDown={closeOnBackdrop}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={src} alt={alt} className="max-h-full max-w-full rounded-lg object-contain" />
+      </div>
+    </div>,
+    document.body,
   );
 }
 

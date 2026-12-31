@@ -5,7 +5,7 @@ import { Plus, ReceiptText, RotateCcw, Trash2 } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminShell";
 import { HintBanner, StatCard, TableShell } from "@/components/admin/AdminKit";
 import { ImageDropzone } from "@/components/ImageDropzone";
-import { Badge, Button, EmptyState, Field, Input, Modal, PageHeader, Select, Textarea, useAction, useToast } from "@/components/ui";
+import { Badge, Button, EmptyState, Field, ImagePreview, Input, Modal, PageHeader, Select, Textarea, useAction, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
 import { compressImage } from "@/lib/image";
 import { formatDateID, formatDateTimeID, todayDateKey } from "@/lib/time";
@@ -17,6 +17,7 @@ export default function AdminExpensesPage() {
   const { busy, run } = useAction();
   const [formOpen, setFormOpen] = useState(false);
   const [voiding, setVoiding] = useState<Expense | null>(null);
+  const [previewReceipt, setPreviewReceipt] = useState<string | null>(null);
 
   const accountMap = useMemo(() => new Map((snapshot?.accounts ?? []).map((a) => [a.id, a])), [snapshot]);
   const journalMap = useMemo(() => new Map((snapshot?.journals ?? []).map((j) => [j.id, j])), [snapshot]);
@@ -99,15 +100,15 @@ export default function AdminExpensesPage() {
                   <td>
                     <div className="flex items-center gap-2.5">
                       {expense.receiptUrl ? (
-                        <a
-                          href={expense.receiptUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block h-10 w-10 shrink-0 overflow-hidden rounded-lg border border-line bg-paper"
+                        <button
+                          type="button"
+                          onClick={() => setPreviewReceipt(expense.receiptUrl)}
+                          aria-label="Lihat struk beban"
+                          className="block h-10 w-10 shrink-0 cursor-zoom-in overflow-hidden rounded-lg border border-line bg-paper"
                         >
                           {/* eslint-disable-next-line @next/next/no-img-element */}
                           <img src={expense.receiptUrl} alt="Struk beban" className="h-full w-full object-cover" />
-                        </a>
+                        </button>
                       ) : (
                         <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg bg-paper text-muted">
                           <ReceiptText className="h-4 w-4" />
@@ -148,6 +149,14 @@ export default function AdminExpensesPage() {
           </tbody>
         </TableShell>
       )}
+
+      <ImagePreview
+        open={Boolean(previewReceipt)}
+        onClose={() => setPreviewReceipt(null)}
+        src={previewReceipt}
+        alt="Struk beban"
+        label="Struk beban"
+      />
 
       {formOpen ? (
         <ExpenseFormModal

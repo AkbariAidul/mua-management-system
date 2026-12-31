@@ -1,11 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Check as CheckIcon, TriangleAlert } from "lucide-react";
 import { AccountingTabs } from "@/components/admin/AccountingTabs";
 import { useAdmin } from "@/components/admin/AdminShell";
-import { CsvButton, PeriodBar, monthRange, type DateRange } from "@/components/admin/AdminKit";
-import { Card, PageHeader } from "@/components/ui";
+import {
+  CsvButton,
+  HintBanner,
+  PeriodBar,
+  ReportCard,
+  ReportTableWrap,
+  monthRange,
+  type DateRange,
+} from "@/components/admin/AdminKit";
+import { PageHeader } from "@/components/ui";
 import { equityStatement } from "@/lib/accounting";
 import { formatDateID } from "@/lib/time";
 import { formatIDR } from "@/lib/utils";
@@ -31,8 +38,12 @@ export default function EquityStatementPage() {
     ["Modal akhir", report.computedEndingEquity],
   ];
 
-  const rows: Array<{ label: string; note?: string; amount: number; bold?: boolean; negative?: boolean }> = [
-    { label: "Modal awal", note: `Per ${formatDateID(range.from, { day: "numeric", month: "long", year: "numeric" })} sebelum periode`, amount: report.beginningEquity },
+  const rows: Array<{ label: string; note?: string; amount: number; negative?: boolean }> = [
+    {
+      label: "Modal awal",
+      note: `Per ${formatDateID(range.from, { day: "numeric", month: "long", year: "numeric" })} sebelum periode`,
+      amount: report.beginningEquity,
+    },
     { label: "Setoran modal", note: "Tambahan modal pemilik", amount: report.contributions },
     { label: "Prive / penarikan", note: "Pengambilan pribadi pemilik", amount: -report.drawings, negative: true },
     { label: "Laba (rugi) bersih periode", note: "Dari laporan laba rugi periode ini", amount: report.netIncome },
@@ -48,76 +59,72 @@ export default function EquityStatementPage() {
       <AccountingTabs />
       <PeriodBar range={range} onChange={setRange} />
 
-      <div className="grid gap-5 lg:grid-cols-12">
-        <Card className="overflow-hidden lg:col-span-8">
-          <div className="border-b border-line/70 px-5 py-4 sm:px-6">
-            <p className="eyebrow">Perubahan modal</p>
-            <h2 className="mt-1.5 font-display text-xl text-ink">
-              Periode {formatDateID(range.from)} sampai {formatDateID(range.to)}
-            </h2>
-          </div>
-          <div className="p-5 sm:p-6">
-            <dl className="divide-y divide-line/60 text-sm">
+      <HintBanner tone={report.balanced ? "mint" : "rose"}>
+        {report.balanced ? (
+          "Modal akhir hasil perhitungan sama dengan total ekuitas di neraca per tanggal akhir periode."
+        ) : (
+          <>
+            Modal akhir hasil perhitungan ({formatIDR(report.computedEndingEquity)}) berbeda dengan ekuitas di neraca (
+            {formatIDR(report.endingEquity)}). Selisih{" "}
+            {formatIDR(Math.abs(report.computedEndingEquity - report.endingEquity))}. Periksa jurnal manual pada
+            periode ini.
+          </>
+        )}
+      </HintBanner>
+
+      <ReportCard
+        title={`Perubahan modal ${formatDateID(range.from)} sampai ${formatDateID(range.to)}`}
+        subtitle="Modal awal ditambah setoran, dikurangi prive, ditambah laba atau rugi bersih periode."
+      >
+        <ReportTableWrap>
+          <table className="data-table min-w-[44rem]">
+            <thead>
+              <tr>
+                <th>Komponen</th>
+                <th>Catatan</th>
+                <th className="text-right">Nominal</th>
+              </tr>
+            </thead>
+            <tbody>
               {rows.map((row) => (
-                <div key={row.label} className="flex items-start justify-between gap-4 py-3">
-                  <div>
-                    <dt className="font-medium text-ink">{row.label}</dt>
-                    {row.note ? <dd className="mt-0.5 text-xs text-muted">{row.note}</dd> : null}
-                  </div>
-                  <dd className={`shrink-0 tabular-nums text-xs font-medium ${row.negative ? "text-danger" : "text-ink"}`}>
+                <tr key={row.label}>
+                  <td className="font-medium text-ink">{row.label}</td>
+                  <td className="text-xs text-muted">{row.note}</td>
+                  <td
+                    className={`text-right tabular-nums text-xs font-medium ${
+                      row.negative ? "text-danger" : "text-ink"
+                    }`}
+                  >
                     {row.negative && row.amount !== 0 ? "(" : ""}
                     {formatIDR(Math.abs(row.amount))}
                     {row.negative && row.amount !== 0 ? ")" : ""}
-                  </dd>
-                </div>
+                  </td>
+                </tr>
               ))}
-            </dl>
-            <div className="mt-4 flex items-center justify-between gap-4 rounded-xl bg-ink px-4 py-4 text-white sm:px-5">
-              <div>
-                <p className="text-xs font-medium text-white/60">Modal akhir</p>
-                <p className="mt-1 font-display text-2xl leading-none sm:text-[1.7rem]">
-                  {formatIDR(report.computedEndingEquity)}
-                </p>
-              </div>
-              <span className="text-xs font-medium text-white/65">
-                Per {formatDateID(range.to)}
-              </span>
-            </div>
-          </div>
-        </Card>
+            </tbody>
+            <tfoot>
+              <tr className="border-t-2 border-line bg-ink font-semibold text-white">
+                <td colSpan={2} className="text-xs">
+                  Modal akhir per {formatDateID(range.to)}
+                </td>
+                <td className="text-right tabular-nums text-xs">{formatIDR(report.computedEndingEquity)}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </ReportTableWrap>
+      </ReportCard>
 
-        <div className="space-y-4 lg:col-span-4">
-          <Card className="p-5">
-            <p className="text-sm font-medium text-ink">Cek keseimbangan</p>
-            <div className={`mt-3 flex items-start gap-2.5 rounded-xl px-3.5 py-3 text-xs leading-relaxed ${report.balanced ? "bg-moss-soft text-moss" : "bg-danger-soft text-danger"}`}>
-              {report.balanced ? (
-                <CheckIcon className="mt-0.5 h-4 w-4 shrink-0" />
-              ) : (
-                <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0" />
-              )}
-              <span>
-                {report.balanced ? (
-                  "Modal akhir hasil perhitungan sama dengan total ekuitas di neraca per tanggal akhir periode."
-                ) : (
-                  <>
-                    Modal akhir hasil perhitungan ({formatIDR(report.computedEndingEquity)}) berbeda dengan ekuitas di neraca (
-                    {formatIDR(report.endingEquity)}). Selisih {formatIDR(Math.abs(report.computedEndingEquity - report.endingEquity))}.
-                    Periksa jurnal manual pada periode ini.
-                  </>
-                )}
-              </span>
-            </div>
-          </Card>
-          <Card className="p-5">
-            <p className="text-sm font-medium text-ink">Catatan</p>
-            <ul className="mt-3 space-y-2.5 text-xs leading-relaxed text-muted">
-              <li>• Prive adalah penarikan aset usaha oleh pemilik. Catat lewat jurnal manual: Dr Prive / Cr Kas atau Bank.</li>
-              <li>• Tambahkan akun ekuitas bernama Prive di Bagan akun (tipe Ekuitas, saldo normal Debit) agar tidak tercampur modal.</li>
-              <li>• Laba bersih di sini memakai angka akrual, sama dengan laporan laba rugi periode yang dipilih.</li>
-            </ul>
-          </Card>
-        </div>
-      </div>
+      <HintBanner tone="sky">
+        <span className="font-medium">Catatan</span>
+        <ul className="mt-1.5 list-disc space-y-1 pl-4">
+          <li>Prive adalah penarikan aset usaha oleh pemilik. Catat lewat jurnal manual: Dr Prive / Cr Kas atau Bank.</li>
+          <li>
+            Tambahkan akun ekuitas bernama Prive di Bagan akun (tipe Ekuitas, saldo normal Debit) agar tidak tercampur
+            modal.
+          </li>
+          <li>Laba bersih di sini memakai angka akrual, sama dengan laporan laba rugi periode yang dipilih.</li>
+        </ul>
+      </HintBanner>
     </div>
   );
 }

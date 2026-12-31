@@ -30,6 +30,19 @@ export function toTimeKey(value: string | Date): string {
   return `${get("hour")}:${get("minute")}`;
 }
 
+export function toClockKey(value: string | Date): string {
+  const date = typeof value === "string" ? new Date(value) : value;
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: TZ,
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("hour")}:${get("minute")}:${get("second")}`;
+}
+
 /** Combines WITA date and HH:mm into an ISO UTC timestamp. */
 export function localDateTimeToIso(dateKey: string, time: string): string {
   const normalized = time.length === 5 ? time : time.slice(0, 5);

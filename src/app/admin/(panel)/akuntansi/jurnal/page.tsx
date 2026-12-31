@@ -4,8 +4,8 @@ import { useMemo, useState } from "react";
 import { ArrowLeftRight, BookOpenText, Lock, Plus, Search, Trash2 } from "lucide-react";
 import { AccountingTabs } from "@/components/admin/AccountingTabs";
 import { useAdmin } from "@/components/admin/AdminShell";
-import { CsvButton, HintBanner, PeriodBar, yearRange, type DateRange } from "@/components/admin/AdminKit";
-import { Badge, Button, Card, EmptyState, Field, Input, Modal, PageHeader, Select, useAction, useToast } from "@/components/ui";
+import { CsvButton, HintBanner, PeriodBar, ReportTableWrap, yearRange, type DateRange } from "@/components/admin/AdminKit";
+import { Badge, Button, Card, EmptyState, Field, Input, Modal, PageHeader, Select, useAction } from "@/components/ui";
 import { backend } from "@/lib/data";
 import {
   ACCOUNT_TYPE_LABEL,
@@ -53,9 +53,27 @@ export default function GeneralJournalPage() {
     return [...(snapshot?.journals ?? [])]
       .filter((j) => j.date >= range.from && j.date <= range.to)
       .filter((j) => (source === "all" ? true : j.source === source))
-      .filter((j) => !needle || j.number.toLowerCase().includes(needle) || j.memo.toLowerCase().includes(needle))
+      .filter((j) => {
+        if (!needle) return true;
+        if (
+          j.number.toLowerCase().includes(needle) ||
+          j.memo.toLowerCase().includes(needle) ||
+          (j.createdBy ?? "").toLowerCase().includes(needle) ||
+          JOURNAL_SOURCE_LABEL[j.source].toLowerCase().includes(needle)
+        ) {
+          return true;
+        }
+        return (linesByJournal.get(j.id) ?? []).some((line) => {
+          const account = accountMap.get(line.accountId);
+          return (
+            line.memo.toLowerCase().includes(needle) ||
+            (account?.code ?? "").toLowerCase().includes(needle) ||
+            (account?.name ?? "").toLowerCase().includes(needle)
+          );
+        });
+      })
       .sort((a, b) => b.date.localeCompare(a.date) || b.number.localeCompare(a.number));
-  }, [snapshot, range, source, query]);
+  }, [snapshot, range, source, query, linesByJournal, accountMap]);
 
   if (!snapshot) return null;
 
@@ -109,7 +127,7 @@ export default function GeneralJournalPage() {
           <Input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari nomor / keterangan…"
+            placeholder="Cari nomor, keterangan, akun, atau memo…"
             className="h-9 w-48 py-1.5 pl-8 text-xs"
             aria-label="Cari jurnal"
           />
@@ -155,7 +173,7 @@ export default function GeneralJournalPage() {
             const canReverse = !isReversed && journal.source !== "reversal" && !closed;
             return (
               <Card key={journal.id} className="overflow-hidden">
-                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line/70 px-4 py-3.5 sm:px-5">
+                <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4 sm:px-6">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="tabular-nums text-xs font-medium text-ink">{journal.number}</span>
@@ -190,33 +208,33 @@ export default function GeneralJournalPage() {
                     Balik
                   </Button>
                 </div>
-                <div className="overflow-x-auto">
-                  <table className="w-full min-w-[36rem] text-left text-sm">
+                <ReportTableWrap>
+                  <table className="data-table min-w-[40rem]">
                     <thead>
-                      <tr className="border-b border-line/60 text-xs font-medium text-muted">
-                        <th className="px-4 py-2 sm:px-5">Akun</th>
-                        <th className="px-4 py-2">Keterangan baris</th>
-                        <th className="px-4 py-2 text-right">Debit</th>
-                        <th className="px-4 py-2 text-right sm:px-5">Kredit</th>
+                      <tr>
+                        <th>Akun</th>
+                        <th>Keterangan baris</th>
+                        <th className="text-right">Debit</th>
+                        <th className="text-right">Kredit</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-line/50">
+                    <tbody>
                       {lines.map((line) => {
                         const account = accountMap.get(line.accountId);
                         return (
                           <tr key={line.id}>
-                            <td className="px-4 py-2.5 sm:px-5">
+                            <td>
                               <span className="tabular-nums text-xs font-medium text-muted">{account?.code ?? "?"}</span>{" "}
                               <span className="font-medium text-ink">{account?.name ?? "Akun tidak ditemukan"}</span>
                               {account ? (
                                 <span className="ml-1.5 text-xs text-muted">({ACCOUNT_TYPE_LABEL[account.type]})</span>
                               ) : null}
                             </td>
-                            <td className="px-4 py-2.5 text-xs text-muted">{line.memo || "Tanpa memo"}</td>
-                            <td className="px-4 py-2.5 text-right tabular-nums text-xs font-medium text-ink">
+                            <td className="text-xs text-muted">{line.memo || "Tanpa memo"}</td>
+                            <td className="text-right tabular-nums text-xs font-medium text-ink">
                               {line.debit > 0 ? formatIDR(line.debit) : "0"}
                             </td>
-                            <td className="px-4 py-2.5 text-right tabular-nums text-xs font-medium text-ink sm:px-5">
+                            <td className="text-right tabular-nums text-xs font-medium text-ink">
                               {line.credit > 0 ? formatIDR(line.credit) : "0"}
                             </td>
                           </tr>
@@ -224,16 +242,16 @@ export default function GeneralJournalPage() {
                       })}
                     </tbody>
                     <tfoot>
-                      <tr className="border-t border-line bg-paper font-medium text-ink">
-                        <td className="px-4 py-2.5 text-xs sm:px-5" colSpan={2}>
+                      <tr className="border-t-2 border-line bg-ink font-semibold text-white">
+                        <td className="text-xs" colSpan={2}>
                           Total{totalDebit !== totalCredit ? " (tidak seimbang!)" : ""}
                         </td>
-                        <td className="px-4 py-2.5 text-right tabular-nums text-xs">{formatIDR(totalDebit)}</td>
-                        <td className="px-4 py-2.5 text-right tabular-nums text-xs sm:px-5">{formatIDR(totalCredit)}</td>
+                        <td className="text-right tabular-nums text-xs">{formatIDR(totalDebit)}</td>
+                        <td className="text-right tabular-nums text-xs">{formatIDR(totalCredit)}</td>
                       </tr>
                     </tfoot>
                   </table>
-                </div>
+                </ReportTableWrap>
               </Card>
             );
           })}

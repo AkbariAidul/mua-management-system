@@ -54,6 +54,15 @@
     background: var(--color-brand-soft-deep);
     color: var(--color-ink);
   }
+  * {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  *::-webkit-scrollbar {
+    display: none;
+    width: 0;
+    height: 0;
+  }
   button,
   [role="button"],
   a {

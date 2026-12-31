@@ -4,8 +4,8 @@ import { useMemo, useState } from "react";
 import { CalendarX2, ClipboardCheck, Info, Lock, LockKeyhole, RotateCcw } from "lucide-react";
 import { AccountingTabs } from "@/components/admin/AccountingTabs";
 import { useAdmin } from "@/components/admin/AdminShell";
-import { HintBanner } from "@/components/admin/AdminKit";
-import { Badge, Button, Card, EmptyState, Modal, PageHeader, Select, useAction } from "@/components/ui";
+import { HintBanner, ReportCard, ReportTableWrap } from "@/components/admin/AdminKit";
+import { Badge, Button, Field, Modal, PageHeader, Select, useAction } from "@/components/ui";
 import { backend } from "@/lib/data";
 import { balanceSheet, currentPeriod, incomeStatement, isPeriodClosed } from "@/lib/accounting";
 import { formatDateTimeID, monthLabel, previousPeriod } from "@/lib/time";
@@ -66,24 +66,21 @@ export default function ClosingPage() {
           <Info className="h-4 w-4" /> Singkatnya
         </span>
         <span className="mt-1 block">
-          Tutup buku di sini adalah <strong>penguncian periode</strong>: setelah periode ditutup, tidak ada jurnal otomatis
-          maupun manual yang bisa dibuat dengan tanggal di dalam periode itu. Laba bersih periode tetap tampil di neraca
-          sebagai bagian ekuitas (laba belum ditutup), jadi laporan tetap seimbang tanpa jurnal penutup rumit.
+          Tutup buku di sini adalah <strong>penguncian periode</strong>: setelah periode ditutup, tidak ada jurnal
+          otomatis maupun manual yang bisa dibuat dengan tanggal di dalam periode itu. Laba bersih periode tetap tampil
+          di neraca sebagai bagian ekuitas (laba belum ditutup), jadi laporan tetap seimbang tanpa jurnal penutup
+          rumit.
         </span>
       </HintBanner>
 
       <div className="grid gap-5 lg:grid-cols-12">
-        <Card className="overflow-hidden lg:col-span-7">
-          <div className="border-b border-line/70 px-5 py-4 sm:px-6">
-            <p className="eyebrow">
-              <LockKeyhole className="h-3.5 w-3.5" />
-              Kunci periode
-            </p>
-            <h2 className="mt-1.5 font-display text-xl text-ink">Tutup satu bulan</h2>
-          </div>
+        <ReportCard
+          className="lg:col-span-7"
+          title="Tutup satu bulan"
+          subtitle="Pilih periode yang sudah selesai. Bulan berjalan belum bisa ditutup sampai bulan berikutnya dimulai."
+        >
           <div className="space-y-4 p-5 sm:p-6">
-            <div>
-              <p className="label">Pilih periode (bulan)</p>
+            <Field label="Pilih periode (bulan)">
               <Select value={candidate} onChange={(e) => setCandidate(e.target.value)} className="max-w-xs">
                 {periodOptions.map((period) => {
                   const isClosed = isPeriodClosed(period, closed);
@@ -96,32 +93,57 @@ export default function ClosingPage() {
                   );
                 })}
               </Select>
-              <p className="mt-1.5 text-xs text-muted">
-                Bulan berjalan ({monthLabel(current)}) belum bisa ditutup sampai bulan berikutnya dimulai.
-              </p>
-            </div>
+            </Field>
+            <p className="text-xs text-muted">
+              Bulan berjalan ({monthLabel(current)}) belum bisa ditutup sampai bulan berikutnya dimulai.
+            </p>
+          </div>
 
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="rounded-xl border border-line bg-paper p-3.5">
-                <p className="text-xs font-medium text-muted">Pendapatan</p>
-                <p className="mt-1 tabular-nums text-sm font-medium text-ink">{formatIDR(preview.income.totalRevenue)}</p>
-              </div>
-              <div className="rounded-xl border border-line bg-paper p-3.5">
-                <p className="text-xs font-medium text-muted">Beban</p>
-                <p className="mt-1 tabular-nums text-sm font-medium text-ink">{formatIDR(preview.income.totalExpense)}</p>
-              </div>
-              <div className="rounded-xl border border-line bg-paper p-3.5">
-                <p className="text-xs font-medium text-muted">Laba bersih</p>
-                <p className={`mt-1 tabular-nums text-sm font-medium ${preview.income.netIncome < 0 ? "text-danger" : "text-ink"}`}>
-                  {formatIDR(preview.income.netIncome)}
-                </p>
-              </div>
-            </div>
+          <ReportTableWrap>
+            <table className="data-table min-w-[32rem]">
+              <thead>
+                <tr>
+                  <th>Ringkasan periode {monthLabel(candidate)}</th>
+                  <th className="text-right">Nominal</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td className="font-medium text-ink">Pendapatan</td>
+                  <td className="text-right tabular-nums text-xs font-medium text-ink">
+                    {formatIDR(preview.income.totalRevenue)}
+                  </td>
+                </tr>
+                <tr>
+                  <td className="font-medium text-ink">Beban</td>
+                  <td className="text-right tabular-nums text-xs font-medium text-ink">
+                    {formatIDR(preview.income.totalExpense)}
+                  </td>
+                </tr>
+                <tr className="bg-paper">
+                  <td className="text-xs font-semibold text-ink">
+                    {preview.income.netIncome >= 0 ? "Laba bersih" : "Rugi bersih"}
+                  </td>
+                  <td
+                    className={`text-right tabular-nums text-xs font-semibold ${
+                      preview.income.netIncome < 0 ? "text-danger" : "text-ink"
+                    }`}
+                  >
+                    {formatIDR(preview.income.netIncome)}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </ReportTableWrap>
 
+          <div className="space-y-4 p-5 sm:p-6">
             <ul className="space-y-2 text-xs leading-relaxed text-ink-2">
               <li className="flex items-start gap-2">
                 <ClipboardCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
-                <span>{preview.journalCount} jurnal tercatat pada periode {monthLabel(candidate)}. Total aset per akhir periode {formatIDR(preview.bs.totalAssets)}.</span>
+                <span>
+                  {preview.journalCount} jurnal tercatat pada periode {monthLabel(candidate)}. Total aset per akhir
+                  periode {formatIDR(preview.bs.totalAssets)}.
+                </span>
               </li>
               <li className="flex items-start gap-2">
                 <ClipboardCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
@@ -146,56 +168,73 @@ export default function ClosingPage() {
               </Button>
             )}
           </div>
-        </Card>
+        </ReportCard>
 
         <div className="space-y-4 lg:col-span-5">
-          <Card className="p-5">
-            <p className="text-sm font-medium text-ink">Aturan penting</p>
-            <ul className="mt-3 space-y-2.5 text-xs leading-relaxed text-muted">
-              <li>• <strong className="text-ink-2">Tidak bisa dibuka kembali.</strong> Pastikan periode sudah siap sebelum ditutup.</li>
-              <li>• <strong className="text-ink-2">Salah catat di periode tertutup?</strong> Buat jurnal balik atau jurnal koreksi di periode berjalan. Jurnal balik selalu bertanggal hari ini (WITA).</li>
-              <li>• Pembayaran yang diverifikasi hari ini selalu masuk jurnal bertanggal hari ini, bukan tanggal periode tertutup.</li>
-              <li>• Laporan periode tertutup akan menampilkan angka final yang tidak berubah lagi.</li>
+          <HintBanner tone="sky">
+            <span className="font-medium">Aturan penting</span>
+            <ul className="mt-1.5 list-disc space-y-1 pl-4">
+              <li>
+                <strong className="text-ink-2">Tidak bisa dibuka kembali.</strong> Pastikan periode sudah siap sebelum
+                ditutup.
+              </li>
+              <li>
+                <strong className="text-ink-2">Salah catat di periode tertutup?</strong> Buat jurnal balik atau jurnal
+                koreksi di periode berjalan. Jurnal balik selalu bertanggal hari ini (WITA).
+              </li>
+              <li>Pembayaran yang diverifikasi hari ini selalu masuk jurnal bertanggal hari ini, bukan tanggal periode tertutup.</li>
+              <li>Laporan periode tertutup akan menampilkan angka final yang tidak berubah lagi.</li>
             </ul>
-          </Card>
+          </HintBanner>
 
-          <Card className="p-5">
-            <p className="inline-flex items-center gap-1.5 text-sm font-medium text-ink">
-              <RotateCcw className="h-4 w-4 text-brand" />
-              Sudah ditutup
-            </p>
-            {closed.length === 0 ? (
-              <div className="mt-3">
-                <EmptyState
-                  title="Belum ada periode ditutup"
-                  description="Tutup bulan pertama setelah pembukuannya rapi."
-                  icon={<Lock className="h-5 w-5" />}
-                />
-              </div>
-            ) : (
-              <ul className="mt-3 divide-y divide-line/60">
-                {[...closed]
-                  .sort((a, b) => b.period.localeCompare(a.period))
-                  .map((item) => (
-                    <li key={item.period} className="flex items-center justify-between gap-3 py-2.5 text-xs">
-                      <span className="font-medium text-ink">{monthLabel(item.period)}</span>
-                      <span className="text-right text-xs text-muted">
-                        {formatDateTimeID(item.closedAt)}
-                        {item.closedBy ? (
-                          <>
-                            <span className="block">oleh {item.closedBy}</span>
-                          </>
-                        ) : null}
-                      </span>
-                      <Badge tone="ink">
-                        <Lock className="h-3 w-3" />
-                        Terkunci
-                      </Badge>
-                    </li>
-                  ))}
-              </ul>
-            )}
-          </Card>
+          <ReportCard
+            title="Sudah ditutup"
+            subtitle={`${closed.length} periode terkunci`}
+          >
+            <div className="px-5 pt-4">
+              <p className="inline-flex items-center gap-1.5 text-xs font-medium text-ink-2">
+                <RotateCcw className="h-4 w-4 text-brand" />
+                Riwayat penutupan periode
+              </p>
+            </div>
+            <ReportTableWrap>
+              <table className="data-table min-w-[30rem]">
+                <thead>
+                  <tr>
+                    <th>Periode</th>
+                    <th>Ditutup</th>
+                    <th>Oleh</th>
+                    <th className="text-right">Status</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {closed.length === 0 ? (
+                    <tr>
+                      <td colSpan={4} className="text-xs text-muted">
+                        Belum ada periode ditutup. Tutup bulan pertama setelah pembukuannya rapi.
+                      </td>
+                    </tr>
+                  ) : (
+                    [...closed]
+                      .sort((a, b) => b.period.localeCompare(a.period))
+                      .map((item) => (
+                        <tr key={item.period}>
+                          <td className="font-medium text-ink">{monthLabel(item.period)}</td>
+                          <td className="text-xs text-muted">{formatDateTimeID(item.closedAt)}</td>
+                          <td className="text-xs text-muted">{item.closedBy || "Sistem"}</td>
+                          <td className="text-right">
+                            <Badge tone="ink">
+                              <Lock className="h-3 w-3" />
+                              Terkunci
+                            </Badge>
+                          </td>
+                        </tr>
+                      ))
+                  )}
+                </tbody>
+              </table>
+            </ReportTableWrap>
+          </ReportCard>
         </div>
       </div>
 
@@ -219,8 +258,8 @@ export default function ClosingPage() {
         <div className="space-y-3 text-sm leading-relaxed text-ink-2">
           <p>
             Setelah ditutup, tidak ada jurnal otomatis atau manual yang bisa diposting ke periode{" "}
-            <strong className="text-ink">{monthLabel(candidate)}</strong>. Kesalahan pada periode ini hanya bisa dikoreksi
-            lewat jurnal balik atau jurnal koreksi di periode berjalan.
+            <strong className="text-ink">{monthLabel(candidate)}</strong>. Kesalahan pada periode ini hanya bisa
+            dikoreksi lewat jurnal balik atau jurnal koreksi di periode berjalan.
           </p>
           <p className="rounded-xl border border-ochre/25 bg-ochre-soft px-4 py-3 text-xs text-ochre">
             Pastikan semua transaksi {monthLabel(candidate)} sudah tercatat: pembayaran terverifikasi, pelunasan, beban,

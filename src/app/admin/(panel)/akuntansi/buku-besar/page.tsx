@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { NotebookTabs } from "lucide-react";
 import { AccountingTabs } from "@/components/admin/AccountingTabs";
 import { useAdmin } from "@/components/admin/AdminShell";
-import { CsvButton, PeriodBar, yearRange, type DateRange } from "@/components/admin/AdminKit";
+import { CsvButton, PeriodBar, ReportCard, ReportTableWrap, StatCard, yearRange, type DateRange } from "@/components/admin/AdminKit";
 import { Badge, Card, EmptyState, PageHeader, Select } from "@/components/ui";
 import { ACCOUNT_TYPE_LABEL, accountLedger, normalBalanceLabel } from "@/lib/accounting";
 import { formatDateID } from "@/lib/time";
@@ -24,7 +24,6 @@ export default function GeneralLedgerPage() {
 
   const effectiveAccountId = accountId || accounts.find((a) => a.isCash && a.isActive)?.id || accounts[0]?.id || "";
   const account = accounts.find((a) => a.id === effectiveAccountId) ?? null;
-  const journalMap = useMemo(() => new Map((snapshot?.journals ?? []).map((j) => [j.id, j])), [snapshot]);
 
   const ledger = useMemo(() => {
     if (!snapshot || !account) return null;
@@ -107,99 +106,78 @@ export default function GeneralLedgerPage() {
       ) : (
         <>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <Card className="p-4">
-              <p className="text-xs font-medium text-muted">Saldo awal</p>
-              <p className="mt-1.5 font-display text-xl text-ink">{formatIDR(ledger.opening)}</p>
-              <p className="mt-1 text-xs text-muted">Sebelum {formatDateID(range.from)}</p>
-            </Card>
-            <Card className="p-4">
-              <p className="text-xs font-medium text-muted">Total debit</p>
-              <p className="mt-1.5 font-display text-xl text-ink">{formatIDR(totalDebit)}</p>
-              <p className="mt-1 text-xs text-muted">{ledger.rows.length} mutasi</p>
-            </Card>
-            <Card className="p-4">
-              <p className="text-xs font-medium text-muted">Total kredit</p>
-              <p className="mt-1.5 font-display text-xl text-ink">{formatIDR(totalCredit)}</p>
-              <p className="mt-1 text-xs text-muted">Periode {formatDateID(range.from)} sampai {formatDateID(range.to)}</p>
-            </Card>
-            <Card className="border-brand/60 bg-brand-soft/40 p-4">
-              <p className="text-xs font-medium text-brand-deep">Saldo akhir</p>
-              <p className="mt-1.5 font-display text-xl text-ink">{formatIDR(ledger.closing)}</p>
-              <p className="mt-1 text-xs text-muted">Per {formatDateID(range.to)}</p>
-            </Card>
+            <StatCard label="Saldo awal" value={formatIDR(ledger.opening)} hint={`Sebelum ${formatDateID(range.from)}`} tone="ink" />
+            <StatCard label="Total debit" value={formatIDR(totalDebit)} hint={`${ledger.rows.length} mutasi`} tone="sky" />
+            <StatCard label="Total kredit" value={formatIDR(totalCredit)} hint={`Periode ${formatDateID(range.from)} sampai ${formatDateID(range.to)}`} tone="sun" />
+            <StatCard label="Saldo akhir" value={formatIDR(ledger.closing)} hint={`Per ${formatDateID(range.to)}`} tone="mint" />
           </div>
 
-          <Card className="overflow-hidden">
-            <div className="border-b border-line/70 px-4 py-3.5 sm:px-5">
-              <h2 className="text-sm font-medium text-ink">
-                {account.code} · {account.name}
-              </h2>
-              <p className="mt-0.5 text-xs text-muted">
-                Saldo berjalan dihitung sesuai saldo normal ({normalBalanceLabel(account.normalBalance).toLowerCase()}).
-              </p>
-            </div>
+          <ReportCard
+            title={`${account.code} · ${account.name}`}
+            subtitle={`Saldo berjalan dihitung sesuai saldo normal (${normalBalanceLabel(account.normalBalance).toLowerCase()}).`}
+          >
             {ledger.rows.length === 0 ? (
-              <p className="px-4 py-8 text-center text-sm text-muted">
+              <p className="px-5 py-8 text-center text-sm text-muted">
                 Tidak ada mutasi pada periode ini. Saldo awal dan akhir sama: {formatIDR(ledger.opening)}.
               </p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[44rem] text-left text-sm">
+              <ReportTableWrap>
+                <table className="data-table min-w-[44rem]">
                   <thead>
-                    <tr className="border-b border-line/70 text-xs font-medium text-muted">
-                      <th className="px-4 py-2.5 sm:px-5">Tanggal</th>
-                      <th className="px-4 py-2.5">Jurnal</th>
-                      <th className="px-4 py-2.5">Keterangan</th>
-                      <th className="px-4 py-2.5 text-right">Debit</th>
-                      <th className="px-4 py-2.5 text-right">Kredit</th>
-                      <th className="px-4 py-2.5 text-right sm:px-5">Saldo</th>
+                    <tr>
+                      <th>Tanggal</th>
+                      <th>Jurnal</th>
+                      <th>Keterangan</th>
+                      <th className="text-right">Debit</th>
+                      <th className="text-right">Kredit</th>
+                      <th className="text-right">Saldo</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-line/50">
-                    <tr className="bg-paper text-xs">
-                      <td className="px-4 py-2.5 font-medium text-muted sm:px-5" colSpan={5}>
+                  <tbody>
+                    <tr className="bg-paper">
+                      <td className="text-xs font-medium text-muted" colSpan={5}>
                         Saldo awal per {formatDateID(range.from)}
                       </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums font-medium text-ink sm:px-5">
+                      <td className="text-right tabular-nums text-xs font-medium text-ink">
                         {formatIDR(ledger.opening)}
                       </td>
                     </tr>
                     {ledger.rows.map(({ journal, line, balance }) => (
                       <tr key={line.id}>
-                        <td className="px-4 py-2.5 text-xs whitespace-nowrap text-ink-2 sm:px-5">{formatDateID(journal.date)}</td>
-                        <td className="px-4 py-2.5 tabular-nums text-xs font-medium text-ink-2">{journal.number}</td>
-                        <td className="px-4 py-2.5">
+                        <td className="text-xs whitespace-nowrap text-ink-2">{formatDateID(journal.date)}</td>
+                        <td className="tabular-nums text-xs font-medium text-ink-2">{journal.number}</td>
+                        <td>
                           <span className="block text-xs font-medium text-ink-2">{line.memo || journal.memo}</span>
                           {line.memo && line.memo !== journal.memo ? (
                             <span className="mt-0.5 block text-xs text-muted">{journal.memo}</span>
                           ) : null}
                         </td>
-                        <td className="px-4 py-2.5 text-right tabular-nums text-xs text-ink">
+                        <td className="text-right tabular-nums text-xs text-ink">
                           {line.debit > 0 ? formatIDR(line.debit) : "0"}
                         </td>
-                        <td className="px-4 py-2.5 text-right tabular-nums text-xs text-ink">
+                        <td className="text-right tabular-nums text-xs text-ink">
                           {line.credit > 0 ? formatIDR(line.credit) : "0"}
                         </td>
-                        <td className="px-4 py-2.5 text-right tabular-nums text-xs font-medium text-ink sm:px-5">
+                        <td className="text-right tabular-nums text-xs font-medium text-ink">
                           {formatIDR(balance)}
                         </td>
                       </tr>
                     ))}
                   </tbody>
                   <tfoot>
-                    <tr className="border-t border-line bg-paper font-medium text-ink">
-                      <td className="px-4 py-2.5 text-xs sm:px-5" colSpan={3}>
+                    <tr className="border-t-2 border-line bg-ink font-semibold text-white">
+                      <td className="text-xs" colSpan={3}>
                         Saldo akhir per {formatDateID(range.to)}
                       </td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-xs">{formatIDR(totalDebit)}</td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-xs">{formatIDR(totalCredit)}</td>
-                      <td className="px-4 py-2.5 text-right tabular-nums text-xs sm:px-5">{formatIDR(ledger.closing)}</td>
+                      <td className="text-right tabular-nums text-xs">{formatIDR(totalDebit)}</td>
+                      <td className="text-right tabular-nums text-xs">{formatIDR(totalCredit)}</td>
+                      <td className="text-right tabular-nums text-xs">{formatIDR(ledger.closing)}</td>
                     </tr>
                   </tfoot>
                 </table>
-              </div>
+              </ReportTableWrap>
             )}
-          </Card>
+          </ReportCard>
         </>
       )}
     </div>

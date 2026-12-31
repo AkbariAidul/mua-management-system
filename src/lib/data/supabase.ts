@@ -1,4 +1,4 @@
-import { createClient, type SupabaseClient, type User } from "@supabase/supabase-js";
+import { createClient, isAuthRetryableFetchError, type Session, type SupabaseClient, type User } from "@supabase/supabase-js";
 import type { AvailabilityRequest, Backend, SyncResult } from "@/lib/backend";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, publicSettings } from "@/lib/backend";
 import { validateProfileInput } from "@/lib/profile";
@@ -58,12 +58,12 @@ export function createAuthFetch(timeoutMs = REFRESH_TOKEN_TIMEOUT_MS): typeof fe
     }
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
-    // Resolve with a 400 so auth-js treats the timeout as non-retryable and clears the stale session.
+    // 5xx keeps auth-js retrying and preserves the stored session during transient network failures.
     const timeout = new Promise<Response>((resolve) => {
       timer = setTimeout(() => {
         resolve(
           new Response(JSON.stringify({ error_code: "refresh_timeout", message: "Session refresh timed out" }), {
-            status: 400,
+            status: 503,
             headers: { "Content-Type": "application/json" },
           }),
         );
@@ -107,6 +107,60 @@ function sessionFromUser(user: User | null | undefined): AdminSession | null {
   const name = str(meta.full_name) || str(meta.name) || undefined;
   const avatarUrl = str(meta.avatar_url) || null;
   return { email: user.email ?? "", isDemo: false, name, avatarUrl };
+}
+
+function authStorageKey(): string {
+  if (!SUPABASE_URL) return "";
+  try {
+    return `sb-${new URL(SUPABASE_URL).hostname.split(".")[0]}-auth-token`;
+  } catch {
+    return "";
+  }
+}
+
+function isTransientAuthError(error: unknown): boolean {
+  if (!error) return false;
+  if (isAuthRetryableFetchError(error)) return true;
+  const e = error as { name?: string; code?: string; message?: string };
+  const message = e.message ?? "";
+  return (
+    e.name === "AuthRetryableFetchError" ||
+    e.code === "refresh_timeout" ||
+    /refresh_timeout|timeout|timed out|network|failed to fetch|fetch failed|service unavailable|bad gateway|gateway time|50[234]/i.test(
+      message,
+    )
+  );
+}
+
+function readStoredSession(): Session | null {
+  if (typeof window === "undefined") return null;
+  const key = authStorageKey();
+  if (!key) return null;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<Session> | null;
+    if (!parsed || typeof parsed !== "object" || !parsed.user || typeof parsed.access_token !== "string") return null;
+    return parsed as Session;
+  } catch {
+    return null;
+  }
+}
+
+async function currentAuthSession(): Promise<{ session: Session | null; transient: boolean }> {
+  try {
+    const { data, error } = await db().auth.getSession();
+    if (data.session) return { session: data.session, transient: false };
+    if (isTransientAuthError(error)) {
+      return { session: readStoredSession(), transient: true };
+    }
+    return { session: null, transient: false };
+  } catch (error) {
+    if (isTransientAuthError(error)) {
+      return { session: readStoredSession(), transient: true };
+    }
+    return { session: null, transient: false };
+  }
 }
 
 function unwrap<T>(result: { data: T | null; error: { message: string } | null }, fallbackMessage = "Permintaan ke server gagal."): T {
@@ -374,9 +428,20 @@ async function uploadToBucket(bucket: string, path: string, blob: Blob): Promise
 }
 
 async function requireAdmin(): Promise<void> {
-  const { data } = await db().auth.getSession();
-  if (!data.session) throw new Error("Sesi admin berakhir. Silakan masuk kembali.");
-  const allowed = await rpc<boolean>("is_admin");
+  const { session, transient } = await currentAuthSession();
+  if (!session) {
+    if (transient) throw new Error("Koneksi ke server belum stabil. Data admin belum dapat dimuat, coba lagi.");
+    throw new Error("Sesi admin berakhir. Silakan masuk kembali.");
+  }
+  let allowed: boolean;
+  try {
+    allowed = await rpc<boolean>("is_admin");
+  } catch (error) {
+    if (transient || isTransientAuthError(error)) {
+      throw new Error("Koneksi ke server belum stabil. Data admin belum dapat dimuat, coba lagi.");
+    }
+    throw error;
+  }
   if (!allowed) throw new Error("Akun ini bukan admin. Tambahkan email Anda ke tabel admin_users.");
 }
 
@@ -477,11 +542,8 @@ export const supabaseBackend: Backend = {
   },
 
   async getSession(): Promise<AdminSession | null> {
-    const { data, error } = await db().auth.getSession();
-    if (!data.session && error) {
-      await db().auth.signOut({ scope: "local" }).catch(() => undefined);
-    }
-    return sessionFromUser(data.session?.user);
+    const { session } = await currentAuthSession();
+    return sessionFromUser(session?.user);
   },
 
   async login(email, password): Promise<AdminSession> {
@@ -505,9 +567,12 @@ export const supabaseBackend: Backend = {
   async updateProfile(input): Promise<AdminSession> {
     await requireAdmin();
     const valid = validateProfileInput(input);
-    const { data: sessionData } = await db().auth.getSession();
-    const token = sessionData.session?.access_token;
-    if (!token) throw new Error("Sesi admin berakhir. Silakan masuk kembali.");
+    const { session, transient } = await currentAuthSession();
+    const token = session?.access_token;
+    if (!token) {
+      if (transient) throw new Error("Koneksi ke server belum stabil. Profil belum dapat disimpan, coba lagi.");
+      throw new Error("Sesi admin berakhir. Silakan masuk kembali.");
+    }
     // shortcut: replaced avatar files stay in the gallery bucket; add cleanup when storage grows.
     const res = await fetch("/api/admin-profile", {
       method: "POST",

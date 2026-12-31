@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ChevronDown, ExternalLink, LogOut, Menu, PanelLeftClose, PanelLeftOpen, UserRound, X } from "lucide-react";
 import { backend } from "@/lib/data";
 import { useRealtimeRefresh } from "@/lib/hooks";
-import { formatDateID, TZ_LABEL } from "@/lib/time";
+import { formatDateID, TZ_LABEL, toClockKey } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import type { AdminSession, AdminSnapshot } from "@/lib/types";
 import { Badge, LoadingBlock, Spinner } from "@/components/ui";
@@ -274,7 +274,10 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     setSidebarCollapsed(window.localStorage.getItem("riasflow.admin.sidebar.collapsed") === "1");
-    setClock(new Date());
+    const tick = () => setClock(new Date());
+    tick();
+    const timer = window.setInterval(tick, 1000);
+    return () => window.clearInterval(timer);
   }, []);
 
   useEffect(() => {
@@ -459,8 +462,17 @@ export function AdminShell({ children }: { children: ReactNode }) {
         <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-line bg-white px-4 lg:hidden">
           <BrandLogo href="/admin" name="RiasFlow" compact />
           <div className="flex items-center gap-2">
+            {clock ? (
+              <span
+                className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-line bg-paper px-2 py-1 text-[0.68rem] font-medium text-ink-2 tabular-nums"
+                title={`${formatDateID(clock.toISOString(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · ${toClockKey(clock)} ${TZ_LABEL}`}
+              >
+                <span>{toClockKey(clock)}</span>
+                <span className="hidden text-muted min-[390px]:inline">{TZ_LABEL}</span>
+              </span>
+            ) : null}
             {backend.isDemo ? (
-              <Badge tone="neutral" className="text-xs">
+              <Badge tone="neutral" className="hidden text-xs sm:inline-flex">
                 Demo
               </Badge>
             ) : null}
@@ -554,8 +566,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
             <Breadcrumb items={breadcrumbs} className="min-w-0" />
             <div className="flex items-center gap-3">
               {clock ? (
-                <span className="hidden whitespace-nowrap rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-medium text-ink-2 xl:inline-flex">
-                  {formatDateID(clock.toISOString(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · {TZ_LABEL}
+                <span
+                  className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-paper px-3 py-1.5 text-xs font-medium text-ink-2 tabular-nums"
+                  title={`${formatDateID(clock.toISOString(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · ${toClockKey(clock)} ${TZ_LABEL}`}
+                >
+                  <span className="hidden xl:inline">
+                    {formatDateID(clock.toISOString(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })} ·{" "}
+                  </span>
+                  <span>{toClockKey(clock)}</span>
+                  <span className="text-muted">{TZ_LABEL}</span>
                 </span>
               ) : null}
               <div ref={accountMenuRef} className="relative">

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Check as CheckIcon, Landmark, ReceiptText, RotateCcw, XCircle } from "lucide-react";
-import { Badge, Button, Field, Input, Modal, Select, Textarea, useAction, useToast } from "@/components/ui";
+import { Badge, Button, Field, ImagePreview, Input, Modal, Select, Textarea, useAction } from "@/components/ui";
 import { ImageDropzone } from "@/components/ImageDropzone";
 import { backend } from "@/lib/data";
 import { formatDateRangeLong, formatDateTimeID } from "@/lib/time";
@@ -35,6 +35,7 @@ export function PaymentReviewModal({ paymentId, onClose }: { paymentId: string |
   const [method, setMethod] = useState<PaymentMethod>("transfer");
   const [rejectMode, setRejectMode] = useState(false);
   const [reason, setReason] = useState("");
+  const [previewProof, setPreviewProof] = useState(false);
 
   useEffect(() => {
     if (!payment) return;
@@ -42,6 +43,7 @@ export function PaymentReviewModal({ paymentId, onClose }: { paymentId: string |
     setMethod(payment.method);
     setRejectMode(false);
     setReason("");
+    setPreviewProof(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paymentId]);
 
@@ -167,10 +169,15 @@ export function PaymentReviewModal({ paymentId, onClose }: { paymentId: string |
             <div className="sm:col-span-2">
               <p className="label">Bukti pembayaran</p>
               {payment.proofUrl ? (
-                <a href={payment.proofUrl} target="_blank" rel="noopener noreferrer" className="block overflow-hidden rounded-xl border border-line bg-paper">
+                <button
+                  type="button"
+                  onClick={() => setPreviewProof(true)}
+                  aria-label={`Lihat bukti pembayaran ${booking?.code ?? ""}`}
+                  className="block w-full cursor-zoom-in overflow-hidden rounded-xl border border-line bg-paper"
+                >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={payment.proofUrl} alt={`Bukti pembayaran ${booking?.code ?? ""}`} className="max-h-72 w-full object-contain" />
-                </a>
+                </button>
               ) : (
                 <div className="flex h-40 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-line bg-paper text-center text-xs text-muted">
                   <ReceiptText className="h-5 w-5" />
@@ -178,9 +185,13 @@ export function PaymentReviewModal({ paymentId, onClose }: { paymentId: string |
                 </div>
               )}
               {payment.proofUrl ? (
-                <a href={payment.proofUrl} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-xs font-medium text-brand hover:underline">
-                  Buka ukuran penuh
-                </a>
+                <button
+                  type="button"
+                  onClick={() => setPreviewProof(true)}
+                  className="mt-2 inline-block text-xs font-medium text-brand hover:underline"
+                >
+                  Lihat ukuran penuh
+                </button>
               ) : null}
             </div>
             <div className="space-y-3 sm:col-span-3">
@@ -260,6 +271,13 @@ export function PaymentReviewModal({ paymentId, onClose }: { paymentId: string |
           </div>
         </div>
       )}
+      <ImagePreview
+        open={previewProof}
+        onClose={() => setPreviewProof(false)}
+        src={payment?.proofUrl}
+        alt={`Bukti pembayaran ${booking?.code ?? ""}`}
+        label={`Bukti pembayaran ${booking?.code ?? ""}`.trim()}
+      />
     </Modal>
   );
 }
