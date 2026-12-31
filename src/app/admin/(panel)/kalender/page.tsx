@@ -15,10 +15,10 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock,
-  MessageCircle,
   RefreshCw,
 } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminShell";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { BookingStatusBadge } from "@/components/admin/StatusBadges";
 import { HintBanner } from "@/components/admin/AdminKit";
 import { Badge, Button, Card, PageHeader, useAction } from "@/components/ui";
@@ -600,7 +600,7 @@ function BookingLine({ booking }: { booking: Booking }) {
           rel="noopener noreferrer"
           className="inline-flex items-center gap-1 rounded-full border border-line bg-white px-2.5 py-1 text-[0.7rem] font-semibold text-moss transition-colors hover:border-moss"
         >
-          <MessageCircle className="h-3 w-3" />
+          <WhatsAppIcon className="h-3 w-3" />
           WhatsApp
         </a>
         {booking.status === "awaiting_verification" ? (

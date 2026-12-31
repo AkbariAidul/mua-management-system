@@ -8,7 +8,6 @@ import {
   Check as CheckIcon,
   Copy,
   ExternalLink,
-  MessageCircle,
   ReceiptText,
   RefreshCw,
   Search,
@@ -17,6 +16,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminShell";
+import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { BookingStatusBadge, PaymentRecordBadge, PaymentStatusBadge } from "@/components/admin/StatusBadges";
 import {
   CancelBookingModal,
@@ -424,7 +424,7 @@ function BookingDetailModal({
             <div className="mt-3 flex flex-wrap gap-2">
               <a href={waLink(booking.customerPhone, `Halo ${booking.customerName}, ini ${settings.brandName}.`)} target="_blank" rel="noopener noreferrer">
                 <Button size="sm" variant="outline">
-                  <MessageCircle className="h-3.5 w-3.5 text-moss" />
+                  <WhatsAppIcon className="h-3.5 w-3.5 text-moss" />
                   Chat klien
                 </Button>
               </a>
