@@ -99,6 +99,12 @@ function breadcrumbFor(pathname: string): BreadcrumbItem[] | null {
   if (pathname === "/layanan") return [{ label: "Beranda", href: "/" }, { label: "Layanan" }];
   if (pathname === "/galeri") return [{ label: "Beranda", href: "/" }, { label: "Galeri" }];
   if (pathname === "/booking") return [{ label: "Beranda", href: "/" }, { label: "Booking" }];
+  if (pathname === "/booking/jadwal") {
+    return [{ label: "Beranda", href: "/" }, { label: "Booking", href: "/booking" }, { label: "Pilih jadwal" }];
+  }
+  if (pathname === "/booking/data") {
+    return [{ label: "Beranda", href: "/" }, { label: "Booking", href: "/booking" }, { label: "Data diri" }];
+  }
   if (pathname === "/booking/status") {
     return [{ label: "Beranda", href: "/" }, { label: "Booking", href: "/booking" }, { label: "Cek status" }];
   }

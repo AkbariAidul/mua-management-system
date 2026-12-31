@@ -351,7 +351,7 @@ function CategoryModal({
   const { show } = useToast();
   const [name, setName] = useState(category?.name ?? "");
   const [slug, setSlug] = useState(category?.slug ?? "");
-  const [slugTouched, setSlugTouched] = useState(Boolean(category));
+  const [slugTouched, setSlugTouched] = useState(() => Boolean(category?.slug && category.slug !== slugify(category.name)));
   const [description, setDescription] = useState(category?.description ?? "");
   const [sortOrder, setSortOrder] = useState(category?.sortOrder ?? nextSortOrder);
 
@@ -411,8 +411,9 @@ function CategoryModal({
             <Input
               value={slug}
               onChange={(e) => {
-                setSlugTouched(true);
-                setSlug(slugify(e.target.value));
+                const nextSlug = slugify(e.target.value);
+                setSlugTouched(nextSlug.length > 0);
+                setSlug(nextSlug);
               }}
               placeholder="wisuda"
               maxLength={60}
@@ -558,7 +559,10 @@ function ItemModal({
             }
             busy={uploading}
             hint="JPG, PNG, atau WebP · maks 15 MB"
-            previewClassName="aspect-[4/3] max-h-64"
+            recommended="Ukuran disarankan 1080 × 1350 px (rasio 4:5) agar pas di beranda. Geser dan atur zoom setelah memilih foto."
+            cropAspect={4 / 5}
+            cropMaxWidth={1280}
+            previewClassName="aspect-[4/5] max-h-72"
           />
           <p className="mt-1.5 text-xs leading-relaxed text-muted">
             {uploadInfo

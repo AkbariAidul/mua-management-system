@@ -374,6 +374,7 @@ function ExpenseFormModal({ onClose, onSaved }: { onClose: () => void; onSaved: 
             onRemove={file ? clearFile : undefined}
             busy={uploading}
             hint="Tarik foto struk ke sini atau klik untuk memilih"
+            recommended="Ukuran disarankan maksimal 1200 px lebar. Pastikan struk terbaca jelas. Gambar tidak dipotong."
             previewClassName="max-h-44"
           />
           {file ? <p className="mt-1 text-xs text-muted">{formatBytes(file.size)} siap diunggah saat beban disimpan.</p> : null}

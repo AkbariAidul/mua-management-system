@@ -70,7 +70,10 @@ export default function AdminProfilePage() {
             compact
             label="Foto profil"
             hint="JPG, PNG, atau WebP · maks 15 MB"
-            previewClassName="h-40 object-cover"
+            recommended="Ukuran disarankan 512 × 512 px (persegi). Geser dan atur zoom setelah memilih foto."
+            cropAspect={1}
+            cropMaxWidth={512}
+            previewClassName="aspect-square max-h-40 object-cover"
           />
           <p className="mt-2 text-xs leading-relaxed text-muted">
             Klik Simpan perubahan untuk menyimpan foto atau penghapusannya.

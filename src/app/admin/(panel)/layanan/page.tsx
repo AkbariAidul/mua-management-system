@@ -252,7 +252,7 @@ function ServiceFormModal({
         }
       : { ...EMPTY_FORM, sortOrder: nextSortOrder },
   );
-  const [slugTouched, setSlugTouched] = useState(Boolean(service));
+  const [slugTouched, setSlugTouched] = useState(() => Boolean(service?.slug && service.slug !== slugify(service.name)));
   const [featuresText, setFeaturesText] = useState((service?.features ?? []).join("\n"));
   const [priceText, setPriceText] = useState(service ? String(service.price) : "");
   const [uploading, setUploading] = useState(false);
@@ -359,8 +359,9 @@ function ServiceFormModal({
             <Input
               value={form.slug}
               onChange={(e) => {
-                setSlugTouched(true);
-                set("slug", slugify(e.target.value));
+                const nextSlug = slugify(e.target.value);
+                setSlugTouched(nextSlug.length > 0);
+                set("slug", nextSlug);
               }}
               placeholder="makeup-wisuda-glam"
               maxLength={60}
@@ -489,7 +490,10 @@ function ServiceFormModal({
           busy={uploading}
           error={errors.coverUrl}
           hint="Tarik foto ke sini atau klik untuk memilih · maks 15 MB"
-          previewClassName="aspect-[16/9] max-h-56"
+          recommended="Ukuran disarankan 1200 × 900 px (rasio 4:3). Setelah dipilih, geser dan atur zoom foto."
+          cropAspect={4 / 3}
+          cropMaxWidth={1200}
+          previewClassName="aspect-[4/3] max-h-64"
         />
 
         <div className="grid gap-3 sm:grid-cols-3">

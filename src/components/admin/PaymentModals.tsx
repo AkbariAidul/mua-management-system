@@ -442,6 +442,7 @@ export function RecordPaymentModal({ bookingId, onClose }: { bookingId: string |
                 : undefined
             }
             hint="Tarik foto bukti ke sini atau klik untuk memilih"
+            recommended="Ukuran disarankan maksimal 1400 px lebar. Pastikan bukti terbaca jelas. Gambar tidak dipotong."
             previewClassName="max-h-48"
           />
 

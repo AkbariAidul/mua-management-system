@@ -343,7 +343,10 @@ export default function AdminSettingsPage() {
             onRemove={() => set("heroImage", "")}
             busy={heroUploading}
             hint="Tarik foto ke sini atau klik untuk memilih"
-            previewClassName="aspect-[16/9] max-h-52"
+            recommended="Ukuran disarankan 1080 × 1350 px (rasio 4:5). Geser dan atur zoom setelah memilih foto."
+            cropAspect={4 / 5}
+            cropMaxWidth={1280}
+            previewClassName="aspect-[4/5] max-h-64"
           />
           <ImageDropzone
             label="Foto tentang (about)"
@@ -352,7 +355,10 @@ export default function AdminSettingsPage() {
             onRemove={() => set("aboutImage", "")}
             busy={aboutUploading}
             hint="Tarik foto ke sini atau klik untuk memilih"
-            previewClassName="aspect-[16/9] max-h-52"
+            recommended="Ukuran disarankan 1080 × 1350 px (rasio 4:5). Geser dan atur zoom setelah memilih foto."
+            cropAspect={4 / 5}
+            cropMaxWidth={1280}
+            previewClassName="aspect-[4/5] max-h-64"
           />
         </div>
 
@@ -470,6 +476,7 @@ export default function AdminSettingsPage() {
             onRemove={() => set("qrisImageUrl", "")}
             busy={qrisUploading}
             hint="Tarik gambar QRIS ke sini atau klik untuk memilih"
+            recommended="Ukuran disarankan 1000 × 1000 px (persegi). Gambar QRIS tidak dipotong agar tetap mudah dipindai."
             previewClassName="aspect-square max-h-56 object-contain p-2"
           />
           <p className="text-xs leading-relaxed text-muted lg:pt-7">
