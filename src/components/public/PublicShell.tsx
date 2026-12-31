@@ -176,7 +176,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
               aria-label="Navigasi utama"
               data-scrolled={scrolled ? "true" : undefined}
               className={cn(
-                "public-liquid-glass relative mx-auto flex h-12 w-full items-center gap-1.5 rounded-3xl px-3 sm:h-[52px] sm:gap-2.5 sm:px-4 lg:h-14 lg:px-5",
+                "public-liquid-glass relative mx-auto flex h-12 w-full items-center gap-1.5 rounded-[1.75rem] px-3 sm:h-[52px] sm:gap-2.5 sm:px-4 lg:h-14 lg:px-5",
                 !scrolled && "public-liquid-glass--flat",
               )}
             >
