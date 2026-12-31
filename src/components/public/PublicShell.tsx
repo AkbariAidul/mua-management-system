@@ -266,7 +266,7 @@ export function PublicShell({ children }: { children: ReactNode }) {
                     </Link>
                   </nav>
                   <div className="mt-2 flex flex-col gap-1.5 border-t border-line pt-3">
-                    <InstallButton className="w-full justify-center rounded-full border border-line px-4 py-2.5 text-sm font-medium" />
+                    <InstallButton className="w-full justify-center rounded-full border border-line px-4 py-2.5 text-sm font-medium hover:bg-paper" />
                     <a
                       href={waHref}
                       target="_blank"
@@ -458,7 +458,7 @@ function PublicFooter({
             © {year} {brandName}. Semua hak dilindungi.
           </p>
           <div className="flex flex-wrap items-center gap-4">
-            <InstallButton className="text-white/70 hover:text-white" label="Pasang aplikasi" />
+            <InstallButton className="text-white/70 hover:bg-white/10 hover:text-white" label="Pasang aplikasi" />
             {backend.isDemo ? <span className="text-white/60">Mode demo lokal</span> : null}
           </div>
         </div>
