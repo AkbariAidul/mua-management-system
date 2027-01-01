@@ -31,6 +31,8 @@ import {
   PAYMENT_METHOD_LABEL,
   PAYMENT_STATUS_LABEL,
   formatBookingLocationText,
+  formatStudioAddress,
+  googleMapsSearchUrl,
   resolveBookingPricing,
 } from "@/lib/booking";
 import { formatDateRangeLong, formatDateTimeID, localDateTimeToIso, toDateKey, toTimeKey, todayDateKey } from "@/lib/time";
@@ -338,6 +340,10 @@ function StatusContent({
 
   const deadlineLabel = booking.holdExpiresAt ? toTimeKey(booking.holdExpiresAt) : "";
   const brandName = settings.brandName || "RiasFlow";
+  const mapsUrl =
+    booking.locationType === "onsite"
+      ? booking.eventMapsUrl
+      : googleMapsSearchUrl(formatStudioAddress(settings));
 
   const notifMessage = `Halo ${brandName}! Saya sudah transfer untuk booking ${booking.code} (${booking.serviceName}) sebesar ${formatIDR(payAmount)}. Bukti bayar sudah saya unggah di link status. Mohon dibantu verifikasi ya. Terima kasih!`;
 
@@ -748,10 +754,10 @@ function StatusContent({
                   <dd className="mt-1 break-words text-xs leading-relaxed text-ink-2">
                     {BOOKING_LOCATION_LABEL[booking.locationType]} · {formatBookingLocationText(booking, settings)}
                   </dd>
-                  {booking.locationType === "onsite" && booking.eventMapsUrl ? (
+                  {mapsUrl ? (
                     <dd className="mt-1">
                       <a
-                        href={booking.eventMapsUrl}
+                        href={mapsUrl}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-xs font-medium text-brand hover:underline"

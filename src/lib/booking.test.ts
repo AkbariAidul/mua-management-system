@@ -7,7 +7,9 @@ import {
   collectBusyIntervals,
   derivePaymentStatus,
   formatBookingLocationText,
+  formatStudioAddress,
   generateStartTimes,
+  googleMapsSearchUrl,
   getDayAvailability,
   holdsSlot,
   normalizeBookingLocation,
@@ -288,5 +290,18 @@ describe("booking operational location", () => {
       ),
     ).toBe("Hotel Melati (https://maps.app.goo.gl/abc)");
     expect(BOOKING_LOCATION_LABEL.onsite).toBe("Onsite");
+  });
+
+  it("builds studio address and Google Maps search link", () => {
+    expect(formatStudioAddress({ address: "Jl. Studio No. 1", city: "Makassar" })).toBe("Jl. Studio No. 1, Makassar");
+    expect(
+      formatStudioAddress({ address: "Banjarmasin, Kalimantan Selatan", city: "Banjarmasin" }),
+    ).toBe("Banjarmasin, Kalimantan Selatan");
+    expect(formatStudioAddress({ address: "", city: "Makassar" })).toBe("Makassar");
+    expect(formatStudioAddress(null)).toBe("");
+    expect(googleMapsSearchUrl("Jl. Studio No. 1, Makassar")).toBe(
+      "https://www.google.com/maps/search/?api=1&query=Jl.%20Studio%20No.%201%2C%20Makassar",
+    );
+    expect(googleMapsSearchUrl("   ")).toBe("");
   });
 });

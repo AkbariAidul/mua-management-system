@@ -21,7 +21,7 @@ import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { SmartImage } from "@/components/SmartImage";
 import { TurnstileWidget, turnstileEnabled } from "@/components/TurnstileWidget";
 import { Badge, Button, Card, Field, Input, LoadingBlock, Textarea } from "@/components/ui";
-import { BOOKING_LOCATION_LABEL, SLOT_STEP_MINUTES } from "@/lib/booking";
+import { BOOKING_LOCATION_LABEL, SLOT_STEP_MINUTES, formatStudioAddress, googleMapsSearchUrl } from "@/lib/booking";
 import { addDays, formatDateID, formatDateShort, formatTimeRange, isDateKey, toTimeKey, todayDateKey, weekdayOfDate } from "@/lib/time";
 import { formatIDR, waLink } from "@/lib/utils";
 import { useBooking } from "./BookingProvider";
@@ -133,6 +133,8 @@ export function BookingStep({ step }: { step: BookingStepId }) {
   const settings = data?.settings;
   const waNumber = settings?.whatsapp ?? "";
   const brandName = settings?.brandName || "RiasFlow";
+  const studioAddress = formatStudioAddress(settings);
+  const studioMapsUrl = googleMapsSearchUrl(studioAddress);
 
   if (quoteToken && quoteState === "missing") {
     return (
@@ -676,12 +678,25 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                         </Field>
                       </div>
                     ) : (
-                      <p className="mt-3 text-xs leading-relaxed text-muted">
-                        Alamat studio:{" "}
-                        <span className="font-medium text-ink-2">
-                          {[settings?.address, settings?.city].map((part) => (part ?? "").trim()).filter(Boolean).join(", ") || "akan dikonfirmasi studio via WhatsApp"}
-                        </span>
-                      </p>
+                      <div className="mt-3 flex items-start gap-2.5 rounded-xl border border-line bg-white p-3.5">
+                        <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
+                        <div className="min-w-0">
+                          <p className="text-xs font-medium text-ink">Alamat studio</p>
+                          <p className="mt-1 break-words text-sm leading-relaxed text-ink-2">
+                            {studioAddress || "Alamat studio akan dikonfirmasi via WhatsApp."}
+                          </p>
+                          {studioMapsUrl ? (
+                            <a
+                              href={studioMapsUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="mt-2 inline-flex text-xs font-medium text-brand hover:underline"
+                            >
+                              Buka di Google Maps
+                            </a>
+                          ) : null}
+                        </div>
+                      </div>
                     )}
                     <Field
                       label="Jumlah orang yang dirias"
@@ -875,7 +890,7 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                         <span className="mt-0.5 block text-xs font-normal break-words text-muted">
                           {locationType === "onsite"
                             ? eventAddress.trim() || "Alamat belum diisi"
-                            : [settings?.address, settings?.city].map((part) => (part ?? "").trim()).filter(Boolean).join(", ") || "Studio"}
+                            : studioAddress || "Studio"}
                         </span>
                       </span>
                     </div>

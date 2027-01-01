@@ -107,6 +107,19 @@ export function normalizeBookingLocation(input: BookingLocationInput): Normalize
   };
 }
 
+export function formatStudioAddress(settings?: { address?: string; city?: string } | null): string {
+  const address = (settings?.address ?? "").trim();
+  const city = (settings?.city ?? "").trim();
+  if (!address) return city;
+  if (!city || address.toLowerCase().includes(city.toLowerCase())) return address;
+  return `${address}, ${city}`;
+}
+
+export function googleMapsSearchUrl(query: string): string {
+  const value = query.trim();
+  return value ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(value)}` : "";
+}
+
 export function formatBookingLocationText(
   booking: Pick<Booking, "locationType" | "eventAddress" | "eventMapsUrl" | "peopleCount">,
   settings?: { address?: string; city?: string } | null,
@@ -114,10 +127,7 @@ export function formatBookingLocationText(
   const base =
     booking.locationType === "onsite"
       ? booking.eventAddress || "Alamat onsite"
-      : [settings?.address, settings?.city]
-          .map((part) => (part ?? "").trim())
-          .filter(Boolean)
-          .join(", ") || "Studio";
+      : formatStudioAddress(settings) || "Studio";
   const extra: string[] = [];
   if (booking.locationType === "onsite" && booking.eventMapsUrl) extra.push(booking.eventMapsUrl);
   if (booking.peopleCount) extra.push(`${booking.peopleCount} orang`);

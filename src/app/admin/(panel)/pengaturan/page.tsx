@@ -321,8 +321,16 @@ export default function AdminSettingsPage() {
               autoComplete="email"
             />
           </Field>
-          <Field label="Alamat studio (opsional)">
-            <Input value={form.address} onChange={(e) => set("address", e.target.value)} placeholder="Jl. Contoh No. 1, Ruko 2" maxLength={160} />
+          <Field
+            label="Alamat studio (opsional)"
+            hint="Tulis alamat lengkap agar tampil ke klien. Link Google Maps mengikuti alamat ini."
+          >
+            <Input
+              value={form.address}
+              onChange={(e) => set("address", e.target.value)}
+              placeholder="Jl. Contoh No. 1, Ruko 2, Banjarmasin"
+              maxLength={160}
+            />
           </Field>
           <Field label="Kota / area layanan">
             <Input value={form.city} onChange={(e) => set("city", e.target.value)} placeholder="Makassar" maxLength={60} />
