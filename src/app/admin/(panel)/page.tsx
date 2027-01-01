@@ -15,6 +15,7 @@ import {
   Scissors,
   Star,
   TrendingUp,
+  UserRound,
   WalletCards,
 } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminShell";
@@ -31,9 +32,9 @@ import {
 import { BookingStatusBadge } from "@/components/admin/StatusBadges";
 import { Button, Card, EmptyState, PageHeader } from "@/components/ui";
 import { balanceSheet, cashBalance, incomeStatement } from "@/lib/accounting";
-import { listReceivables } from "@/lib/operations";
+import { buildReminderQueue, listReceivables } from "@/lib/operations";
 import { formatDateID, formatDateRangeLong, formatDateTimeID, formatTimeRange, periodBounds, previousPeriod, toDateKey, todayDateKey, toTimeKey } from "@/lib/time";
-import { formatIDR, formatNumberID, waLink } from "@/lib/utils";
+import { formatIDR, formatNumberID, normalizePhone, waLink } from "@/lib/utils";
 
 function compactIDR(value: number): string {
   const abs = Math.abs(value);
@@ -172,6 +173,41 @@ export default function AdminDashboardPage() {
       .slice(0, 5)
       .map(([label, value], index) => ({ label, value, color: serviceColors[index] }));
 
+    const monthKey = today.slice(0, 7);
+    const monthBookings = snapshot.bookings.filter(
+      (b) => toDateKey(b.startAt).slice(0, 7) === monthKey,
+    );
+    const monthCounted = monthBookings.filter((b) => isCountedBooking(b.status));
+    const avgTicket =
+      monthCounted.length > 0
+        ? Math.round(monthCounted.reduce((sum, b) => sum + b.totalAmount, 0) / monthCounted.length)
+        : 0;
+    const cancelRate =
+      monthBookings.length > 0
+        ? Math.round(((monthBookings.length - monthCounted.length) / monthBookings.length) * 100)
+        : 0;
+    const customerHistory = new Map<string, string[]>();
+    for (const booking of snapshot.bookings) {
+      if (!isCountedBooking(booking.status)) continue;
+      const key = normalizePhone(booking.customerPhone);
+      const dates = customerHistory.get(key) ?? [];
+      dates.push(toDateKey(booking.startAt));
+      customerHistory.set(key, dates);
+    }
+    const totalCustomers = customerHistory.size;
+    const repeatCustomers = [...customerHistory.values()].filter((dates) => dates.length > 1).length;
+    const repeatRate = totalCustomers > 0 ? Math.round((repeatCustomers / totalCustomers) * 100) : 0;
+    const newCustomersThisMonth = [...customerHistory.values()].filter((dates) => {
+      const earliest = dates.reduce((min, value) => (value < min ? value : min), dates[0] ?? "");
+      return earliest.slice(0, 7) === monthKey;
+    }).length;
+    const pendingRequests = snapshot.bookingRequests.filter((r) => r.status === "pending").length;
+    const reminderQueue = buildReminderQueue(
+      snapshot.bookings,
+      snapshot.settings.reminderMinutes,
+      clock,
+    );
+
     return {
       today,
       todayBookings,
@@ -187,6 +223,15 @@ export default function AdminDashboardPage() {
       monthlyBookings,
       statusGroups,
       topServices,
+      monthBookingCount: monthCounted.length,
+      avgTicket,
+      cancelRate,
+      newCustomersThisMonth,
+      repeatRate,
+      repeatCustomers,
+      totalCustomers,
+      pendingRequests,
+      reminderQueue,
     };
   }, [snapshot, clock]);
 
@@ -208,6 +253,15 @@ export default function AdminDashboardPage() {
     monthlyBookings,
     statusGroups,
     topServices,
+    monthBookingCount,
+    avgTicket,
+    cancelRate,
+    newCustomersThisMonth,
+    repeatRate,
+    repeatCustomers,
+    totalCustomers,
+    pendingRequests,
+    reminderQueue,
   } = derived;
   const hour = Number(
     new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Makassar", hour: "2-digit", hour12: false }).format(clock),
@@ -235,7 +289,12 @@ export default function AdminDashboardPage() {
     {
       href: "/admin/tindak-lanjut",
       label: "Tindak lanjut",
-      hint: followUpCount > 0 ? `${followUpCount} perlu dicek` : "Tidak ada antrean",
+      hint:
+        reminderQueue.length > 0
+          ? `${reminderQueue.length} pengingat jadwal`
+          : followUpCount > 0
+            ? `${followUpCount} perlu dicek`
+            : "Tidak ada antrean",
       icon: MessageCircle,
     },
     {
@@ -326,6 +385,15 @@ export default function AdminDashboardPage() {
         }
       />
 
+      {pendingRequests > 0 ? (
+        <HintBanner tone="sun" className="flex flex-wrap items-center justify-between gap-2">
+          <span>Ada {pendingRequests} pengajuan klien yang menunggu keputusan.</span>
+          <Link href="/admin/booking" className="font-medium text-brand hover:underline">
+            Buka booking
+          </Link>
+        </HintBanner>
+      ) : null}
+
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           label="Booking hari ini"
@@ -368,6 +436,43 @@ export default function AdminDashboardPage() {
           </>
         ) : null}
       </div>
+
+      {isOwner ? (
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard
+            label="Booking bulan ini"
+            value={monthBookingCount}
+            hint={`Tingkat pembatalan ${cancelRate}%`}
+            icon={CalendarCheck}
+            tone="sky"
+            href="/admin/booking"
+          />
+          <StatCard
+            label="Rata rata nilai booking"
+            value={formatIDR(avgTicket)}
+            hint="Dari booking aktif bulan ini"
+            icon={TrendingUp}
+            tone="mint"
+            href="/admin/booking"
+          />
+          <StatCard
+            label="Klien baru bulan ini"
+            value={newCustomersThisMonth}
+            hint={`Total ${totalCustomers} pelanggan`}
+            icon={UserRound}
+            tone="sun"
+            href="/admin/pelanggan"
+          />
+          <StatCard
+            label="Pelanggan ulang"
+            value={`${repeatRate}%`}
+            hint={`${repeatCustomers} dari ${totalCustomers} pelanggan`}
+            icon={HandCoins}
+            tone="ink"
+            href="/admin/pelanggan"
+          />
+        </div>
+      ) : null}
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
         {isOwner ? (

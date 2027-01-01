@@ -6,11 +6,12 @@ import { ReceiptText, Search, WalletCards } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminShell";
 import { PaymentRecordBadge, BookingStatusBadge } from "@/components/admin/StatusBadges";
 import { PaymentReviewModal } from "@/components/admin/PaymentModals";
-import { StatCard, TableShell, monthRange } from "@/components/admin/AdminKit";
+import { CsvButton, StatCard, TableShell, monthRange } from "@/components/admin/AdminKit";
 import { Button, Card, EmptyState, ImagePreview, Input, PageHeader, Select } from "@/components/ui";
 import { currentPeriod } from "@/lib/accounting";
 import { PAYMENT_METHOD_LABEL } from "@/lib/booking";
-import { formatDateTimeID } from "@/lib/time";
+import { paymentsCsvRows } from "@/lib/operations";
+import { formatDateTimeID, todayDateKey } from "@/lib/time";
 import { formatIDR, normalizePhone } from "@/lib/utils";
 import type { PaymentRecordStatus } from "@/lib/types";
 
@@ -80,12 +81,19 @@ export default function AdminPaymentsPage() {
         title="Pembayaran"
         description="Antrean bukti bayar dari klien dan riwayat pembayaran terverifikasi. Verifikasi membuat jurnal kas masuk otomatis."
         actions={
-          <Link href="/admin/booking">
-            <Button size="sm" variant="outline" className="bg-white">
-              <ReceiptText className="h-4 w-4" />
-              Kelola dari booking
-            </Button>
-          </Link>
+          <>
+            <CsvButton
+              filename={`pembayaran-${todayDateKey()}.csv`}
+              rows={() => paymentsCsvRows(rows, snapshot.bookings)}
+              disabled={rows.length === 0}
+            />
+            <Link href="/admin/booking">
+              <Button size="sm" variant="outline" className="bg-white">
+                <ReceiptText className="h-4 w-4" />
+                Kelola dari booking
+              </Button>
+            </Link>
+          </>
         }
       />
 

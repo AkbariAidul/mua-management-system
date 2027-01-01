@@ -217,3 +217,21 @@ export async function googleUpdateEvent(
   }
   return "ok";
 }
+
+/** Returns "missing" when the event was already gone from Google Calendar. */
+export async function googleDeleteEvent(
+  cfg: GoogleConfig,
+  eventId: string,
+): Promise<"ok" | "missing"> {
+  const token = await getAccessToken(cfg);
+  const res = await fetch(`${CALENDAR_API}/calendars/${encodeURIComponent(cfg.calendarId)}/events/${encodeURIComponent(eventId)}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (res.status === 404 || res.status === 410) return "missing";
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(`Google Calendar menolak menghapus acara: ${googleErrorMessage(text, res.status)}`);
+  }
+  return "ok";
+}

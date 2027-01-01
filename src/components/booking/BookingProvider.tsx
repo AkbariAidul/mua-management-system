@@ -33,6 +33,7 @@ type BookingDraft = {
   eventMapsUrl: string;
   peopleCount: string;
   paymentOption: PaymentOption;
+  voucherCode: string;
 };
 
 function readDraft(): BookingDraft | null {
@@ -54,6 +55,7 @@ function readDraft(): BookingDraft | null {
       eventMapsUrl: typeof parsed.eventMapsUrl === "string" ? parsed.eventMapsUrl : "",
       peopleCount: typeof parsed.peopleCount === "string" || typeof parsed.peopleCount === "number" ? String(parsed.peopleCount) : "",
       paymentOption: parsed.paymentOption === "full" ? "full" : "dp",
+      voucherCode: typeof parsed.voucherCode === "string" ? parsed.voucherCode : "",
     };
   } catch {
     return null;
@@ -104,6 +106,8 @@ export interface BookingContextValue {
   setPeopleCount: (value: string) => void;
   paymentOption: PaymentOption;
   setPaymentOption: (value: PaymentOption) => void;
+  voucherCode: string;
+  setVoucherCode: (value: string) => void;
   turnstileToken: string | null;
   setTurnstileToken: (value: string | null) => void;
   turnstileAttempt: number;
@@ -157,6 +161,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
   const [eventMapsUrl, setEventMapsUrl] = useState("");
   const [peopleCount, setPeopleCount] = useState("1");
   const [paymentOption, setPaymentOption] = useState<PaymentOption>("dp");
+  const [voucherCode, setVoucherCode] = useState("");
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
   const [turnstileAttempt, setTurnstileAttempt] = useState(0);
   const [submitting, setSubmitting] = useState(false);
@@ -184,6 +189,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
       setEventMapsUrl(draft.eventMapsUrl);
       setPeopleCount(draft.peopleCount.trim() || "1");
       setPaymentOption(draft.paymentOption);
+      setVoucherCode(draft.voucherCode);
     }
     const todayKey = todayDateKey();
     const draftDate = draft?.dateKey && isDateKey(draft.dateKey) && draft.dateKey >= todayKey ? draft.dateKey : null;
@@ -260,6 +266,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
       eventMapsUrl,
       peopleCount,
       paymentOption,
+      voucherCode,
     };
     try {
       window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
@@ -280,6 +287,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     eventMapsUrl,
     peopleCount,
     paymentOption,
+    voucherCode,
   ]);
 
   const allServices = useMemo(() => {
@@ -444,6 +452,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
         eventMapsUrl: location.eventMapsUrl,
         peopleCount: location.peopleCount,
         paymentOption: effectiveOption,
+        voucherCode: voucherCode.trim().toUpperCase() || undefined,
         turnstileToken,
       });
       completedRef.current = true;
@@ -485,6 +494,7 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     eventAddress,
     eventMapsUrl,
     peopleCount,
+    voucherCode,
     effectiveOption,
     router,
     show,
@@ -536,6 +546,8 @@ export function BookingProvider({ children }: { children: ReactNode }) {
     setPeopleCount,
     paymentOption,
     setPaymentOption,
+    voucherCode,
+    setVoucherCode,
     turnstileToken,
     setTurnstileToken,
     turnstileAttempt,

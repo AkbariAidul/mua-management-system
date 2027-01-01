@@ -79,6 +79,56 @@ Deno.serve(async (req) => {
 
     const sb = serviceClient();
 
+    const hours =
+      typeof body.hours === "number" && Number.isFinite(body.hours) ? Math.round(body.hours) : null;
+    const rawVoucherCode = typeof body.voucherCode === "string" ? body.voucherCode.trim().toUpperCase() : "";
+    let voucherDiscount = 0;
+    let voucherCode = "";
+    if (rawVoucherCode) {
+      if (rawVoucherCode.length > 30) return json({ error: "Kode voucher tidak valid." }, 400);
+      const { data: serviceRow, error: serviceError } = await sb
+        .from("services")
+        .select("mode, price, min_hours")
+        .eq("id", body.serviceId)
+        .maybeSingle();
+      if (serviceError) throw serviceError;
+      if (!serviceRow) return json({ error: "Layanan tidak ditemukan atau sudah tidak aktif." }, 400);
+      const { data: voucherRow, error: voucherError } = await sb
+        .from("vouchers")
+        .select("*")
+        .eq("code", rawVoucherCode)
+        .eq("is_active", true)
+        .maybeSingle();
+      if (voucherError) {
+        if (voucherError.code === "42P01" || voucherError.code === "PGRST205" || /does not exist/i.test(voucherError.message ?? "")) {
+          return json({ error: "Fitur voucher belum aktif. Migrasi database 0010 belum diterapkan." }, 400);
+        }
+        throw voucherError;
+      }
+      if (!voucherRow) return json({ error: "Kode voucher tidak valid atau nonaktif." }, 400);
+      const serviceMode = serviceRow.mode === "hourly" ? "hourly" : "session";
+      const servicePrice = Number(serviceRow.price) || 0;
+      const minHours = Number(serviceRow.min_hours) || 1;
+      let baseTotal = servicePrice;
+      if (serviceMode === "hourly") {
+        const resolvedHours = hours ?? minHours;
+        if (!Number.isInteger(resolvedHours) || resolvedHours < minHours || resolvedHours > 8) {
+          return json({ error: "Durasi per jam tidak valid." }, 400);
+        }
+        baseTotal = servicePrice * resolvedHours;
+      }
+      baseTotal *= peopleCount;
+      const minAmount = Math.max(0, Math.round(Number(voucherRow.min_amount) || 0));
+      if (baseTotal < minAmount) {
+        return json({ error: `Minimal transaksi voucher ${rawVoucherCode} adalah Rp ${minAmount.toLocaleString("id-ID")}.` }, 400);
+      }
+      voucherDiscount =
+        voucherRow.discount_type === "fixed"
+          ? Math.min(baseTotal, Math.max(0, Math.round(Number(voucherRow.value) || 0)))
+          : Math.round((baseTotal * Math.min(100, Math.max(0, Math.round(Number(voucherRow.value) || 0)))) / 100);
+      voucherCode = rawVoucherCode;
+    }
+
     // Pass Google busy to the SQL RPC so a slot busy in Google Calendar gets rejected atomically.
     let externalBusy: Array<{ startAt: string; endAt: string }> = [];
     try {
@@ -89,9 +139,6 @@ Deno.serve(async (req) => {
     } catch (err) {
       console.warn("Google freeBusy dilewati saat create-booking:", err instanceof Error ? err.message : err);
     }
-
-    const hours =
-      typeof body.hours === "number" && Number.isFinite(body.hours) ? Math.round(body.hours) : null;
 
     const legacyRpcArgs = {
       p_service_id: body.serviceId,
@@ -140,6 +187,24 @@ Deno.serve(async (req) => {
       bookingRow = { ...bookingRow, ...pricingPatch };
       paymentRow = { ...paymentRow, amount: amountDue };
     }
+    if (voucherCode) {
+      const currentTotal = Number(bookingRow.total_amount) || 0;
+      const totalAmount = Math.max(0, currentTotal - voucherDiscount);
+      const dpPercent = Number(bookingRow.dp_percent) || 0;
+      const amountDue =
+        bookingRow.payment_option === "dp" && dpPercent > 0
+          ? Math.round((totalAmount * dpPercent) / 100)
+          : totalAmount;
+      pricingPatch = {
+        ...(pricingPatch ?? {}),
+        total_amount: totalAmount,
+        amount_due: amountDue,
+        discount_amount: voucherDiscount,
+        voucher_code: voucherCode,
+      };
+      bookingRow = { ...bookingRow, ...pricingPatch };
+      paymentRow = { ...paymentRow, amount: amountDue };
+    }
     const locationPatch = {
       location_type: locationType,
       event_address: eventAddress,
@@ -155,13 +220,16 @@ Deno.serve(async (req) => {
         // shortcut: kolom lokasi belum ada sebelum migrasi 0008; harga tetap dikoreksi bila perlu.
         console.warn("Detail lokasi booking dilewati:", patchError.message);
         if (pricingPatch) {
+          if (voucherCode && !patchError.message.includes("location")) {
+            throw new HttpError(500, "Gagal menyimpan diskon voucher. Pastikan migrasi 0010 sudah diterapkan.");
+          }
           const { error: pricingError } = await sb.from("bookings").update(pricingPatch).eq("id", bookingRow.id);
           if (pricingError) throw new HttpError(500, "Gagal menyimpan total booking. Coba lagi.");
           bookingRow = { ...bookingRow, ...pricingPatch };
         }
       }
     }
-    if (legacyPricing && typeof paymentRow.id === "string") {
+    if (pricingPatch && typeof paymentRow.id === "string") {
       const { error: paymentError } = await sb.from("payments").update({ amount: paymentRow.amount }).eq("id", paymentRow.id);
       if (paymentError) throw new HttpError(500, "Gagal menyimpan tagihan booking. Coba lagi.");
     }

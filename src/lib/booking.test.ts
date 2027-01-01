@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BOOKING_LOCATION_LABEL,
+  calculateAdjustedTotal,
   calculateDue,
   calculateTotal,
   collectBusyIntervals,
@@ -10,8 +11,11 @@ import {
   getDayAvailability,
   holdsSlot,
   normalizeBookingLocation,
+  normalizeFeeAmount,
+  resolveBookingPricing,
   serviceDurationMinutes,
   validateServicePricing,
+  voucherDiscountAmount,
 } from "./booking";
 import { createSeedState, SEED_SERVICES } from "./data/seed";
 import { addDays, localDateTimeToIso, toDateKey } from "./time";
@@ -52,6 +56,75 @@ describe("booking pricing", () => {
     expect(validateServicePricing({ ...wisuda, price: 0 })).not.toBeNull();
     expect(validateServicePricing({ ...harian, minHours: 0 })).not.toBeNull();
     expect(validateServicePricing({ ...wisuda, durationMinutes: 45 })).not.toBeNull();
+  });
+
+  it("normalizes fees and computes voucher and adjusted totals", () => {
+    expect(normalizeFeeAmount("", "Biaya transport")).toBe(0);
+    expect(normalizeFeeAmount("50000", "Biaya transport")).toBe(50000);
+    expect(() => normalizeFeeAmount(-1, "Biaya transport")).toThrow();
+    expect(() => normalizeFeeAmount(1.5, "Biaya transport")).toThrow();
+    expect(() => normalizeFeeAmount(1_000_000_001, "Biaya transport")).toThrow();
+
+    const percent = { discountType: "percent" as const, value: 10, minAmount: 100000, isActive: true };
+    expect(voucherDiscountAmount(percent, 350000)).toBe(35000);
+    expect(voucherDiscountAmount(percent, 50000)).toBe(0);
+    expect(voucherDiscountAmount({ ...percent, isActive: false }, 350000)).toBe(0);
+    expect(voucherDiscountAmount({ ...percent, value: 150 }, 350000)).toBe(350000);
+    expect(
+      voucherDiscountAmount({ discountType: "fixed", value: 50000, minAmount: 0, isActive: true }, 30000),
+    ).toBe(30000);
+
+    expect(
+      calculateAdjustedTotal(350000, {
+        transportFee: 50000,
+        addonFee: 25000,
+        manualDiscount: 10000,
+        voucherDiscount: 35000,
+      }),
+    ).toBe(380000);
+    expect(
+      calculateAdjustedTotal(100000, { manualDiscount: 150000 }),
+    ).toBe(0);
+  });
+
+  it("repairs stale single-person persisted pricing", () => {
+    const base = {
+      serviceMode: "session" as const,
+      hours: null,
+      peopleCount: 3,
+      totalAmount: 350000,
+      amountDue: 105000,
+      paymentOption: "dp" as const,
+      dpPercent: 30,
+      transportFee: 0,
+      addonFee: 0,
+      manualDiscount: 0,
+      discountAmount: 0,
+    };
+    expect(resolveBookingPricing(base, wisuda, { dpEnabled: true, dpPercent: 30 })).toEqual({
+      totalAmount: 1050000,
+      amountDue: 315000,
+      corrected: true,
+    });
+    expect(resolveBookingPricing({ ...base, peopleCount: 1 }, wisuda)).toEqual({
+      totalAmount: 350000,
+      amountDue: 105000,
+      corrected: false,
+    });
+    expect(resolveBookingPricing({ ...base, transportFee: 20000 }, wisuda)).toEqual({
+      totalAmount: 350000,
+      amountDue: 105000,
+      corrected: false,
+    });
+    expect(resolveBookingPricing({ ...base, totalAmount: 1050000, amountDue: 315000 }, wisuda).corrected).toBe(false);
+    expect(resolveBookingPricing(base, null).corrected).toBe(false);
+    expect(
+      resolveBookingPricing(
+        { ...base, paymentOption: "full" as const },
+        wisuda,
+        { dpEnabled: false, dpPercent: 30 },
+      ),
+    ).toEqual({ totalAmount: 1050000, amountDue: 1050000, corrected: true });
   });
 });
 

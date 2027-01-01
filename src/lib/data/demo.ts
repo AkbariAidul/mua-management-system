@@ -2,17 +2,22 @@ import type { AvailabilityRequest, Backend, SyncResult } from "@/lib/backend";
 import { assertPeriodOpen, nextJournalNumber, validateJournalLines } from "@/lib/accounting";
 import {
   bookingCode,
+  calculateAdjustedTotal,
   calculateDue,
   calculateTotal,
   collectBusyIntervals,
   derivePaymentStatus,
   getRangeAvailability,
   normalizeBookingLocation,
+  normalizeFeeAmount,
+  resolveBookingPricing,
+  serviceDurationMinutes,
   validateServicePricing,
+  voucherDiscountAmount,
 } from "@/lib/booking";
 import { validateProfileInput } from "@/lib/profile";
 import { addMinutes, localDateTimeToIso, toDateKey, todayDateKey } from "@/lib/time";
-import { normalizePhone, slugify, uid } from "@/lib/utils";
+import { formatIDR, normalizePhone, slugify, uid } from "@/lib/utils";
 import type {
   Account,
   AccountInput,
@@ -21,6 +26,10 @@ import type {
   AdminSettings,
   AdminSnapshot,
   Booking,
+  BookingBriefing,
+  BookingBriefingInput,
+  BookingRequest,
+  BookingRequestInput,
   BookingWithPayments,
   CompleteBookingInput,
   CreateBookingInput,
@@ -36,6 +45,7 @@ import type {
   GoogleBusyEvent,
   Journal,
   JournalSource,
+  ManualBookingInput,
   ManualJournalInput,
   Payment,
   PaymentKind,
@@ -50,6 +60,9 @@ import type {
   SiteSettings,
   SubmitReviewInput,
   TimeBlock,
+  UpdateBookingInput,
+  Voucher,
+  VoucherInput,
   WeeklyHour,
 } from "@/lib/types";
 import { emitChange, onLocalChange } from "./events";
@@ -93,11 +106,21 @@ function loadState(): AdminData {
   const state = JSON.parse(raw) as AdminData;
   if (!Array.isArray(state.reviews)) state.reviews = [];
   if (!Array.isArray(state.customerNotes)) state.customerNotes = [];
+  if (!Array.isArray(state.bookingRequests)) state.bookingRequests = [];
+  if (!Array.isArray(state.briefings)) state.briefings = [];
+  if (!Array.isArray(state.vouchers)) state.vouchers = [];
   for (const booking of state.bookings) {
     booking.locationType = booking.locationType === "onsite" ? "onsite" : "studio";
     booking.eventAddress = typeof booking.eventAddress === "string" ? booking.eventAddress : "";
     booking.eventMapsUrl = typeof booking.eventMapsUrl === "string" ? booking.eventMapsUrl : "";
     booking.peopleCount = typeof booking.peopleCount === "number" ? booking.peopleCount : null;
+    booking.transportFee = typeof booking.transportFee === "number" ? booking.transportFee : 0;
+    booking.addonFee = typeof booking.addonFee === "number" ? booking.addonFee : 0;
+    booking.addonNote = typeof booking.addonNote === "string" ? booking.addonNote : "";
+    booking.manualDiscount = typeof booking.manualDiscount === "number" ? booking.manualDiscount : 0;
+    booking.discountAmount = typeof booking.discountAmount === "number" ? booking.discountAmount : 0;
+    booking.voucherCode = typeof booking.voucherCode === "string" ? booking.voucherCode : "";
+    booking.isManual = booking.isManual === true;
   }
   sweepExpired(state);
   return state;
@@ -173,6 +196,85 @@ function resolveServiceForBooking(state: AdminData, serviceId: string, quoteToke
   if (service.isPublic) return service;
   if (quoteToken && service.quoteToken === quoteToken) return service;
   return null;
+}
+
+function cleanVoucherCode(value: string | null | undefined): string {
+  return (value ?? "").trim().toUpperCase();
+}
+
+function requireUsableVoucher(vouchers: Voucher[], code: string | null | undefined, baseTotal: number): Voucher | null {
+  const clean = cleanVoucherCode(code);
+  if (!clean) return null;
+  const voucher = vouchers.find((v) => v.code.toUpperCase() === clean);
+  if (!voucher || !voucher.isActive) throw new Error("Kode voucher tidak valid atau nonaktif.");
+  if (baseTotal < voucher.minAmount) {
+    throw new Error(`Minimal transaksi voucher ${voucher.code} adalah ${formatIDR(voucher.minAmount)}.`);
+  }
+  return voucher;
+}
+
+function computeAdjustedBooking(state: AdminData, baseTotal: number, input: Pick<ManualBookingInput, "transportFee" | "addonFee" | "manualDiscount" | "voucherCode">) {
+  const transportFee = normalizeFeeAmount(input.transportFee, "Biaya transport");
+  const addonFee = normalizeFeeAmount(input.addonFee, "Biaya tambahan");
+  const manualDiscount = normalizeFeeAmount(input.manualDiscount, "Diskon manual");
+  const voucher = requireUsableVoucher(state.vouchers, input.voucherCode, baseTotal);
+  const discountAmount = voucherDiscountAmount(voucher, baseTotal);
+  const totalAmount = calculateAdjustedTotal(baseTotal, {
+    transportFee,
+    addonFee,
+    manualDiscount,
+    voucherDiscount: discountAmount,
+  });
+  return {
+    transportFee,
+    addonFee,
+    manualDiscount,
+    discountAmount,
+    voucherCode: voucher?.code ?? "",
+    totalAmount,
+  };
+}
+
+function normalizeManualBookingFields(input: ManualBookingInput, state: AdminData) {
+  const service = state.services.find((s) => s.id === input.serviceId);
+  if (!service || !service.isActive) throw new Error("Layanan tidak ditemukan atau sudah tidak aktif.");
+  const name = input.customerName.trim();
+  const phone = input.customerPhone.trim();
+  if (name.length < 2) throw new Error("Nama minimal 2 karakter.");
+  if (!/^(\+?62|0)8[1-9][0-9]{6,11}$/.test(phone.replace(/[\s-]/g, ""))) {
+    throw new Error("Nomor WhatsApp tidak valid. Contoh: 081234567890.");
+  }
+  const start = new Date(input.startAt);
+  if (!Number.isFinite(start.getTime())) throw new Error("Jadwal tidak valid.");
+  const location = normalizeBookingLocation(input);
+  const hours = service.mode === "hourly" ? (input.hours ?? service.minHours) : null;
+  const baseTotal = calculateTotal(service, hours, location.peopleCount);
+  const adjusted = computeAdjustedBooking(state, baseTotal, input);
+  const useDp = state.settings.dpEnabled && input.paymentOption === "dp";
+  const option = useDp ? "dp" : "full";
+  const dueInfo = calculateDue(adjusted.totalAmount, option, state.settings.dpEnabled, state.settings.dpPercent);
+  const durationMinutes = serviceDurationMinutes(service, hours);
+  const notes = (input.notes ?? "").trim().slice(0, 500);
+  return {
+    service,
+    customerName: name,
+    customerPhone: phone,
+    notes,
+    location,
+    hours,
+    startAt: start.toISOString(),
+    endAt: addMinutes(start.toISOString(), durationMinutes),
+    totalAmount: adjusted.totalAmount,
+    transportFee: adjusted.transportFee,
+    addonFee: adjusted.addonFee,
+    addonNote: (input.addonNote ?? "").trim().slice(0, 200),
+    manualDiscount: adjusted.manualDiscount,
+    discountAmount: adjusted.discountAmount,
+    voucherCode: adjusted.voucherCode,
+    paymentOption: option as Booking["paymentOption"],
+    dpPercent: dueInfo.appliedDpPercent,
+    amountDue: dueInfo.due,
+  };
 }
 
 function defaultCashAccount(state: AdminData): string {
@@ -351,7 +453,9 @@ export const demoBackend: Backend = {
     if (!slot) throw new Error("Jadwal yang dipilih sudah tidak tersedia. Silakan pilih jam lain.");
 
     const hours = service.mode === "hourly" ? (input.hours ?? service.minHours) : null;
-    const total = calculateTotal(service, hours, location.peopleCount);
+    const baseTotal = calculateTotal(service, hours, location.peopleCount);
+    const adjusted = computeAdjustedBooking(state, baseTotal, { voucherCode: input.voucherCode });
+    const total = adjusted.totalAmount;
     const useDp = service ? state.settings.dpEnabled && input.paymentOption === "dp" : false;
     const option = useDp ? "dp" : "full";
     const dueInfo = calculateDue(total, option, state.settings.dpEnabled, state.settings.dpPercent);
@@ -382,6 +486,13 @@ export const demoBackend: Backend = {
       eventAddress: location.eventAddress,
       eventMapsUrl: location.eventMapsUrl,
       peopleCount: location.peopleCount,
+      transportFee: 0,
+      addonFee: 0,
+      addonNote: "",
+      manualDiscount: 0,
+      discountAmount: adjusted.discountAmount,
+      voucherCode: adjusted.voucherCode,
+      isManual: false,
       holdExpiresAt: addMinutes(nowIso, state.settings.holdMinutes),
       googleEventId: null,
       calendarSyncStatus: "not_synced",
@@ -421,6 +532,10 @@ export const demoBackend: Backend = {
       payments: state.payments.filter((p) => p.bookingId === booking.id),
       service: state.services.find((s) => s.id === booking.serviceId) ?? null,
       settings: { ...state.settings },
+      requests: state.bookingRequests
+        .filter((r) => r.bookingId === booking.id)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+      briefing: state.briefings.find((b) => b.bookingId === booking.id) ?? null,
     });
   },
 
@@ -438,6 +553,12 @@ export const demoBackend: Backend = {
     if (!input.proofFile && !(input.proofNote ?? "").trim()) {
       throw new Error("Unggah foto bukti bayar atau tulis keterangan pembayaran.");
     }
+    const service = state.services.find((s) => s.id === booking.serviceId) ?? null;
+    const pricing = resolveBookingPricing(booking, service, state.settings);
+    if (pricing.corrected) {
+      booking.totalAmount = pricing.totalAmount;
+      booking.amountDue = pricing.amountDue;
+    }
     let payment = paymentId
       ? state.payments.find((p) => p.id === paymentId && p.bookingId === booking.id && p.status === "pending")
       : state.payments.find((p) => p.bookingId === booking.id && p.status === "pending");
@@ -446,7 +567,7 @@ export const demoBackend: Backend = {
         id: uid(),
         bookingId: booking.id,
         kind: booking.paymentOption === "dp" ? "dp" : "full",
-        amount: booking.amountDue,
+        amount: pricing.amountDue,
         method: input.method,
         accountingAccountId: defaultCashAccount(state),
         proofUrl: null,
@@ -460,7 +581,7 @@ export const demoBackend: Backend = {
       state.payments.push(payment);
     }
     payment.method = input.method;
-    payment.amount = booking.amountDue;
+    payment.amount = pricing.amountDue;
     payment.proofNote = (input.proofNote ?? "").trim().slice(0, 400);
     payment.rejectionReason = null;
     if (input.proofFile) payment.proofUrl = await blobToDataUrl(input.proofFile);
@@ -468,6 +589,77 @@ export const demoBackend: Backend = {
     booking.paymentStatus = "awaiting_verification";
     booking.updatedAt = now.toISOString();
     saveState(state);
+  },
+
+  async submitBookingRequest(token: string, input: BookingRequestInput): Promise<BookingRequest> {
+    const state = loadState();
+    const booking = state.bookings.find((b) => b.lookupToken === token);
+    if (!booking) throw new Error("Link status booking tidak ditemukan.");
+    if (["completed", "cancelled", "expired", "rejected"].includes(booking.status)) {
+      throw new Error("Booking ini sudah tidak aktif sehingga tidak bisa diajukan perubahan.");
+    }
+    if (state.bookingRequests.some((r) => r.bookingId === booking.id && r.status === "pending")) {
+      throw new Error("Masih ada pengajuan yang menunggu respons admin.");
+    }
+    const type = input.type === "cancel" ? "cancel" : "reschedule";
+    const reason = input.reason.trim().slice(0, 500);
+    if (reason.length < 3) throw new Error("Tulis alasan minimal 3 karakter.");
+    let requestedStartAt: string | null = null;
+    if (type === "reschedule") {
+      const requested = new Date(input.requestedStartAt ?? "");
+      if (!Number.isFinite(requested.getTime())) throw new Error("Pilih jadwal pengganti yang valid.");
+      if (requested.getTime() <= Date.now()) throw new Error("Jadwal pengganti harus di masa depan.");
+      requestedStartAt = requested.toISOString();
+    }
+    const nowIso = new Date().toISOString();
+    const request: BookingRequest = {
+      id: uid(),
+      bookingId: booking.id,
+      type,
+      status: "pending",
+      requestedStartAt,
+      reason,
+      adminNote: "",
+      createdAt: nowIso,
+      resolvedAt: null,
+    };
+    state.bookingRequests.push(request);
+    saveState(state);
+    return clone(request);
+  },
+
+  async saveBookingBriefing(token: string, input: BookingBriefingInput): Promise<BookingBriefing> {
+    const state = loadState();
+    const booking = state.bookings.find((b) => b.lookupToken === token);
+    if (!booking) throw new Error("Link status booking tidak ditemukan.");
+    const files = input.referenceFiles ?? [];
+    if (files.length > 4) throw new Error("Maksimal 4 foto referensi.");
+    for (const file of files) {
+      if (!["image/webp", "image/png", "image/jpeg"].includes(file.type)) {
+        throw new Error("Format foto referensi harus WebP, JPG, atau PNG.");
+      }
+      if (file.size > 5 * 1024 * 1024) throw new Error("Ukuran tiap foto referensi maksimal 5 MB.");
+    }
+    const existing = state.briefings.find((b) => b.bookingId === booking.id);
+    const referenceUrls =
+      files.length > 0
+        ? await Promise.all(files.map((file) => blobToDataUrl(file)))
+        : existing?.referenceUrls ?? [];
+    const briefing: BookingBriefing = {
+      bookingId: booking.id,
+      theme: input.theme.trim().slice(0, 200),
+      skinCondition: input.skinCondition.trim().slice(0, 500),
+      allergies: input.allergies.trim().slice(0, 500),
+      outfit: input.outfit.trim().slice(0, 300),
+      preferredLook: input.preferredLook.trim().slice(0, 500),
+      notes: input.notes.trim().slice(0, 1000),
+      referenceUrls,
+      updatedAt: new Date().toISOString(),
+    };
+    if (existing) Object.assign(existing, briefing);
+    else state.briefings.push(briefing);
+    saveState(state);
+    return clone(briefing);
   },
 
   async submitReview(input: SubmitReviewInput) {
@@ -1104,7 +1296,221 @@ export const demoBackend: Backend = {
     }
     booking.status = "cancelled";
     booking.holdExpiresAt = null;
+    if (booking.googleEventId) {
+      booking.googleEventId = null;
+      booking.calendarSyncStatus = "not_synced";
+      booking.calendarSyncError = null;
+    }
     booking.updatedAt = nowIso;
+    saveState(state);
+  },
+
+  async createManualBooking(input: ManualBookingInput): Promise<Booking> {
+    requireSession();
+    const state = loadState();
+    const fields = normalizeManualBookingFields(input, state);
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const booking: Booking = {
+      id: uid(),
+      code: bookingCode(now),
+      lookupToken: uid().replace(/-/g, ""),
+      serviceId: fields.service.id,
+      serviceName: fields.service.name,
+      serviceMode: fields.service.mode,
+      startAt: fields.startAt,
+      endAt: fields.endAt,
+      bufferMinutes: fields.service.bufferMinutes,
+      hours: fields.hours,
+      totalAmount: fields.totalAmount,
+      paymentOption: fields.paymentOption,
+      dpPercent: fields.dpPercent,
+      amountDue: fields.amountDue,
+      amountPaid: 0,
+      status: "confirmed",
+      paymentStatus: "unpaid",
+      customerName: fields.customerName,
+      customerPhone: fields.customerPhone,
+      notes: fields.notes,
+      locationType: fields.location.locationType,
+      eventAddress: fields.location.eventAddress,
+      eventMapsUrl: fields.location.eventMapsUrl,
+      peopleCount: fields.location.peopleCount,
+      transportFee: fields.transportFee,
+      addonFee: fields.addonFee,
+      addonNote: fields.addonNote,
+      manualDiscount: fields.manualDiscount,
+      discountAmount: fields.discountAmount,
+      voucherCode: fields.voucherCode,
+      isManual: true,
+      holdExpiresAt: null,
+      googleEventId: null,
+      calendarSyncStatus: "not_synced",
+      calendarSyncError: null,
+      createdAt: nowIso,
+      updatedAt: nowIso,
+      completedAt: null,
+    };
+    state.bookings.push(booking);
+    saveState(state);
+    return clone(booking);
+  },
+
+  async updateBooking(input: UpdateBookingInput): Promise<Booking> {
+    requireSession();
+    const state = loadState();
+    const booking = state.bookings.find((b) => b.id === input.bookingId);
+    if (!booking) throw new Error("Booking tidak ditemukan.");
+    if (booking.status === "completed" || booking.status === "cancelled") {
+      throw new Error("Booking selesai atau batal tidak bisa diubah.");
+    }
+    const fields = normalizeManualBookingFields(input, state);
+    if (booking.amountPaid > fields.totalAmount) {
+      throw new Error("Total baru lebih kecil dari pembayaran yang sudah tercatat.");
+    }
+    Object.assign(booking, {
+      serviceId: fields.service.id,
+      serviceName: fields.service.name,
+      serviceMode: fields.service.mode,
+      startAt: fields.startAt,
+      endAt: fields.endAt,
+      bufferMinutes: fields.service.bufferMinutes,
+      hours: fields.hours,
+      totalAmount: fields.totalAmount,
+      paymentOption: fields.paymentOption,
+      dpPercent: fields.dpPercent,
+      amountDue: fields.amountDue,
+      paymentStatus: derivePaymentStatus(
+        { totalAmount: fields.totalAmount },
+        booking.amountPaid,
+        state.payments.some((p) => p.bookingId === booking.id && p.status === "pending"),
+      ),
+      customerName: fields.customerName,
+      customerPhone: fields.customerPhone,
+      notes: fields.notes,
+      locationType: fields.location.locationType,
+      eventAddress: fields.location.eventAddress,
+      eventMapsUrl: fields.location.eventMapsUrl,
+      peopleCount: fields.location.peopleCount,
+      transportFee: fields.transportFee,
+      addonFee: fields.addonFee,
+      addonNote: fields.addonNote,
+      manualDiscount: fields.manualDiscount,
+      discountAmount: fields.discountAmount,
+      voucherCode: fields.voucherCode,
+      updatedAt: new Date().toISOString(),
+    });
+    for (const payment of state.payments) {
+      if (payment.bookingId === booking.id && payment.status === "pending") {
+        payment.amount = fields.amountDue;
+      }
+    }
+    if (booking.googleEventId) {
+      booking.calendarSyncStatus = "not_synced";
+      booking.calendarSyncError = null;
+    }
+    saveState(state);
+    return clone(booking);
+  },
+
+  async resolveBookingRequest(id: string, action: "approve" | "reject", note?: string): Promise<BookingRequest> {
+    const session = requireSession();
+    const state = loadState();
+    const request = state.bookingRequests.find((r) => r.id === id);
+    if (!request) throw new Error("Pengajuan tidak ditemukan.");
+    if (request.status !== "pending") throw new Error("Pengajuan ini sudah diproses.");
+    const booking = state.bookings.find((b) => b.id === request.bookingId);
+    if (!booking) throw new Error("Booking tidak ditemukan.");
+    const now = new Date();
+    const nowIso = now.toISOString();
+    if (action === "approve") {
+      if (request.type === "reschedule") {
+        const requested = new Date(request.requestedStartAt ?? "");
+        if (!Number.isFinite(requested.getTime())) throw new Error("Jadwal pengganti tidak valid.");
+        if (requested.getTime() <= now.getTime()) throw new Error("Jadwal pengganti sudah lewat. Tolak pengajuan ini.");
+        const service = state.services.find((s) => s.id === booking.serviceId);
+        const duration = service
+          ? serviceDurationMinutes(service, booking.hours)
+          : Math.max(30, Math.round((new Date(booking.endAt).getTime() - new Date(booking.startAt).getTime()) / 60000));
+        booking.startAt = requested.toISOString();
+        booking.endAt = addMinutes(booking.startAt, duration);
+        if (booking.googleEventId) {
+          booking.calendarSyncStatus = "synced";
+          booking.calendarSyncError = null;
+        }
+      } else {
+        for (const payment of state.payments) {
+          if (payment.bookingId === booking.id && payment.status === "pending") {
+            payment.status = "rejected";
+            payment.rejectionReason = "Booking dibatalkan sesuai pengajuan klien.";
+          }
+        }
+        booking.status = "cancelled";
+        booking.holdExpiresAt = null;
+        if (booking.googleEventId) {
+          booking.googleEventId = null;
+          booking.calendarSyncStatus = "not_synced";
+          booking.calendarSyncError = null;
+        }
+      }
+      request.status = "approved";
+    } else {
+      request.status = "rejected";
+    }
+    request.adminNote = (note ?? "").trim().slice(0, 500);
+    request.resolvedAt = nowIso;
+    booking.updatedAt = nowIso;
+    void session;
+    saveState(state);
+    return clone(request);
+  },
+
+  async saveVoucher(input: VoucherInput): Promise<Voucher> {
+    requireSession();
+    const state = loadState();
+    const code = cleanVoucherCode(input.code);
+    if (code.length < 2 || code.length > 30) throw new Error("Kode voucher harus 2 sampai 30 karakter.");
+    if (input.discountType !== "percent" && input.discountType !== "fixed") throw new Error("Tipe diskon tidak valid.");
+    const value = Math.round(input.value);
+    const minAmount = Math.round(input.minAmount);
+    if (!Number.isInteger(value) || value <= 0) throw new Error("Nilai diskon harus bilangan bulat lebih dari 0.");
+    if (input.discountType === "percent" && value > 100) throw new Error("Diskon persen maksimal 100.");
+    if (!Number.isInteger(minAmount) || minAmount < 0) throw new Error("Minimal transaksi tidak valid.");
+    if (state.vouchers.some((v) => v.code.toUpperCase() === code && v.id !== input.id)) {
+      throw new Error("Kode voucher sudah dipakai.");
+    }
+    if (input.id) {
+      const existing = state.vouchers.find((v) => v.id === input.id);
+      if (!existing) throw new Error("Voucher tidak ditemukan.");
+      Object.assign(existing, {
+        code,
+        discountType: input.discountType,
+        value,
+        minAmount,
+        isActive: input.isActive,
+      });
+      saveState(state);
+      return clone(existing);
+    }
+    const voucher: Voucher = {
+      id: uid(),
+      code,
+      discountType: input.discountType,
+      value,
+      minAmount,
+      isActive: input.isActive,
+      createdAt: new Date().toISOString(),
+    };
+    state.vouchers.push(voucher);
+    saveState(state);
+    return clone(voucher);
+  },
+
+  async deleteVoucher(id: string): Promise<void> {
+    requireSession();
+    const state = loadState();
+    if (!state.vouchers.some((v) => v.id === id)) throw new Error("Voucher tidak ditemukan.");
+    state.vouchers = state.vouchers.filter((v) => v.id !== id);
     saveState(state);
   },
 
@@ -1114,9 +1520,17 @@ export const demoBackend: Backend = {
     const booking = state.bookings.find((b) => b.id === bookingId);
     if (!booking) throw new Error("Booking tidak ditemukan.");
     if (booking.status !== "confirmed" && booking.status !== "completed") {
-      throw new Error("Hanya booking terkonfirmasi yang disinkronkan ke Google Calendar.");
+      if (!booking.googleEventId && booking.calendarSyncStatus !== "synced") {
+        throw new Error("Hanya booking terkonfirmasi yang disinkronkan ke Google Calendar.");
+      }
+      booking.googleEventId = null;
+      booking.calendarSyncStatus = "not_synced";
+      booking.calendarSyncError = null;
+      booking.updatedAt = new Date().toISOString();
+      saveState(state);
+      return { googleEventId: null, status: "not_synced" };
     }
-    booking.googleEventId = `demo-gcal-${booking.id.slice(0, 8)}`;
+    booking.googleEventId = booking.googleEventId ?? `demo-gcal-${booking.id.slice(0, 8)}`;
     booking.calendarSyncStatus = "synced";
     booking.calendarSyncError = null;
     booking.updatedAt = new Date().toISOString();

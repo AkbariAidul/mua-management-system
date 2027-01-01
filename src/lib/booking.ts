@@ -20,6 +20,7 @@ import type {
   PaymentStatus,
   Service,
   TimeBlock,
+  Voucher,
   WeeklyHour,
 } from "./types";
 
@@ -187,6 +188,98 @@ export function calculateDue(
   const pct = Math.min(99, Math.max(1, Math.round(dpPercent)));
   const due = Math.round((total * pct) / 100);
   return { due, remaining: total - due, appliedDpPercent: pct };
+}
+
+export function normalizeFeeAmount(value: number | string | null | undefined, label: string): number {
+  const raw = typeof value === "string" ? value.trim() : value;
+  if (raw === null || raw === undefined || raw === "") return 0;
+  const amount = Number(raw);
+  if (!Number.isInteger(amount) || amount < 0 || amount > 1_000_000_000) {
+    throw new Error(`${label} harus bilangan bulat rupiah 0 atau lebih.`);
+  }
+  return amount;
+}
+
+export function voucherDiscountAmount(
+  voucher: Pick<Voucher, "discountType" | "value" | "minAmount" | "isActive"> | null | undefined,
+  baseTotal: number,
+): number {
+  if (!voucher || !voucher.isActive) return 0;
+  if (baseTotal < Math.max(0, Math.round(voucher.minAmount))) return 0;
+  if (voucher.discountType === "percent") {
+    const pct = Math.min(100, Math.max(0, Math.round(voucher.value)));
+    return Math.round((baseTotal * pct) / 100);
+  }
+  return Math.min(baseTotal, Math.max(0, Math.round(voucher.value)));
+}
+
+export function calculateAdjustedTotal(
+  baseTotal: number,
+  adjustments: {
+    transportFee?: number;
+    addonFee?: number;
+    manualDiscount?: number;
+    voucherDiscount?: number;
+  },
+): number {
+  const extra = Math.max(0, Math.round(adjustments.transportFee ?? 0)) + Math.max(0, Math.round(adjustments.addonFee ?? 0));
+  const discount =
+    Math.max(0, Math.round(adjustments.manualDiscount ?? 0)) + Math.max(0, Math.round(adjustments.voucherDiscount ?? 0));
+  return Math.max(0, baseTotal + extra - discount);
+}
+
+export interface BookingPricingSnapshot {
+  totalAmount: number;
+  amountDue: number;
+  corrected: boolean;
+}
+
+/**
+ * Repairs bookings created before people-aware pricing where the stored total
+ * still equals the single-person price.
+ */
+export function resolveBookingPricing(
+  booking: Pick<
+    Booking,
+    | "serviceMode"
+    | "hours"
+    | "peopleCount"
+    | "totalAmount"
+    | "amountDue"
+    | "paymentOption"
+    | "dpPercent"
+    | "transportFee"
+    | "addonFee"
+    | "manualDiscount"
+    | "discountAmount"
+  >,
+  service: Pick<Service, "mode" | "price" | "minHours"> | null | undefined,
+  settings?: { dpEnabled?: boolean; dpPercent?: number } | null,
+): BookingPricingSnapshot {
+  const persisted = { totalAmount: booking.totalAmount, amountDue: booking.amountDue, corrected: false };
+  const people = booking.peopleCount ?? 1;
+  if (!service || !Number.isInteger(people) || people <= 1) return persisted;
+  const customized =
+    (booking.transportFee ?? 0) !== 0 ||
+    (booking.addonFee ?? 0) !== 0 ||
+    (booking.manualDiscount ?? 0) !== 0 ||
+    (booking.discountAmount ?? 0) !== 0;
+  if (customized) return persisted;
+  let singleTotal: number;
+  try {
+    singleTotal =
+      service.mode === "hourly"
+        ? service.price * (resolveHours(service, booking.hours) as number)
+        : service.price;
+  } catch {
+    return persisted;
+  }
+  const expectedTotal = singleTotal * people;
+  if (booking.totalAmount !== singleTotal || expectedTotal === singleTotal) return persisted;
+  const dpEnabled = settings?.dpEnabled ?? true;
+  const dpPercent = booking.dpPercent > 0 ? booking.dpPercent : (settings?.dpPercent ?? DEFAULT_DP_PERCENT);
+  const due = calculateDue(expectedTotal, booking.paymentOption, dpEnabled, dpPercent).due;
+  return { totalAmount: expectedTotal, amountDue: due, corrected: true };
 }
 
 export function serviceDurationMinutes(service: Pick<Service, "mode" | "durationMinutes" | "minHours">, hours?: number | null): number {

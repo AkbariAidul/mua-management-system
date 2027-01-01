@@ -16,6 +16,8 @@ import type {
   AdminSnapshot,
   BankAccount,
   Booking,
+  BookingBriefing,
+  BookingRequest,
   BookingWithPayments,
   ClosedPeriod,
   CompleteBookingInput,
@@ -31,6 +33,7 @@ import type {
   GoogleBusyEvent,
   Journal,
   JournalLine,
+  ManualBookingInput,
   ManualJournalInput,
   Payment,
   PaymentKind,
@@ -44,6 +47,9 @@ import type {
   SiteSettings,
   SubmitReviewInput,
   TimeBlock,
+  UpdateBookingInput,
+  Voucher,
+  VoucherInput,
   WeeklyHour,
 } from "@/lib/types";
 
@@ -225,6 +231,23 @@ async function rpc<T>(name: string, params?: Record<string, unknown>): Promise<T
   return result.data as T;
 }
 
+/** RPC untuk fitur baru; beri pesan jelas bila migrasi database belum diterapkan. */
+async function rpcNewFeature<T>(name: string, params: Record<string, unknown>, label: string): Promise<T> {
+  const result = await db().rpc(name, params);
+  if (result.error) {
+    const message = result.error.message || "";
+    if (
+      result.error.code === "PGRST202" ||
+      result.error.code === "42883" ||
+      /could not find the function|schema cache|does not exist/i.test(message)
+    ) {
+      throw new Error(`${label} memerlukan migrasi database 0010.`);
+    }
+    throw new Error(message || "Operasi gagal.");
+  }
+  return result.data as T;
+}
+
 /* -------------------------------- Row mappers ------------------------------- */
 
 function mapBankAccount(row: Row): BankAccount {
@@ -345,6 +368,13 @@ function mapBooking(row: Row): Booking {
     eventAddress: str(row.event_address),
     eventMapsUrl: str(row.event_maps_url),
     peopleCount: row.people_count === null || row.people_count === undefined ? null : num(row.people_count) || null,
+    transportFee: num(row.transport_fee),
+    addonFee: num(row.addon_fee),
+    addonNote: str(row.addon_note),
+    manualDiscount: num(row.manual_discount),
+    discountAmount: num(row.discount_amount),
+    voucherCode: str(row.voucher_code),
+    isManual: bool(row.is_manual),
     holdExpiresAt: (row.hold_expires_at as string | null) ?? null,
     googleEventId: (row.google_event_id as string | null) ?? null,
     calendarSyncStatus: str(row.calendar_sync_status, "not_synced") as Booking["calendarSyncStatus"],
@@ -452,6 +482,46 @@ function mapCustomerNote(row: Row) {
   };
 }
 
+function mapBookingRequest(row: Row): BookingRequest {
+  return {
+    id: str(row.id),
+    bookingId: str(row.booking_id),
+    type: row.type === "cancel" ? "cancel" : "reschedule",
+    status: row.status === "approved" ? "approved" : row.status === "rejected" ? "rejected" : "pending",
+    requestedStartAt: (row.requested_start_at as string | null) ?? null,
+    reason: str(row.reason),
+    adminNote: str(row.admin_note),
+    createdAt: str(row.created_at),
+    resolvedAt: (row.resolved_at as string | null) ?? null,
+  };
+}
+
+function mapBookingBriefing(row: Row, referenceUrls: string[]): BookingBriefing {
+  return {
+    bookingId: str(row.booking_id),
+    theme: str(row.theme),
+    skinCondition: str(row.skin_condition),
+    allergies: str(row.allergies),
+    outfit: str(row.outfit),
+    preferredLook: str(row.preferred_look),
+    notes: str(row.notes),
+    referenceUrls,
+    updatedAt: str(row.updated_at),
+  };
+}
+
+function mapVoucher(row: Row): Voucher {
+  return {
+    id: str(row.id),
+    code: str(row.code),
+    discountType: row.discount_type === "fixed" ? "fixed" : "percent",
+    value: num(row.value),
+    minAmount: num(row.min_amount),
+    isActive: bool(row.is_active),
+    createdAt: str(row.created_at),
+  };
+}
+
 async function signedUrlMap(paths: Array<string | null | undefined>): Promise<Map<string, string>> {
   const unique = Array.from(new Set(paths.filter((p): p is string => !!p)));
   const map = new Map<string, string>();
@@ -550,6 +620,34 @@ export const supabaseBackend: Backend = {
     form.set("proofNote", input.proofNote ?? "");
     if (input.proofFile) form.set("proof", input.proofFile, `bukti-bayar.${imageExtension(input.proofFile)}`);
     await invokeFn("booking-portal", form);
+  },
+
+  async submitBookingRequest(token, input) {
+    const result = await invokeFn<{ data: BookingRequest }>("booking-portal", {
+      action: "request",
+      token,
+      type: input.type,
+      requestedStartAt: input.requestedStartAt ?? null,
+      reason: input.reason,
+    });
+    return result.data;
+  },
+
+  async saveBookingBriefing(token, input) {
+    const form = new FormData();
+    form.set("action", "briefing");
+    form.set("token", token);
+    form.set("theme", input.theme);
+    form.set("skinCondition", input.skinCondition);
+    form.set("allergies", input.allergies);
+    form.set("outfit", input.outfit);
+    form.set("preferredLook", input.preferredLook);
+    form.set("notes", input.notes);
+    (input.referenceFiles ?? []).forEach((file, index) => {
+      form.append("references", file, `referensi-${index + 1}.${imageExtension(file)}`);
+    });
+    const result = await invokeFn<{ data: BookingBriefing }>("booking-portal", form);
+    return result.data;
   },
 
   async submitReview(input: SubmitReviewInput) {
@@ -678,7 +776,7 @@ export const supabaseBackend: Backend = {
   async adminSnapshot(): Promise<AdminSnapshot> {
     await requireAdmin();
     const today = new Date().toISOString().slice(0, 10);
-    const [settingsRes, banksRes, servicesRes, catsRes, itemsRes, bookingsRes, paymentsRes, hoursRes, blocksRes, accountsRes, journalsRes, linesRes, closedRes, expensesRes, reviewsRes, notesRes] =
+    const [settingsRes, banksRes, servicesRes, catsRes, itemsRes, bookingsRes, paymentsRes, hoursRes, blocksRes, accountsRes, journalsRes, linesRes, closedRes, expensesRes, reviewsRes, notesRes, requestsRes, briefingsRes, vouchersRes] =
       await Promise.all([
         db().from("settings").select("*").eq("id", 1).single(),
         db().from("bank_accounts").select("*").order("sort_order"),
@@ -696,6 +794,9 @@ export const supabaseBackend: Backend = {
         db().from("expenses").select("*").order("date", { ascending: false }),
         db().from("reviews").select("*").order("created_at", { ascending: false }),
         db().from("customer_notes").select("*").order("updated_at", { ascending: false }),
+        db().from("booking_requests").select("*").order("created_at", { ascending: false }),
+        db().from("booking_briefings").select("*").order("updated_at", { ascending: false }),
+        db().from("vouchers").select("*").order("created_at", { ascending: false }),
       ]);
 
     const settings = mapSettings(unwrap(settingsRes) as Row, (unwrap(banksRes) as Row[]).map(mapBankAccount));
@@ -716,16 +817,33 @@ export const supabaseBackend: Backend = {
     const customerNotes = isMissingSchema(notesRes.error, ["customer_notes"])
       ? []
       : (unwrap(notesRes) as Row[]).map(mapCustomerNote);
-
+    // shortcut: sebelum migrasi 0010 tabel pengajuan, briefing, dan voucher belum ada; anggap kosong.
+    const requestRows = isMissingSchema(requestsRes.error, ["booking_requests"])
+      ? []
+      : (unwrap(requestsRes) as Row[]);
+    const briefingRows = isMissingSchema(briefingsRes.error, ["booking_briefings"])
+      ? []
+      : (unwrap(briefingsRes) as Row[]);
+    const voucherRows = isMissingSchema(vouchersRes.error, ["vouchers"]) ? [] : (unwrap(vouchersRes) as Row[]);
+    const bookingRequests = requestRows.map(mapBookingRequest);
+    const vouchers = voucherRows.map(mapVoucher);
+    const briefingPaths = briefingRows.flatMap((r) => strArray(r.reference_paths));
     const [signed, googleBusy] = await Promise.all([
       signedUrlMap([
         ...paymentRows.map((r) => r.proof_path as string | null),
         ...expenseRows.map((r) => r.receipt_path as string | null),
+        ...briefingPaths,
       ]),
       this.getGoogleBusy(addDays(today, -14), addDays(today, 60)).catch((): GoogleBusyEvent[] => []),
     ]);
     const payments = paymentRows.map((r) => mapPayment(r, r.proof_path ? signed.get(str(r.proof_path)) ?? null : null));
     const expenses = expenseRows.map((r) => mapExpense(r, r.receipt_path ? signed.get(str(r.receipt_path)) ?? null : null));
+    const briefings = briefingRows.map((r) =>
+      mapBookingBriefing(
+        r,
+        strArray(r.reference_paths).map((path) => signed.get(path)).filter((url): url is string => Boolean(url)),
+      ),
+    );
 
     const data: AdminData = {
       settings,
@@ -743,6 +861,9 @@ export const supabaseBackend: Backend = {
       expenses,
       reviews,
       customerNotes,
+      bookingRequests,
+      briefings,
+      vouchers,
     };
     return { ...data, googleBusy };
   },
@@ -1018,8 +1139,129 @@ export const supabaseBackend: Backend = {
       p_booking_id: bookingId,
       p_refund_account_id: opts.refundAccountId ?? null,
     });
+    // shortcut: hapus acara Google Calendar bila ada; aman diabaikan bila sync-calendar belum mendukung pembatalan.
+    void invokeFn("sync-calendar", { action: "sync", bookingId }).catch(() => undefined);
     // shortcut: push pembatalan opsional; aman diabaikan bila Edge Function send-push belum dideploy.
     void invokeFn("send-push", { action: "booking-cancelled", bookingId }).catch(() => undefined);
+  },
+
+  async createManualBooking(input: ManualBookingInput): Promise<Booking> {
+    await requireAdmin();
+    const data = await rpcNewFeature<Row>(
+      "admin_save_booking",
+      {
+        p_booking_id: null,
+        p_service_id: input.serviceId,
+        p_start_at: input.startAt,
+        p_hours: input.hours ?? null,
+        p_customer_name: input.customerName,
+        p_customer_phone: input.customerPhone,
+        p_notes: input.notes ?? "",
+        p_location_type: input.locationType === "onsite" ? "onsite" : "studio",
+        p_event_address: input.eventAddress ?? "",
+        p_event_maps_url: input.eventMapsUrl ?? "",
+        p_people_count: input.peopleCount,
+        p_payment_option: input.paymentOption,
+        p_transport_fee: Math.round(input.transportFee ?? 0),
+        p_addon_fee: Math.round(input.addonFee ?? 0),
+        p_addon_note: input.addonNote ?? "",
+        p_manual_discount: Math.round(input.manualDiscount ?? 0),
+        p_voucher_code: input.voucherCode ?? "",
+      },
+      "Fitur booking manual",
+    );
+    return mapBooking(data);
+  },
+
+  async updateBooking(input: UpdateBookingInput): Promise<Booking> {
+    await requireAdmin();
+    const data = await rpcNewFeature<Row>(
+      "admin_save_booking",
+      {
+        p_booking_id: input.bookingId,
+        p_service_id: input.serviceId,
+        p_start_at: input.startAt,
+        p_hours: input.hours ?? null,
+        p_customer_name: input.customerName,
+        p_customer_phone: input.customerPhone,
+        p_notes: input.notes ?? "",
+        p_location_type: input.locationType === "onsite" ? "onsite" : "studio",
+        p_event_address: input.eventAddress ?? "",
+        p_event_maps_url: input.eventMapsUrl ?? "",
+        p_people_count: input.peopleCount,
+        p_payment_option: input.paymentOption,
+        p_transport_fee: Math.round(input.transportFee ?? 0),
+        p_addon_fee: Math.round(input.addonFee ?? 0),
+        p_addon_note: input.addonNote ?? "",
+        p_manual_discount: Math.round(input.manualDiscount ?? 0),
+        p_voucher_code: input.voucherCode ?? "",
+      },
+      "Fitur edit booking",
+    );
+    const booking = mapBooking(data);
+    if (booking.googleEventId && (booking.status === "confirmed" || booking.status === "completed")) {
+      try {
+        await invokeFn("sync-calendar", { action: "sync", bookingId: booking.id });
+      } catch {
+        // Perubahan booking tetap tersimpan walau sinkron kalender gagal.
+      }
+    }
+    return booking;
+  },
+
+  async resolveBookingRequest(id: string, action: "approve" | "reject", note?: string): Promise<BookingRequest> {
+    await requireAdmin();
+    const data = await rpcNewFeature<Row>(
+      "admin_resolve_booking_request",
+      {
+        p_request_id: id,
+        p_action: action,
+        p_note: note ?? "",
+      },
+      "Fitur pengajuan klien",
+    );
+    const request = mapBookingRequest(data);
+    if (action === "approve") {
+      try {
+        await invokeFn("sync-calendar", { action: "sync", bookingId: request.bookingId });
+      } catch {
+        // Jadwal dan status booking sudah tersimpan walau sinkron kalender gagal.
+      }
+    }
+    return request;
+  },
+
+  async saveVoucher(input: VoucherInput): Promise<Voucher> {
+    await requireAdmin();
+    const row = {
+      code: input.code.trim().toUpperCase(),
+      discount_type: input.discountType,
+      value: Math.round(input.value),
+      min_amount: Math.round(input.minAmount),
+      is_active: input.isActive,
+    };
+    const result = input.id
+      ? await db().from("vouchers").update(row).eq("id", input.id).select("*").single()
+      : await db().from("vouchers").insert(row).select("*").single();
+    if (result.error) {
+      if (isMissingSchema(result.error, ["vouchers"])) {
+        throw new Error("Fitur voucher memerlukan migrasi database 0010.");
+      }
+      if (result.error.code === "23505") throw new Error("Kode voucher sudah dipakai.");
+      throw new Error(result.error.message || "Gagal menyimpan voucher.");
+    }
+    return mapVoucher(unwrap(result) as Row);
+  },
+
+  async deleteVoucher(id: string): Promise<void> {
+    await requireAdmin();
+    const { error } = await db().from("vouchers").delete().eq("id", id);
+    if (error) {
+      if (isMissingSchema(error, ["vouchers"])) {
+        throw new Error("Fitur voucher memerlukan migrasi database 0010.");
+      }
+      throw new Error(error.message || "Gagal menghapus voucher.");
+    }
   },
 
   async syncBookingCalendar(bookingId): Promise<SyncResult> {

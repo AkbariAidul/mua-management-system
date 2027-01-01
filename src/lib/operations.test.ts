@@ -3,12 +3,16 @@ import {
   billingWaMessage,
   bookingRemaining,
   bookingWaConfirmMessage,
+  bookingsCsvRows,
   buildCustomerSummaries,
   buildFollowUpBuckets,
+  buildReminderQueue,
   customerCsvRows,
   followUpWaMessage,
   isReceivable,
   listReceivables,
+  paymentsCsvRows,
+  toCsv,
 } from "./operations";
 import { addDays, localDateTimeToIso, toDateKey } from "./time";
 import type { Booking, SiteSettings } from "./types";
@@ -74,6 +78,13 @@ function mkBooking(overrides: Partial<Booking> = {}): Booking {
     eventAddress: "",
     eventMapsUrl: "",
     peopleCount: null,
+    transportFee: 0,
+    addonFee: 0,
+    addonNote: "",
+    manualDiscount: 0,
+    discountAmount: 0,
+    voucherCode: "",
+    isManual: false,
     holdExpiresAt: null,
     googleEventId: null,
     calendarSyncStatus: "not_synced",
@@ -225,6 +236,103 @@ describe("operations customer history", () => {
       "Makeup Wisuda",
       second.startAt,
       "Alergi lateks",
+    ]);
+  });
+});
+
+describe("operations reminder queue and CSV", () => {
+  it("queues confirmed bookings inside the configured reminder window", () => {
+    const soon = mkBooking({
+      code: "SOON",
+      startAt: new Date(NOW.getTime() + 90 * 60_000).toISOString(),
+    });
+    const later = mkBooking({
+      code: "LATER",
+      startAt: new Date(NOW.getTime() + 20 * 60 * 60_000).toISOString(),
+    });
+    const past = mkBooking({
+      code: "PAST",
+      startAt: new Date(NOW.getTime() - 60_000).toISOString(),
+    });
+    const pending = mkBooking({
+      code: "PENDING",
+      status: "pending_payment",
+      startAt: new Date(NOW.getTime() + 60 * 60_000).toISOString(),
+    });
+    const queue = buildReminderQueue([later, soon, past, pending], [120, 1440], NOW);
+    expect(queue.map((item) => item.booking.code)).toEqual(["SOON", "LATER"]);
+    expect(queue[0].minutesUntil).toBe(90);
+    expect(queue[0].windowMinutes).toBe(120);
+    expect(queue[1].windowMinutes).toBe(1440);
+    expect(buildReminderQueue([soon], [], NOW)).toEqual([
+      expect.objectContaining({ minutesUntil: 90, windowMinutes: 1440 }),
+    ]);
+  });
+
+  it("builds CSV strings with proper escaping", () => {
+    expect(toCsv([["Nama", "Catatan"], ["Rina", 'Suka "riasan", rapi\nsekali']])).toBe(
+      'Nama,Catatan\r\nRina,"Suka ""riasan"", rapi\nsekali"',
+    );
+    const booking = mkBooking({
+      locationType: "onsite",
+      eventAddress: "Hotel Melati",
+      eventMapsUrl: "https://maps.app.goo.gl/abc",
+      peopleCount: 4,
+      transportFee: 50000,
+      addonFee: 25000,
+      addonNote: "Rias pengantin",
+      manualDiscount: 10000,
+      discountAmount: 35000,
+      voucherCode: "RIAS10",
+      isManual: true,
+      notes: "Datang pagi",
+    });
+    const rows = bookingsCsvRows([booking]);
+    expect(rows[0]).toContain("Kode voucher");
+    expect(rows[1][0]).toBe("ALY-0001");
+    expect(rows[1][6]).toBe(4);
+    expect(rows[1][18]).toBe("Rias pengantin");
+    expect(rows[1][21]).toBe("RIAS10");
+    expect(rows[1][22]).toBe("ya");
+    const payments = paymentsCsvRows(
+      [
+        {
+          id: "p1",
+          bookingId: "booking-1",
+          kind: "dp",
+          amount: 90000,
+          method: "transfer",
+          accountingAccountId: "acc-bank",
+          proofUrl: null,
+          proofPath: null,
+          proofNote: "Transfer BCA",
+          status: "pending",
+          rejectionReason: null,
+          verifiedAt: null,
+          createdAt: NOW.toISOString(),
+        },
+      ],
+      [booking],
+    );
+    expect(payments[0]).toEqual([
+      "Tanggal",
+      "Kode booking",
+      "Nama",
+      "Jenis",
+      "Nominal",
+      "Metode",
+      "Status",
+      "Catatan",
+    ]);
+    expect(payments[1]).toEqual([
+      NOW.toISOString(),
+      "ALY-0001",
+      "Rina",
+      "dp",
+      90000,
+      "transfer",
+      "pending",
+      "Transfer BCA",
     ]);
   });
 });

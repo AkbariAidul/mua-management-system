@@ -73,6 +73,8 @@ export function BookingStep({ step }: { step: BookingStepId }) {
     peopleCountValue,
     setPeopleCount,
     setPaymentOption,
+    voucherCode,
+    setVoucherCode,
     turnstileToken,
     setTurnstileToken,
     turnstileAttempt,
@@ -711,6 +713,20 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                     />
                   </Field>
 
+                  <Field
+                    label="Kode voucher (opsional)"
+                    hint="Potongan voucher dihitung saat booking dibuat. Biaya transport dan tambahan dikonfirmasi studio."
+                    className="mt-4 max-w-xs"
+                  >
+                    <Input
+                      value={voucherCode}
+                      onChange={(e) => setVoucherCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 30))}
+                      placeholder="Contoh: RIAS10"
+                      autoComplete="off"
+                      maxLength={30}
+                    />
+                  </Field>
+
                   <div className="mt-6">
                     <p className="label">Pilihan pembayaran</p>
                     <div className={`grid gap-3 ${dpEnabled ? "sm:grid-cols-2" : ""}`}>
@@ -877,6 +893,11 @@ export function BookingStep({ step }: { step: BookingStepId }) {
                         <span className="text-muted">Total</span>
                         <span className="font-medium text-ink">{totalReady ? formatIDR(total) : "Belum dihitung"}</span>
                       </div>
+                      {voucherCode.trim() ? (
+                        <p className="mt-1 text-right text-xs text-moss">
+                          Voucher {voucherCode.trim()} diterapkan saat booking dibuat.
+                        </p>
+                      ) : null}
                       <div className="mt-2 flex items-center justify-between rounded-xl bg-brand-soft/40 px-3 py-2.5">
                         <span className="text-xs font-medium text-ink">
                           {effectiveOption === "dp" ? `Bayar DP ${dueInfo?.appliedDpPercent ?? dpPercent}%` : "Bayar lunas"}

@@ -113,6 +113,9 @@ export type PaymentRecordStatus = "pending" | "verified" | "rejected";
 export type CalendarSyncStatus = "not_synced" | "synced" | "failed";
 export type BookingLocationType = "studio" | "onsite";
 export type AdminRole = "owner" | "staff";
+export type BookingRequestType = "reschedule" | "cancel";
+export type BookingRequestStatus = "pending" | "approved" | "rejected";
+export type VoucherDiscountType = "percent" | "fixed";
 
 export interface Booking {
   id: UUID;
@@ -139,6 +142,13 @@ export interface Booking {
   eventAddress: string;
   eventMapsUrl: string;
   peopleCount: number | null;
+  transportFee: number;
+  addonFee: number;
+  addonNote: string;
+  manualDiscount: number;
+  discountAmount: number;
+  voucherCode: string;
+  isManual: boolean;
   holdExpiresAt: string | null;
   googleEventId: string | null;
   calendarSyncStatus: CalendarSyncStatus;
@@ -260,6 +270,40 @@ export interface CustomerNote {
   updatedAt: string;
 }
 
+export interface BookingRequest {
+  id: UUID;
+  bookingId: UUID;
+  type: BookingRequestType;
+  status: BookingRequestStatus;
+  requestedStartAt: string | null;
+  reason: string;
+  adminNote: string;
+  createdAt: string;
+  resolvedAt: string | null;
+}
+
+export interface BookingBriefing {
+  bookingId: UUID;
+  theme: string;
+  skinCondition: string;
+  allergies: string;
+  outfit: string;
+  preferredLook: string;
+  notes: string;
+  referenceUrls: string[];
+  updatedAt: string;
+}
+
+export interface Voucher {
+  id: UUID;
+  code: string;
+  discountType: VoucherDiscountType;
+  value: number;
+  minAmount: number;
+  isActive: boolean;
+  createdAt: string;
+}
+
 export interface AdminData {
   settings: AdminSettings;
   services: Service[];
@@ -276,6 +320,9 @@ export interface AdminData {
   expenses: Expense[];
   reviews: Review[];
   customerNotes: CustomerNote[];
+  bookingRequests: BookingRequest[];
+  briefings: BookingBriefing[];
+  vouchers: Voucher[];
 }
 
 export interface DaySlot {
@@ -304,7 +351,56 @@ export interface CreateBookingInput {
   eventMapsUrl?: string;
   peopleCount: number;
   paymentOption: PaymentOption;
+  voucherCode?: string;
   turnstileToken?: string | null;
+}
+
+export interface ManualBookingInput {
+  serviceId: UUID;
+  startAt: string;
+  hours?: number | null;
+  customerName: string;
+  customerPhone: string;
+  notes?: string;
+  locationType?: BookingLocationType;
+  eventAddress?: string;
+  eventMapsUrl?: string;
+  peopleCount: number;
+  paymentOption: PaymentOption;
+  transportFee?: number;
+  addonFee?: number;
+  addonNote?: string;
+  manualDiscount?: number;
+  voucherCode?: string;
+}
+
+export interface UpdateBookingInput extends ManualBookingInput {
+  bookingId: UUID;
+}
+
+export interface BookingRequestInput {
+  type: BookingRequestType;
+  requestedStartAt?: string | null;
+  reason: string;
+}
+
+export interface BookingBriefingInput {
+  theme: string;
+  skinCondition: string;
+  allergies: string;
+  outfit: string;
+  preferredLook: string;
+  notes: string;
+  referenceFiles?: Blob[];
+}
+
+export interface VoucherInput {
+  id?: UUID;
+  code: string;
+  discountType: VoucherDiscountType;
+  value: number;
+  minAmount: number;
+  isActive: boolean;
 }
 
 export interface CreateBookingResult {
@@ -317,6 +413,8 @@ export interface BookingWithPayments {
   payments: Payment[];
   service: Service | null;
   settings: SiteSettings;
+  requests?: BookingRequest[];
+  briefing?: BookingBriefing | null;
 }
 
 export interface PublicGallery {

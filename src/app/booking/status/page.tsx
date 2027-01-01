@@ -6,7 +6,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import {
   BadgeCheck,
   Banknote,
+  CalendarClock,
   Check as CheckIcon,
+  ClipboardList,
   Clock,
   Info,
   Landmark,
@@ -29,11 +31,21 @@ import {
   PAYMENT_METHOD_LABEL,
   PAYMENT_STATUS_LABEL,
   formatBookingLocationText,
+  resolveBookingPricing,
 } from "@/lib/booking";
-import { formatDateRangeLong, formatDateTimeID, toTimeKey } from "@/lib/time";
+import { formatDateRangeLong, formatDateTimeID, localDateTimeToIso, toDateKey, toTimeKey, todayDateKey } from "@/lib/time";
 import { compressProof } from "@/lib/image";
 import { formatIDR, formatBytes, waLink } from "@/lib/utils";
-import type { Booking, BookingWithPayments, Payment, PaymentMethod } from "@/lib/types";
+import type {
+  Booking,
+  BookingBriefing,
+  BookingRequest,
+  BookingRequestType,
+  BookingWithPayments,
+  Payment,
+  PaymentMethod,
+  Service,
+} from "@/lib/types";
 
 export default function BookingStatusPage() {
   return (
@@ -196,15 +208,27 @@ function StatusView() {
     return <div className="mx-auto max-w-6xl px-4 pt-6 pb-4 sm:px-6 sm:pt-8">{tokenForm}</div>;
   }
 
-  const { booking, payments, settings } = payload;
+  const { booking, payments, settings, service } = payload;
+  const requests = payload.requests ?? [];
+  const briefing = payload.briefing ?? null;
   const waNumber = settings.whatsapp || publicData?.settings.whatsapp || "";
   return (
     <StatusContent
-      key={booking.id + booking.updatedAt + payments.length + payments.map((p) => p.status + (p.verifiedAt ?? "")).join(",")}
+      key={
+        booking.id +
+        booking.updatedAt +
+        payments.length +
+        payments.map((p) => p.status + (p.verifiedAt ?? "")).join(",") +
+        requests.map((r) => r.id + r.status).join(",") +
+        (briefing?.updatedAt ?? "")
+      }
       token={token}
       booking={booking}
       payments={payments}
+      service={service}
       settings={settings}
+      requests={requests}
+      briefing={briefing}
       waNumber={waNumber}
       isNew={isNew}
       lastToken={lastToken}
@@ -235,7 +259,10 @@ function StatusContent({
   token,
   booking,
   payments,
+  service,
   settings,
+  requests,
+  briefing,
   waNumber,
   isNew,
   lastToken,
@@ -245,7 +272,10 @@ function StatusContent({
   token: string;
   booking: Booking;
   payments: Payment[];
+  service: Service | null;
   settings: BookingWithPayments["settings"];
+  requests: BookingRequest[];
+  briefing: BookingBriefing | null;
   waNumber: string;
   isNew: boolean;
   lastToken: string | null;
@@ -287,16 +317,29 @@ function StatusContent({
     [payments],
   );
   const verifiedPayments = payments.filter((p) => p.status === "verified");
-  const remainingBill = Math.max(0, booking.totalAmount - booking.amountPaid);
+  const pricing = resolveBookingPricing(booking, service, settings);
+  const totalAmount = pricing.totalAmount;
+  const amountDue = pricing.amountDue;
+  const remainingBill = Math.max(0, totalAmount - booking.amountPaid);
   const showPayForm = needsPayment && holdActive && !pendingHasProof;
   const displayPayment = pendingPayment ?? rejected;
-  const payAmount = pendingPayment?.amount ?? booking.amountDue;
+  const payAmount =
+    pricing.corrected && pendingPayment && pendingPayment.kind !== "settlement"
+      ? amountDue
+      : pendingPayment?.amount ?? amountDue;
   const isInactive = ["cancelled", "expired", "rejected"].includes(booking.status);
+  const hasPendingRequest = requests.some((r) => r.status === "pending");
+  const peopleCount = Math.max(1, booking.peopleCount ?? 1);
+  const baseServiceTotal = Math.max(
+    0,
+    totalAmount - (booking.transportFee ?? 0) - (booking.addonFee ?? 0) + (booking.manualDiscount ?? 0) + (booking.discountAmount ?? 0),
+  );
+  const totalDiscount = (booking.manualDiscount ?? 0) + (booking.discountAmount ?? 0);
 
   const deadlineLabel = booking.holdExpiresAt ? toTimeKey(booking.holdExpiresAt) : "";
   const brandName = settings.brandName || "RiasFlow";
 
-  const notifMessage = `Halo ${brandName}! Saya sudah transfer untuk booking ${booking.code} (${booking.serviceName}) sebesar ${formatIDR(pendingPayment?.amount ?? booking.amountDue)}. Bukti bayar sudah saya unggah di link status. Mohon dibantu verifikasi ya. Terima kasih!`;
+  const notifMessage = `Halo ${brandName}! Saya sudah transfer untuk booking ${booking.code} (${booking.serviceName}) sebesar ${formatIDR(payAmount)}. Bukti bayar sudah saya unggah di link status. Mohon dibantu verifikasi ya. Terima kasih!`;
 
   const timeline = [
     { key: "created", label: "Booking dibuat", done: true, desc: formatDateTimeID(booking.createdAt) },
@@ -456,7 +499,7 @@ function StatusContent({
                     <p className="mt-1 font-display text-[2rem] leading-none text-ink">{formatIDR(payAmount)}</p>
                     <p className="mt-2 text-xs text-muted">
                       {booking.paymentOption === "dp"
-                        ? `DP ${booking.dpPercent}% dari total ${formatIDR(booking.totalAmount)} · sisa ${formatIDR(Math.max(0, booking.totalAmount - payAmount))}`
+                        ? `DP ${booking.dpPercent}% dari total ${formatIDR(totalAmount)} · sisa ${formatIDR(Math.max(0, totalAmount - payAmount))}`
                         : "Pembayaran lunas"}
                     </p>
                   </div>
@@ -497,7 +540,7 @@ function StatusContent({
                           Bukti pembayaran terkirim
                         </p>
                         <p className="mt-1 text-xs leading-relaxed text-moss">
-                          {PAYMENT_METHOD_LABEL[pendingPayment.method]} · {formatIDR(pendingPayment.amount)} · dikirim{" "}
+                          {PAYMENT_METHOD_LABEL[pendingPayment.method]} · {formatIDR(payAmount)} · dikirim{" "}
                           {formatDateTimeID(pendingPayment.createdAt)}
                         </p>
                         {pendingPayment.proofNote ? (
@@ -542,8 +585,34 @@ function StatusContent({
                 <p className="text-sm font-medium text-ink">Ringkasan pembayaran</p>
                 <dl className="mt-3 space-y-2 text-sm">
                   <div className="flex justify-between gap-3">
+                    <dt className="text-muted">Biaya layanan{peopleCount > 1 ? ` (${peopleCount} orang)` : ""}</dt>
+                    <dd className="font-medium text-ink">{formatIDR(baseServiceTotal)}</dd>
+                  </div>
+                  {(booking.transportFee ?? 0) > 0 ? (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-muted">Biaya transport</dt>
+                      <dd className="font-medium text-ink">{formatIDR(booking.transportFee ?? 0)}</dd>
+                    </div>
+                  ) : null}
+                  {(booking.addonFee ?? 0) > 0 ? (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-muted">
+                        Biaya tambahan{booking.addonNote ? ` (${booking.addonNote})` : ""}
+                      </dt>
+                      <dd className="font-medium text-ink">{formatIDR(booking.addonFee ?? 0)}</dd>
+                    </div>
+                  ) : null}
+                  {totalDiscount > 0 ? (
+                    <div className="flex justify-between gap-3">
+                      <dt className="text-muted">
+                        Diskon{booking.voucherCode ? ` (${booking.voucherCode})` : ""}
+                      </dt>
+                      <dd className="font-medium text-moss">{formatIDR(totalDiscount)}</dd>
+                    </div>
+                  ) : null}
+                  <div className="flex justify-between gap-3 border-t border-dashed border-line pt-2">
                     <dt className="text-muted">Total layanan</dt>
-                    <dd className="font-medium text-ink">{formatIDR(booking.totalAmount)}</dd>
+                    <dd className="font-medium text-ink">{formatIDR(totalAmount)}</dd>
                   </div>
                   <div className="flex justify-between gap-3">
                     <dt className="text-muted">Sudah dibayar (terverifikasi)</dt>
@@ -642,6 +711,34 @@ function StatusContent({
                   <dt className="text-muted">Status bayar</dt>
                   <dd className="text-right font-medium text-ink">{PAYMENT_STATUS_LABEL[booking.paymentStatus]}</dd>
                 </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">Jumlah orang</dt>
+                  <dd className="text-right font-medium text-ink">{peopleCount} orang</dd>
+                </div>
+                {(booking.transportFee ?? 0) > 0 ? (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-muted">Biaya transport</dt>
+                    <dd className="text-right font-medium text-ink">{formatIDR(booking.transportFee ?? 0)}</dd>
+                  </div>
+                ) : null}
+                {(booking.addonFee ?? 0) > 0 ? (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-muted">Biaya tambahan</dt>
+                    <dd className="text-right font-medium text-ink">
+                      {formatIDR(booking.addonFee ?? 0)}
+                      {booking.addonNote ? <span className="block text-xs text-muted">{booking.addonNote}</span> : null}
+                    </dd>
+                  </div>
+                ) : null}
+                {totalDiscount > 0 ? (
+                  <div className="flex justify-between gap-3">
+                    <dt className="text-muted">Diskon</dt>
+                    <dd className="text-right font-medium text-moss">
+                      {formatIDR(totalDiscount)}
+                      {booking.voucherCode ? <span className="block text-xs text-muted">Voucher {booking.voucherCode}</span> : null}
+                    </dd>
+                  </div>
+                ) : null}
                 <div className="flex justify-between gap-3">
                   <dt className="text-muted">Dibuat</dt>
                   <dd className="text-right text-xs font-medium text-ink">{formatDateTimeID(booking.createdAt)}</dd>
@@ -748,6 +845,23 @@ function StatusContent({
           </aside>
         </div>
       </Card>
+
+      {!isInactive ? (
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          <RequestCard
+            token={token}
+            booking={booking}
+            requests={requests}
+            hasPending={hasPendingRequest}
+            onDone={onReload}
+          />
+          <BriefingCard token={token} briefing={briefing} onDone={onReload} />
+        </div>
+      ) : (
+        <div className="mt-5">
+          <BriefingCard token={token} briefing={briefing} onDone={onReload} />
+        </div>
+      )}
 
       <p className="mt-5 text-center text-xs text-muted">
         Butuh bantuan atau ingin menjadwalkan ulang?{" "}
@@ -869,6 +983,277 @@ function PaymentInstructions({
             </>
           ) : null}
         </span>
+      </div>
+    </div>
+  );
+}
+
+const REQUEST_TYPE_LABEL: Record<BookingRequestType, string> = {
+  reschedule: "Ubah jadwal",
+  cancel: "Pembatalan",
+};
+
+const REQUEST_STATUS_LABEL: Record<BookingRequest["status"], string> = {
+  pending: "Menunggu respons studio",
+  approved: "Disetujui",
+  rejected: "Ditolak",
+};
+
+function RequestCard({
+  token,
+  booking,
+  requests,
+  hasPending,
+  onDone,
+}: {
+  token: string;
+  booking: Booking;
+  requests: BookingRequest[];
+  hasPending: boolean;
+  onDone: () => void;
+}) {
+  const { show } = useToast();
+  const [type, setType] = useState<BookingRequestType | null>(null);
+  const [dateKey, setDateKey] = useState(toDateKey(booking.startAt));
+  const [timeKey, setTimeKey] = useState(toTimeKey(booking.startAt));
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  const latest = requests[0] ?? null;
+
+  const submit = async () => {
+    if (!type) return;
+    if (reason.trim().length < 3) {
+      show("Tulis alasan minimal 3 karakter.", "error");
+      return;
+    }
+    let requestedStartAt: string | null = null;
+    if (type === "reschedule") {
+      if (!dateKey || !timeKey) {
+        show("Pilih tanggal dan jam pengganti.", "error");
+        return;
+      }
+      requestedStartAt = localDateTimeToIso(dateKey, timeKey);
+    }
+    setBusy(true);
+    try {
+      await backend.submitBookingRequest(token, { type, requestedStartAt, reason: reason.trim() });
+      show("Pengajuan terkirim. Studio akan meninjaunya.", "success");
+      setType(null);
+      setReason("");
+      onDone();
+    } catch (err) {
+      show(err instanceof Error ? err.message : "Gagal mengirim pengajuan.", "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="rounded-2xl border border-line bg-white p-5 shadow-card">
+      <p className="flex items-center gap-2 text-sm font-medium text-ink">
+        <CalendarClock className="h-4 w-4 text-brand" />
+        Ubah jadwal atau batalkan
+      </p>
+      <p className="mt-1 text-xs leading-relaxed text-muted">
+        Ajukan jadwal pengganti atau pembatalan. Perubahan berlaku setelah studio menyetujui pengajuan.
+      </p>
+      {latest ? (
+        <div className="mt-3 rounded-xl bg-paper px-3 py-2.5 text-xs text-ink-2">
+          <p className="font-medium text-ink">
+            {REQUEST_TYPE_LABEL[latest.type]} · {REQUEST_STATUS_LABEL[latest.status]}
+          </p>
+          {latest.type === "reschedule" && latest.requestedStartAt ? (
+            <p className="mt-0.5">Jadwal pengganti: {formatDateTimeID(latest.requestedStartAt)} WITA</p>
+          ) : null}
+          {latest.adminNote ? <p className="mt-0.5">Catatan studio: {latest.adminNote}</p> : null}
+        </div>
+      ) : null}
+      {hasPending ? null : type === null ? (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" onClick={() => setType("reschedule")}>
+            Ajukan ubah jadwal
+          </Button>
+          <Button size="sm" variant="outline" onClick={() => setType("cancel")}>
+            Ajukan pembatalan
+          </Button>
+        </div>
+      ) : (
+        <div className="mt-3 space-y-3">
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setType("reschedule")}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${
+                type === "reschedule" ? "border-brand bg-brand-soft/40 text-ink" : "border-line bg-white text-muted"
+              }`}
+            >
+              Ubah jadwal
+            </button>
+            <button
+              type="button"
+              onClick={() => setType("cancel")}
+              className={`rounded-lg border px-3 py-1.5 text-xs font-medium ${
+                type === "cancel" ? "border-brand bg-brand-soft/40 text-ink" : "border-line bg-white text-muted"
+              }`}
+            >
+              Pembatalan
+            </button>
+          </div>
+          {type === "reschedule" ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Field label="Tanggal pengganti">
+                <Input type="date" min={todayDateKey()} value={dateKey} onChange={(e) => setDateKey(e.target.value)} />
+              </Field>
+              <Field label="Jam pengganti (WITA)">
+                <Input type="time" value={timeKey} onChange={(e) => setTimeKey(e.target.value)} />
+              </Field>
+            </div>
+          ) : null}
+          <Field label="Alasan">
+            <Textarea
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              rows={3}
+              maxLength={500}
+              placeholder={type === "cancel" ? "Contoh: ada kegiatan mendadak." : "Contoh: bentrok dengan acara keluarga."}
+            />
+          </Field>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" loading={busy} onClick={submit} disabled={reason.trim().length < 3}>
+              Kirim pengajuan
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setType(null)} disabled={busy}>
+              Batal
+            </Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function BriefingCard({
+  token,
+  briefing,
+  onDone,
+}: {
+  token: string;
+  briefing: BookingBriefing | null;
+  onDone: () => void;
+}) {
+  const { show } = useToast();
+  const [theme, setTheme] = useState(briefing?.theme ?? "");
+  const [skinCondition, setSkinCondition] = useState(briefing?.skinCondition ?? "");
+  const [allergies, setAllergies] = useState(briefing?.allergies ?? "");
+  const [outfit, setOutfit] = useState(briefing?.outfit ?? "");
+  const [preferredLook, setPreferredLook] = useState(briefing?.preferredLook ?? "");
+  const [notes, setNotes] = useState(briefing?.notes ?? "");
+  const [files, setFiles] = useState<File[]>([]);
+  const [busy, setBusy] = useState(false);
+  const existingUrls = briefing?.referenceUrls ?? [];
+
+  const submit = async () => {
+    setBusy(true);
+    try {
+      await backend.saveBookingBriefing(token, {
+        theme: theme.trim(),
+        skinCondition: skinCondition.trim(),
+        allergies: allergies.trim(),
+        outfit: outfit.trim(),
+        preferredLook: preferredLook.trim(),
+        notes: notes.trim(),
+        referenceFiles: files.length > 0 ? files : undefined,
+      });
+      show("Briefing tersimpan. Terima kasih!", "success");
+      setFiles([]);
+      onDone();
+    } catch (err) {
+      show(err instanceof Error ? err.message : "Gagal menyimpan briefing.", "error");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="rounded-2xl border border-line bg-white p-5 shadow-card">
+      <p className="flex items-center gap-2 text-sm font-medium text-ink">
+        <ClipboardList className="h-4 w-4 text-brand" />
+        Briefing klien
+      </p>
+      <p className="mt-1 text-xs leading-relaxed text-muted">
+        Isi kebutuhan tampilan dan unggah foto referensi (maksimal 4 foto, 5 MB per foto) agar persiapan hari H lebih
+        pas.
+      </p>
+      <div className="mt-3 grid gap-3">
+        <Field label="Tema acara">
+          <Input value={theme} onChange={(e) => setTheme(e.target.value)} maxLength={200} placeholder="Contoh: Wisuda, adat, dinner" />
+        </Field>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Kondisi kulit">
+            <Input value={skinCondition} onChange={(e) => setSkinCondition(e.target.value)} maxLength={500} placeholder="Contoh: kering, berminyak, berjerawat" />
+          </Field>
+          <Field label="Alergi atau sensitivitas">
+            <Input value={allergies} onChange={(e) => setAllergies(e.target.value)} maxLength={500} placeholder="Contoh: alergi produk tertentu" />
+          </Field>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Field label="Busana atau outfit">
+            <Input value={outfit} onChange={(e) => setOutfit(e.target.value)} maxLength={300} placeholder="Contoh: kebaya, gaun, batik" />
+          </Field>
+          <Field label="Look yang diinginkan">
+            <Input value={preferredLook} onChange={(e) => setPreferredLook(e.target.value)} maxLength={500} placeholder="Contoh: natural, bold, glowing" />
+          </Field>
+        </div>
+        <Field label="Catatan tambahan">
+          <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={1000} placeholder="Hal lain yang perlu diketahui MUA" />
+        </Field>
+        <Field label="Foto referensi (opsional)">
+          <input
+            type="file"
+            accept="image/webp,image/png,image/jpeg"
+            multiple
+            onChange={(e) => {
+              const picked = Array.from(e.target.files ?? []).slice(0, 4);
+              const invalid = picked.find((f) => !["image/webp", "image/png", "image/jpeg"].includes(f.type));
+              if (invalid) {
+                show("Format foto referensi harus WebP, JPG, atau PNG.", "error");
+                e.target.value = "";
+                return;
+              }
+              setFiles(picked);
+            }}
+            className="block w-full text-xs text-muted file:mr-3 file:rounded-lg file:border-0 file:bg-brand-soft file:px-3 file:py-2 file:text-xs file:font-medium file:text-brand-deep"
+          />
+        </Field>
+        {files.length > 0 ? (
+          <p className="text-xs text-muted">
+            {files.length} foto dipilih: {files.map((f) => f.name).join(", ")}
+          </p>
+        ) : null}
+        {existingUrls.length > 0 ? (
+          <div>
+            <p className="text-xs font-medium text-muted">Foto referensi tersimpan</p>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {existingUrls.map((url, index) => (
+                <a
+                  key={`${url}-${index}`}
+                  href={url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="block h-16 w-16 overflow-hidden rounded-lg border border-line bg-paper"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={url} alt={`Referensi ${index + 1}`} className="h-full w-full object-cover" />
+                </a>
+              ))}
+            </div>
+          </div>
+        ) : null}
+      </div>
+      <div className="mt-4">
+        <Button size="sm" loading={busy} onClick={submit}>
+          Simpan briefing
+        </Button>
       </div>
     </div>
   );

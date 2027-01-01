@@ -7,8 +7,12 @@ import {
   CalendarClock,
   CalendarSync,
   Check as CheckIcon,
+  ClipboardList,
   Copy,
   ExternalLink,
+  FileText,
+  Pencil,
+  Plus,
   ReceiptText,
   RefreshCw,
   Search,
@@ -25,14 +29,23 @@ import {
   PaymentReviewModal,
   RecordPaymentModal,
 } from "@/components/admin/PaymentModals";
-import { HintBanner, TableShell } from "@/components/admin/AdminKit";
-import { Badge, Button, Card, CopyButton, EmptyState, ImagePreview, Input, LoadingBlock, Modal, PageHeader, Select, useToast } from "@/components/ui";
+import { CsvButton, HintBanner, TableShell } from "@/components/admin/AdminKit";
+import { Badge, Button, Card, CopyButton, EmptyState, Field, ImagePreview, Input, LoadingBlock, Modal, NumberInput, PageHeader, Select, Textarea, useAction, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
 import { BOOKING_LOCATION_LABEL, PAYMENT_METHOD_LABEL, formatBookingLocationText } from "@/lib/booking";
-import { bookingWaConfirmMessage, followUpWaMessage } from "@/lib/operations";
-import { formatDateID, formatDateRangeLong, formatDateTimeID, formatTimeRange, toDateKey, todayDateKey } from "@/lib/time";
-import { formatIDR, normalizePhone, waLink } from "@/lib/utils";
-import type { BookingStatus, Payment } from "@/lib/types";
+import { bookingWaConfirmMessage, bookingsCsvRows, followUpWaMessage } from "@/lib/operations";
+import {
+  formatDateID,
+  formatDateRangeLong,
+  formatDateTimeID,
+  formatTimeRange,
+  localDateTimeToIso,
+  toDateKey,
+  toTimeKey,
+  todayDateKey,
+} from "@/lib/time";
+import { formatIDR, isValidPhone, normalizePhone, waLink } from "@/lib/utils";
+import type { Booking, BookingLocationType, BookingStatus, Payment, PaymentOption } from "@/lib/types";
 
 export default function AdminBookingPage() {
   return (
@@ -44,6 +57,23 @@ export default function AdminBookingPage() {
 
 type StatusFilter = "all" | "needs_action" | "confirmed" | "completed" | "inactive";
 type DateFilter = "all" | "upcoming" | "today" | "past";
+
+const REQUEST_TYPE_LABEL = {
+  reschedule: "Reschedule jadwal",
+  cancel: "Pembatalan booking",
+} as const;
+
+const REQUEST_STATUS_LABEL = {
+  pending: "Menunggu",
+  approved: "Disetujui",
+  rejected: "Ditolak",
+} as const;
+
+const REQUEST_STATUS_TONE = {
+  pending: "sun",
+  approved: "mint",
+  rejected: "rose",
+} as const;
 
 const STATUS_FILTERS: Array<{ value: StatusFilter; label: string }> = [
   { value: "all", label: "Semua" },
@@ -62,7 +92,7 @@ function matchesStatus(status: BookingStatus, filter: StatusFilter): boolean {
 }
 
 function BookingListPage() {
-  const { snapshot } = useAdmin();
+  const { snapshot, reload } = useAdmin();
   const searchParams = useSearchParams();
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -72,6 +102,7 @@ function BookingListPage() {
   const [recordBookingId, setRecordBookingId] = useState<string | null>(null);
   const [completeBookingId, setCompleteBookingId] = useState<string | null>(null);
   const [cancelBookingId, setCancelBookingId] = useState<string | null>(null);
+  const [bookingForm, setBookingForm] = useState<Booking | "new" | null>(null);
   const [handledQuery, setHandledQuery] = useState(false);
 
   const today = todayDateKey();
@@ -134,7 +165,20 @@ function BookingListPage() {
     <div className="space-y-5">
       <PageHeader
         title="Booking"
-        description="Semua booking dari halaman publik. Verifikasi pembayaran, catat pelunasan, selesaikan layanan, dan sinkron kalender."
+        description="Semua booking dari halaman publik dan booking manual. Verifikasi pembayaran, catat pelunasan, selesaikan layanan, dan sinkron kalender."
+        actions={
+          <>
+            <CsvButton
+              filename={`booking-${today}.csv`}
+              rows={() => bookingsCsvRows(filtered)}
+              disabled={filtered.length === 0}
+            />
+            <Button variant="primary" size="sm" onClick={() => setBookingForm("new")}>
+              <Plus className="h-4 w-4" />
+              Booking manual
+            </Button>
+          </>
+        }
       />
 
       <Card className="p-3.5 sm:p-4">
@@ -210,6 +254,9 @@ function BookingListPage() {
             {filtered.map((booking) => {
               const remaining = Math.max(0, booking.totalAmount - booking.amountPaid);
               const dateKey = toDateKey(booking.startAt);
+              const pendingRequests = snapshot.bookingRequests.filter(
+                (r) => r.bookingId === booking.id && r.status === "pending",
+              ).length;
               return (
                 <tr key={booking.id}>
                   <td>
@@ -244,6 +291,14 @@ function BookingListPage() {
                     <div className="flex flex-col items-start gap-1">
                       <BookingStatusBadge status={booking.status} />
                       <PaymentStatusBadge status={booking.paymentStatus} />
+                      {pendingRequests > 0 ? (
+                        <span className="rounded-full bg-danger-soft px-2 py-0.5 text-xs font-medium text-danger">
+                          {pendingRequests} pengajuan klien
+                        </span>
+                      ) : null}
+                      {booking.isManual ? (
+                        <span className="rounded-full bg-paper px-2 py-0.5 text-xs font-medium text-muted">Manual</span>
+                      ) : null}
                       {booking.calendarSyncStatus === "synced" ? (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-moss">
                           <CalendarSync className="h-3 w-3" />
@@ -294,11 +349,26 @@ function BookingListPage() {
           setDetailId(null);
           setCancelBookingId(bookingId);
         }}
+        onEdit={(booking) => {
+          setDetailId(null);
+          setBookingForm(booking);
+        }}
       />
       <PaymentReviewModal paymentId={reviewPaymentId} onClose={() => setReviewPaymentId(null)} />
       <RecordPaymentModal bookingId={recordBookingId} onClose={() => setRecordBookingId(null)} />
       <CompleteBookingModal bookingId={completeBookingId} onClose={() => setCompleteBookingId(null)} />
       <CancelBookingModal bookingId={cancelBookingId} onClose={() => setCancelBookingId(null)} />
+      {bookingForm ? (
+        <BookingFormModal
+          key={bookingForm === "new" ? "new" : bookingForm.id}
+          booking={bookingForm === "new" ? null : bookingForm}
+          onClose={() => setBookingForm(null)}
+          onSaved={async () => {
+            setBookingForm(null);
+            await reload();
+          }}
+        />
+      ) : null}
     </div>
   );
 }
@@ -312,6 +382,7 @@ function BookingDetailModal({
   onRecordPayment,
   onComplete,
   onCancel,
+  onEdit,
 }: {
   bookingId: string | null;
   onClose: () => void;
@@ -319,16 +390,30 @@ function BookingDetailModal({
   onRecordPayment: (bookingId: string) => void;
   onComplete: (bookingId: string) => void;
   onCancel: (bookingId: string) => void;
+  onEdit: (booking: Booking) => void;
 }) {
   const { snapshot, reload } = useAdmin();
   const { show } = useToast();
   const [syncing, setSyncing] = useState(false);
+  const [requestBusy, setRequestBusy] = useState<string | null>(null);
+  const [briefingPreview, setBriefingPreview] = useState<string | null>(null);
   const booking = snapshot?.bookings.find((b) => b.id === bookingId) ?? null;
   const payments = useMemo(
     () =>
       (snapshot?.payments ?? [])
         .filter((p) => p.bookingId === bookingId)
         .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    [snapshot, bookingId],
+  );
+  const requests = useMemo(
+    () =>
+      (snapshot?.bookingRequests ?? [])
+        .filter((r) => r.bookingId === bookingId)
+        .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
+    [snapshot, bookingId],
+  );
+  const briefing = useMemo(
+    () => (snapshot?.briefings ?? []).find((item) => item.bookingId === bookingId) ?? null,
     [snapshot, bookingId],
   );
 
@@ -340,10 +425,15 @@ function BookingDetailModal({
 
   const settings = snapshot.settings;
   const remaining = Math.max(0, booking.totalAmount - booking.amountPaid);
+  const baseTotal = Math.max(
+    0,
+    booking.totalAmount - booking.transportFee - booking.addonFee + booking.manualDiscount + booking.discountAmount,
+  );
   const origin = window.location.origin;
   const statusUrl = `${origin}/booking/status/?token=${booking.lookupToken}`;
   const invoiceUrl = `/admin/invoice?booking=${encodeURIComponent(booking.id)}`;
   const canSync = booking.status === "confirmed" || booking.status === "completed";
+  const canUpdate = booking.status !== "completed" && booking.status !== "cancelled";
   const hasPending = payments.some((p) => p.status === "pending");
   const waConfirm = waLink(booking.customerPhone, bookingWaConfirmMessage(booking, settings));
   const waFollowUp = (group: "unpaid" | "verification" | "remaining" | "review") =>
@@ -363,6 +453,32 @@ function BookingDetailModal({
     }
   };
 
+  const resolveRequest = async (id: string, action: "approve" | "reject") => {
+    setRequestBusy(`${id}-${action}`);
+    try {
+      await backend.resolveBookingRequest(id, action);
+      await reload();
+      show(action === "approve" ? "Pengajuan klien disetujui." : "Pengajuan klien ditolak.", "success");
+    } catch (err) {
+      show(err instanceof Error ? err.message : "Gagal memproses pengajuan.", "error");
+    } finally {
+      setRequestBusy(null);
+    }
+  };
+
+  const briefingFields: Array<[string, string]> = briefing
+    ? (
+        [
+          ["Tema", briefing.theme],
+          ["Kondisi kulit", briefing.skinCondition],
+          ["Alergi", briefing.allergies],
+          ["Outfit", briefing.outfit],
+          ["Look yang diinginkan", briefing.preferredLook],
+          ["Catatan tambahan", briefing.notes],
+        ] as Array<[string, string]>
+      ).filter(([, value]) => value.trim().length > 0)
+    : [];
+
   return (
     <Modal
       open={Boolean(bookingId)}
@@ -377,6 +493,12 @@ function BookingDetailModal({
       size="lg"
       footer={
         <>
+          {canUpdate ? (
+            <Button variant="outline" onClick={() => onEdit(booking)}>
+              <Pencil className="h-4 w-4" />
+              Edit booking
+            </Button>
+          ) : null}
           {booking.status !== "completed" && booking.status !== "cancelled" && booking.status !== "expired" && booking.status !== "rejected" ? (
             <Button variant="ghost" className="text-danger hover:bg-danger-soft" onClick={() => onCancel(booking.id)}>
               <XCircle className="h-4 w-4" />
@@ -408,6 +530,10 @@ function BookingDetailModal({
           <Badge tone={booking.paymentOption === "dp" ? "sun" : "sky"}>
             {booking.paymentOption === "dp" ? `DP ${booking.dpPercent}%` : "Bayar lunas"}
           </Badge>
+          {booking.isManual ? <Badge tone="neutral">Booking manual</Badge> : null}
+          {booking.peopleCount && booking.peopleCount > 1 ? (
+            <Badge tone="neutral">{booking.peopleCount} orang</Badge>
+          ) : null}
           {booking.googleEventId && booking.calendarSyncStatus === "synced" ? (
             <Badge tone="mint">
               <CalendarSync className="h-3 w-3" />
@@ -473,7 +599,41 @@ function BookingDetailModal({
             <p className="label">Ringkasan tagihan</p>
             <dl className="space-y-1.5 text-sm">
               <div className="flex justify-between gap-3">
-                <dt className="text-muted">Total layanan</dt>
+                <dt className="text-muted">
+                  Total layanan{booking.peopleCount && booking.peopleCount > 1 ? ` (${booking.peopleCount} orang)` : ""}
+                </dt>
+                <dd className="font-medium text-ink">{formatIDR(baseTotal)}</dd>
+              </div>
+              {booking.transportFee > 0 ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">Biaya transport</dt>
+                  <dd className="font-medium text-ink">{formatIDR(booking.transportFee)}</dd>
+                </div>
+              ) : null}
+              {booking.addonFee > 0 ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">
+                    Biaya tambahan{booking.addonNote ? ` (${booking.addonNote})` : ""}
+                  </dt>
+                  <dd className="font-medium text-ink">{formatIDR(booking.addonFee)}</dd>
+                </div>
+              ) : null}
+              {booking.manualDiscount > 0 ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">Diskon manual</dt>
+                  <dd className="font-medium text-moss">{formatIDR(booking.manualDiscount)}</dd>
+                </div>
+              ) : null}
+              {booking.discountAmount > 0 ? (
+                <div className="flex justify-between gap-3">
+                  <dt className="text-muted">
+                    Diskon voucher{booking.voucherCode ? ` ${booking.voucherCode}` : ""}
+                  </dt>
+                  <dd className="font-medium text-moss">{formatIDR(booking.discountAmount)}</dd>
+                </div>
+              ) : null}
+              <div className="flex justify-between gap-3 border-t border-dashed border-line pt-1.5">
+                <dt className="font-medium text-ink">Total tagihan</dt>
                 <dd className="font-medium text-ink">{formatIDR(booking.totalAmount)}</dd>
               </div>
               <div className="flex justify-between gap-3">
@@ -498,12 +658,18 @@ function BookingDetailModal({
             <p className="font-medium text-ink">{formatDateID(booking.startAt, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
             <p className="mt-1 text-ink-2">
               {formatTimeRange(booking.startAt, booking.endAt)} ·{" "}
-              {booking.serviceMode === "hourly" ? `${booking.hours ?? 1} jam` : "paket sesi"}
+              {booking.serviceMode === "hourly" ? `${booking.hours ?? 1} jam` : "paket sesi"} ·{" "}
+              {booking.peopleCount ?? 1} orang
             </p>
             <p className="mt-1 break-words text-xs text-ink-2">
               <span className="text-muted">Lokasi:</span> {BOOKING_LOCATION_LABEL[booking.locationType]} ·{" "}
               {formatBookingLocationText(booking, settings)}
             </p>
+            {booking.locationType === "onsite" && booking.eventAddress ? (
+              <p className="mt-1 break-words text-xs text-ink-2">
+                <span className="text-muted">Alamat acara:</span> {booking.eventAddress}
+              </p>
+            ) : null}
             {booking.locationType === "onsite" && booking.eventMapsUrl ? (
               <a
                 href={booking.eventMapsUrl}
@@ -532,6 +698,113 @@ function BookingDetailModal({
               </p>
             ) : null}
           </div>
+        </div>
+
+        <div>
+          <p className="label flex items-center gap-1.5">
+            <ClipboardList className="h-4 w-4 text-brand" />
+            Pengajuan klien ({requests.length})
+          </p>
+          {requests.length === 0 ? (
+            <p className="rounded-xl border border-dashed border-line bg-paper px-4 py-5 text-center text-xs text-muted">
+              Belum ada pengajuan reschedule atau pembatalan dari klien.
+            </p>
+          ) : (
+            <ul className="space-y-2">
+              {requests.map((request) => (
+                <li key={request.id} className="rounded-xl border border-line/80 bg-white px-3.5 py-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-medium text-ink">{REQUEST_TYPE_LABEL[request.type]}</p>
+                        <Badge tone={REQUEST_STATUS_TONE[request.status]}>
+                          {REQUEST_STATUS_LABEL[request.status]}
+                        </Badge>
+                      </div>
+                      {request.type === "reschedule" && request.requestedStartAt ? (
+                        <p className="mt-1 text-xs font-medium text-ink-2">
+                          Usulan jadwal: {formatDateTimeID(request.requestedStartAt)} WITA
+                        </p>
+                      ) : null}
+                      {request.reason ? (
+                        <p className="mt-1 text-xs leading-relaxed text-muted">Alasan: {request.reason}</p>
+                      ) : null}
+                      {request.adminNote ? (
+                        <p className="mt-1 text-xs leading-relaxed text-muted">Catatan admin: {request.adminNote}</p>
+                      ) : null}
+                      <p className="mt-1 text-xs text-muted">Diajukan {formatDateTimeID(request.createdAt)}</p>
+                    </div>
+                    {request.status === "pending" ? (
+                      <div className="flex gap-1.5">
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          loading={requestBusy === `${request.id}-approve`}
+                          disabled={requestBusy !== null}
+                          onClick={() => resolveRequest(request.id, "approve")}
+                        >
+                          Setujui
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          loading={requestBusy === `${request.id}-reject`}
+                          disabled={requestBusy !== null}
+                          onClick={() => resolveRequest(request.id, "reject")}
+                        >
+                          Tolak
+                        </Button>
+                      </div>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="rounded-2xl border border-line bg-white shadow-card p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="label mb-0 flex items-center gap-1.5">
+              <FileText className="h-4 w-4 text-brand" />
+              Briefing klien
+            </p>
+            {briefing?.updatedAt ? (
+              <span className="text-xs text-muted">Diperbarui {formatDateTimeID(briefing.updatedAt)}</span>
+            ) : null}
+          </div>
+          {!briefing || (briefingFields.length === 0 && briefing.referenceUrls.length === 0) ? (
+            <p className="mt-2 text-xs text-muted">
+              Klien belum mengisi briefing. Klien dapat mengisi lewat link status booking.
+            </p>
+          ) : (
+            <div className="mt-3 space-y-2 text-sm">
+              {briefingFields.map(([label, value]) => (
+                <div key={label} className="grid gap-0.5 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-2">
+                  <span className="text-xs text-muted">{label}</span>
+                  <span className="whitespace-pre-line break-words text-ink-2">{value}</span>
+                </div>
+              ))}
+              {briefing.referenceUrls.length > 0 ? (
+                <div>
+                  <p className="text-xs text-muted">Referensi ({briefing.referenceUrls.length})</p>
+                  <div className="mt-1.5 flex flex-wrap gap-2">
+                    {briefing.referenceUrls.map((url, index) => (
+                      <button
+                        key={`${url}-${index}`}
+                        type="button"
+                        onClick={() => setBriefingPreview(url)}
+                        aria-label={`Lihat referensi ${index + 1}`}
+                        className="h-20 w-20 cursor-zoom-in overflow-hidden rounded-xl border border-line bg-paper"
+                      >
+                        <img src={url} alt={`Referensi briefing ${index + 1}`} className="h-full w-full object-cover" />
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          )}
         </div>
 
         <div>
@@ -610,6 +883,270 @@ function BookingDetailModal({
             manual lewat tombol di bawah.
           </HintBanner>
         ) : null}
+
+        <ImagePreview
+          open={Boolean(briefingPreview)}
+          onClose={() => setBriefingPreview(null)}
+          src={briefingPreview}
+          alt="Referensi briefing"
+          label="Referensi briefing"
+        />
+      </div>
+    </Modal>
+  );
+}
+
+function BookingFormModal({
+  booking,
+  onClose,
+  onSaved,
+}: {
+  booking: Booking | null;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+}) {
+  const { snapshot } = useAdmin();
+  const { run, busy, show } = useAction();
+
+  const services = useMemo(() => {
+    const list = snapshot?.services ?? [];
+    return list
+      .filter((service) => service.isActive || service.id === booking?.serviceId)
+      .sort((a, b) => a.sortOrder - b.sortOrder);
+  }, [snapshot, booking?.serviceId]);
+
+  const initialService = services.find((service) => service.id === (booking?.serviceId ?? services[0]?.id)) ?? null;
+  const [serviceId, setServiceId] = useState(initialService?.id ?? "");
+  const [date, setDate] = useState(booking ? toDateKey(booking.startAt) : todayDateKey());
+  const [time, setTime] = useState(booking ? toTimeKey(booking.startAt) : "09:00");
+  const [hours, setHours] = useState(String(booking?.hours ?? initialService?.minHours ?? 1));
+  const [customerName, setCustomerName] = useState(booking?.customerName ?? "");
+  const [customerPhone, setCustomerPhone] = useState(booking?.customerPhone ?? "");
+  const [peopleCount, setPeopleCount] = useState(String(booking?.peopleCount ?? 1));
+  const [locationType, setLocationType] = useState<BookingLocationType>(booking?.locationType ?? "studio");
+  const [eventAddress, setEventAddress] = useState(booking?.eventAddress ?? "");
+  const [eventMapsUrl, setEventMapsUrl] = useState(booking?.eventMapsUrl ?? "");
+  const [paymentOption, setPaymentOption] = useState<PaymentOption>(booking?.paymentOption ?? "dp");
+  const [transportFee, setTransportFee] = useState(String(booking?.transportFee ?? 0));
+  const [addonFee, setAddonFee] = useState(String(booking?.addonFee ?? 0));
+  const [addonNote, setAddonNote] = useState(booking?.addonNote ?? "");
+  const [manualDiscount, setManualDiscount] = useState(String(booking?.manualDiscount ?? 0));
+  const [voucherCode, setVoucherCode] = useState(booking?.voucherCode ?? "");
+  const [notes, setNotes] = useState(booking?.notes ?? "");
+
+  if (!snapshot) return null;
+
+  const selectedService = snapshot.services.find((service) => service.id === serviceId) ?? null;
+  const isHourly = selectedService?.mode === "hourly";
+
+  const toInt = (value: string) => {
+    const parsed = Number.parseInt(value || "0", 10);
+    return Number.isFinite(parsed) ? parsed : 0;
+  };
+
+  const changeService = (nextId: string) => {
+    setServiceId(nextId);
+    const next = snapshot.services.find((service) => service.id === nextId);
+    if (next?.mode === "hourly") setHours(String(next.minHours || 1));
+  };
+
+  const submit = async () => {
+    if (!selectedService) {
+      show("Pilih layanan terlebih dahulu.", "error");
+      return;
+    }
+    if (customerName.trim().length < 2) {
+      show("Nama klien minimal 2 karakter.", "error");
+      return;
+    }
+    if (!isValidPhone(customerPhone)) {
+      show("Nomor WhatsApp tidak valid. Contoh: 081234567890.", "error");
+      return;
+    }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) {
+      show("Tanggal dan waktu wajib diisi.", "error");
+      return;
+    }
+    if (locationType === "onsite" && eventAddress.trim().length < 3) {
+      show("Alamat acara wajib diisi untuk layanan onsite.", "error");
+      return;
+    }
+    const parsedPeople = toInt(peopleCount);
+    if (parsedPeople < 1 || parsedPeople > 100) {
+      show("Jumlah orang harus 1 sampai 100.", "error");
+      return;
+    }
+    const parsedHours = isHourly ? Number.parseInt(hours, 10) : null;
+    if (isHourly && (!Number.isFinite(parsedHours) || (parsedHours ?? 0) < 1)) {
+      show("Durasi jam harus bilangan bulat minimal 1.", "error");
+      return;
+    }
+    const startAt = localDateTimeToIso(date, time);
+    const payload = {
+      serviceId,
+      startAt,
+      hours: isHourly ? parsedHours : null,
+      customerName: customerName.trim(),
+      customerPhone: customerPhone.trim(),
+      notes: notes.trim(),
+      locationType,
+      eventAddress: locationType === "onsite" ? eventAddress.trim() : "",
+      eventMapsUrl: locationType === "onsite" ? eventMapsUrl.trim() : "",
+      peopleCount: parsedPeople,
+      paymentOption,
+      transportFee: toInt(transportFee),
+      addonFee: toInt(addonFee),
+      addonNote: addonNote.trim(),
+      manualDiscount: toInt(manualDiscount),
+      voucherCode: voucherCode.trim().toUpperCase() || undefined,
+    };
+    await run(
+      "saveBooking",
+      async () => {
+        if (booking) await backend.updateBooking({ ...payload, bookingId: booking.id });
+        else await backend.createManualBooking(payload);
+        await onSaved();
+      },
+      booking ? "Booking diperbarui." : "Booking manual ditambahkan.",
+    );
+  };
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={booking ? "Edit booking" : "Booking manual"}
+      description="Waktu dalam WITA. Total tagihan dihitung otomatis dari layanan, jumlah orang, biaya tambahan, dan diskon."
+      size="lg"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Batal
+          </Button>
+          <Button variant="primary" loading={busy === "saveBooking"} onClick={submit}>
+            <CheckIcon className="h-4 w-4" />
+            {booking ? "Simpan perubahan" : "Buat booking"}
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Layanan">
+            <Select value={serviceId} onChange={(e) => changeService(e.target.value)}>
+              {services.map((service) => (
+                <option key={service.id} value={service.id}>
+                  {service.name}
+                  {service.isActive ? "" : " (nonaktif)"}
+                </option>
+              ))}
+            </Select>
+          </Field>
+          <Field label="Jumlah orang">
+            <NumberInput value={peopleCount} onChange={(e) => setPeopleCount(e.target.value)} min={1} max={100} />
+          </Field>
+        </div>
+
+        <div className={`grid gap-4 ${isHourly ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
+          <Field label="Tanggal">
+            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+          </Field>
+          <Field label="Mulai (WITA)">
+            <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+          </Field>
+          {isHourly ? (
+            <Field label="Durasi (jam)" hint={selectedService ? `Minimal ${selectedService.minHours || 1} jam` : undefined}>
+              <NumberInput value={hours} onChange={(e) => setHours(e.target.value)} min={1} max={24} />
+            </Field>
+          ) : null}
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Nama klien">
+            <Input value={customerName} onChange={(e) => setCustomerName(e.target.value)} maxLength={100} placeholder="Nama lengkap" />
+          </Field>
+          <Field label="Nomor WhatsApp">
+            <Input
+              value={customerPhone}
+              onChange={(e) => setCustomerPhone(e.target.value)}
+              inputMode="tel"
+              placeholder="081234567890"
+              maxLength={20}
+            />
+          </Field>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Lokasi layanan">
+            <Select
+              value={locationType}
+              onChange={(e) => setLocationType(e.target.value as BookingLocationType)}
+            >
+              <option value="studio">Studio</option>
+              <option value="onsite">Onsite</option>
+            </Select>
+          </Field>
+          <Field label="Skema pembayaran">
+            <Select value={paymentOption} onChange={(e) => setPaymentOption(e.target.value as PaymentOption)}>
+              <option value="dp">DP</option>
+              <option value="full">Bayar lunas</option>
+            </Select>
+          </Field>
+        </div>
+
+        {locationType === "onsite" ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Alamat acara">
+              <Textarea
+                value={eventAddress}
+                onChange={(e) => setEventAddress(e.target.value)}
+                rows={2}
+                maxLength={300}
+                placeholder="Nama gedung, jalan, kota"
+              />
+            </Field>
+            <Field label="Link Google Maps (opsional)">
+              <Input
+                type="url"
+                value={eventMapsUrl}
+                onChange={(e) => setEventMapsUrl(e.target.value)}
+                placeholder="https://maps.app.goo.gl/..."
+              />
+            </Field>
+          </div>
+        ) : null}
+
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Biaya transport (rupiah)">
+            <NumberInput value={transportFee} onChange={(e) => setTransportFee(e.target.value)} min={0} max={1000000000} />
+          </Field>
+          <Field label="Biaya tambahan (rupiah)">
+            <NumberInput value={addonFee} onChange={(e) => setAddonFee(e.target.value)} min={0} max={1000000000} />
+          </Field>
+          <Field label="Keterangan biaya tambahan">
+            <Input
+              value={addonNote}
+              onChange={(e) => setAddonNote(e.target.value)}
+              maxLength={150}
+              placeholder="Contoh: rias pengantin, retouch"
+            />
+          </Field>
+          <Field label="Diskon manual (rupiah)">
+            <NumberInput value={manualDiscount} onChange={(e) => setManualDiscount(e.target.value)} min={0} max={1000000000} />
+          </Field>
+          <Field label="Kode voucher (opsional)">
+            <Input
+              value={voucherCode}
+              onChange={(e) => setVoucherCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 30))}
+              maxLength={30}
+              placeholder="RIAS10"
+            />
+          </Field>
+        </div>
+
+        <Field label="Catatan (opsional)">
+          <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} rows={2} maxLength={500} />
+        </Field>
       </div>
     </Modal>
   );
@@ -627,7 +1164,6 @@ function PaymentRow({ payment, onReview }: { payment: Payment; onReview: () => v
             aria-label="Lihat bukti pembayaran"
             className="block h-11 w-11 shrink-0 cursor-zoom-in overflow-hidden rounded-xl border border-line bg-paper"
           >
-            {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={payment.proofUrl} alt="Bukti pembayaran" className="h-full w-full object-cover" />
           </button>
         ) : (

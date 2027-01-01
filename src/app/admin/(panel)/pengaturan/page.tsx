@@ -10,18 +10,25 @@ import {
   RotateCcw,
   Save,
   Settings,
+  Tag,
   Trash2,
   UserRound,
 } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminShell";
-import { HintBanner } from "@/components/admin/AdminKit";
+import { CsvButton, HintBanner } from "@/components/admin/AdminKit";
 import { CHART_COLORS, DonutChart, DonutLegend } from "@/components/admin/Charts";
 import { ImageDropzone } from "@/components/ImageDropzone";
 import { Button, Card, Field, Input, Modal, NumberInput, PageHeader, Select, Textarea, useAction, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
 import { resetDemoData } from "@/lib/data/demo";
 import { compressImage } from "@/lib/image";
-import { formatBytes, isValidPhone } from "@/lib/utils";
+import {
+  bookingsCsvRows,
+  buildCustomerSummaries,
+  customerCsvRows,
+  paymentsCsvRows,
+} from "@/lib/operations";
+import { formatBytes, formatIDR, isValidPhone } from "@/lib/utils";
 import {
   formatDateID,
   formatTimeRange,
@@ -32,7 +39,7 @@ import {
   toTimeKey,
   todayDateKey,
 } from "@/lib/time";
-import type { AdminSettings, BankAccount, DataUsage, TimeBlock, WeeklyHour } from "@/lib/types";
+import type { AdminSettings, BankAccount, DataUsage, TimeBlock, Voucher, VoucherDiscountType, WeeklyHour } from "@/lib/types";
 
 const DAY_NAMES = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 const DATA_QUOTA_BYTES = 500 * 1024 * 1024;
@@ -56,6 +63,8 @@ export default function AdminSettingsPage() {
   const [aboutUploading, setAboutUploading] = useState(false);
   const [blockModal, setBlockModal] = useState<TimeBlock | "new" | null>(null);
   const [deletingBlock, setDeletingBlock] = useState<TimeBlock | null>(null);
+  const [voucherModal, setVoucherModal] = useState<Voucher | "new" | null>(null);
+  const [deletingVoucher, setDeletingVoucher] = useState<Voucher | null>(null);
   const [resetOpen, setResetOpen] = useState(false);
   const [usage, setUsage] = useState<DataUsage | null>(null);
   const [usageError, setUsageError] = useState(false);
@@ -255,6 +264,7 @@ export default function AdminSettingsPage() {
             { href: "#profil", label: "Profil & kontak" },
             { href: "#jam", label: "Jam operasional" },
             { href: "#pembayaran", label: "Pembayaran" },
+            { href: "#voucher", label: "Voucher" },
             { href: "#blokir", label: "Blokir jadwal" },
             { href: "#google", label: "Google Calendar" },
             { href: "#lain", label: "Lainnya" },
@@ -597,6 +607,71 @@ export default function AdminSettingsPage() {
         </div>
       </Card>
 
+      {/* Voucher */}
+      <Card id="voucher" className="scroll-mt-24 p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-3">
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-paper text-brand">
+              <Tag className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="text-base font-medium text-ink">Voucher diskon</h2>
+              <p className="mt-0.5 text-xs text-muted">
+                Kode voucher untuk booking publik dan booking manual. Diskon dihitung dari total layanan sebelum biaya tambahan.
+              </p>
+            </div>
+          </div>
+          <Button size="sm" variant="outline" onClick={() => setVoucherModal("new")}>
+            <Plus className="h-3.5 w-3.5" />
+            Tambah voucher
+          </Button>
+        </div>
+
+        {snapshot.vouchers.length === 0 ? (
+          <p className="mt-4 rounded-xl border border-dashed border-line bg-paper px-4 py-5 text-center text-xs text-muted">
+            Belum ada voucher. Buat kode untuk memberi potongan harga saat booking.
+          </p>
+        ) : (
+          <ul className="mt-4 divide-y divide-line/60">
+            {snapshot.vouchers.map((voucher) => (
+              <li key={voucher.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-medium tracking-wide text-ink tabular-nums">{voucher.code}</p>
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-xs font-medium ${
+                        voucher.isActive ? "bg-moss-soft text-moss" : "bg-paper text-muted"
+                      }`}
+                    >
+                      {voucher.isActive ? "Aktif" : "Nonaktif"}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-muted">
+                    Diskon{" "}
+                    {voucher.discountType === "percent" ? `${voucher.value}%` : formatIDR(voucher.value)} · minimal{" "}
+                    {voucher.minAmount > 0 ? formatIDR(voucher.minAmount) : "tanpa batas"}
+                  </p>
+                </div>
+                <div className="flex gap-1.5">
+                  <Button size="sm" variant="outline" className="h-8 px-2.5 text-xs" onClick={() => setVoucherModal(voucher)}>
+                    Edit
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="h-8 px-2 text-danger hover:bg-danger-soft"
+                    onClick={() => setDeletingVoucher(voucher)}
+                    aria-label={`Hapus voucher ${voucher.code}`}
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
+
       {/* Blokir jadwal */}
       <Card id="blokir" className="scroll-mt-24 p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -751,6 +826,33 @@ export default function AdminSettingsPage() {
             <p className="mt-3 text-xs text-muted">Memuat penggunaan data...</p>
           )}
         </div>
+
+        <div className="mt-4 rounded-xl border border-line bg-paper p-4 sm:p-5">
+          <p className="text-sm font-medium text-ink">Ekspor data CSV</p>
+          <p className="mt-1 text-xs leading-relaxed text-muted">
+            Unduh salinan data booking, pembayaran, dan pelanggan untuk backup di perangkat sendiri.
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <CsvButton
+              filename={`booking-${todayDateKey()}.csv`}
+              rows={() => bookingsCsvRows(snapshot.bookings)}
+              label="Booking CSV"
+              disabled={snapshot.bookings.length === 0}
+            />
+            <CsvButton
+              filename={`pembayaran-${todayDateKey()}.csv`}
+              rows={() => paymentsCsvRows(snapshot.payments, snapshot.bookings)}
+              label="Pembayaran CSV"
+              disabled={snapshot.payments.length === 0}
+            />
+            <CsvButton
+              filename={`pelanggan-${todayDateKey()}.csv`}
+              rows={() => customerCsvRows(buildCustomerSummaries(snapshot))}
+              label="Pelanggan CSV"
+              disabled={snapshot.bookings.length === 0}
+            />
+          </div>
+        </div>
       </Card>
 
       <div className="flex justify-end">
@@ -771,6 +873,54 @@ export default function AdminSettingsPage() {
           }}
         />
       ) : null}
+
+      {voucherModal ? (
+        <VoucherModal
+          key={voucherModal === "new" ? "new" : voucherModal.id}
+          voucher={voucherModal === "new" ? null : voucherModal}
+          onClose={() => setVoucherModal(null)}
+          onSaved={async () => {
+            setVoucherModal(null);
+            await reload();
+          }}
+        />
+      ) : null}
+
+      <Modal
+        open={Boolean(deletingVoucher)}
+        onClose={() => setDeletingVoucher(null)}
+        title="Hapus voucher?"
+        description={deletingVoucher?.code}
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setDeletingVoucher(null)}>
+              Batal
+            </Button>
+            <Button
+              variant="danger"
+              loading={busy === "delVoucher"}
+              onClick={async () => {
+                if (!deletingVoucher) return;
+                await run(
+                  "delVoucher",
+                  async () => {
+                    await backend.deleteVoucher(deletingVoucher.id);
+                    await reload();
+                    setDeletingVoucher(null);
+                  },
+                  "Voucher dihapus.",
+                );
+              }}
+            >
+              Hapus
+            </Button>
+          </>
+        }
+      >
+        <p className="text-sm text-muted">
+          Kode voucher tidak bisa dipakai lagi. Booking lama yang sudah memakai kode ini tetap tersimpan.
+        </p>
+      </Modal>
 
       <Modal
         open={Boolean(deletingBlock)}
@@ -942,6 +1092,106 @@ function BlockModal({
         <p className="text-xs text-muted">
           {formatDateID(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} pukul {startTime} sampai {endTime} WITA.
         </p>
+      </div>
+    </Modal>
+  );
+}
+
+function VoucherModal({
+  voucher,
+  onClose,
+  onSaved,
+}: {
+  voucher: Voucher | null;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+}) {
+  const { run, busy, show } = useAction();
+  const [code, setCode] = useState(voucher?.code ?? "");
+  const [discountType, setDiscountType] = useState<VoucherDiscountType>(voucher?.discountType ?? "percent");
+  const [value, setValue] = useState(String(voucher?.value ?? 10));
+  const [minAmount, setMinAmount] = useState(String(voucher?.minAmount ?? 0));
+  const [isActive, setIsActive] = useState(voucher?.isActive ?? true);
+
+  const submit = async () => {
+    const cleanCode = code.trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+    if (cleanCode.length < 3) {
+      show("Kode voucher minimal 3 karakter huruf atau angka.", "error");
+      return;
+    }
+    const numericValue = Number.parseInt(value, 10);
+    const numericMin = Number.parseInt(minAmount || "0", 10);
+    if (!Number.isInteger(numericValue) || numericValue < 1) {
+      show("Nilai diskon harus bilangan bulat positif.", "error");
+      return;
+    }
+    if (discountType === "percent" && numericValue > 100) {
+      show("Diskon persen maksimal 100.", "error");
+      return;
+    }
+    if (!Number.isInteger(numericMin) || numericMin < 0) {
+      show("Minimal transaksi tidak boleh negatif.", "error");
+      return;
+    }
+    await run("saveVoucher", async () => {
+      await backend.saveVoucher({
+        id: voucher?.id,
+        code: cleanCode,
+        discountType,
+        value: numericValue,
+        minAmount: numericMin,
+        isActive,
+      });
+      await onSaved();
+    }, voucher ? "Voucher diperbarui." : "Voucher ditambahkan.");
+  };
+
+  return (
+    <Modal
+      open
+      onClose={onClose}
+      title={voucher ? "Edit voucher" : "Tambah voucher"}
+      description="Diskon dihitung dari total layanan sebelum biaya transport dan biaya tambahan."
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>
+            Batal
+          </Button>
+          <Button variant="primary" loading={busy === "saveVoucher"} onClick={submit}>
+            <Save className="h-4 w-4" />
+            Simpan voucher
+          </Button>
+        </>
+      }
+    >
+      <div className="space-y-4">
+        <Field label="Kode voucher" hint="Huruf besar, angka, garis bawah, atau tanda hubung. Contoh: RIAS10">
+          <Input
+            value={code}
+            onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, "").slice(0, 30))}
+            placeholder="RIAS10"
+            maxLength={30}
+            required
+          />
+        </Field>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field label="Jenis diskon">
+            <Select value={discountType} onChange={(e) => setDiscountType(e.target.value as VoucherDiscountType)}>
+              <option value="percent">Persen</option>
+              <option value="fixed">Nominal rupiah</option>
+            </Select>
+          </Field>
+          <Field label={discountType === "percent" ? "Diskon persen" : "Diskon rupiah"}>
+            <NumberInput value={value} onChange={(e) => setValue(e.target.value)} min={1} max={discountType === "percent" ? 100 : 1000000000} required />
+          </Field>
+        </div>
+        <Field label="Minimal transaksi (rupiah)" hint="Isi 0 jika tanpa batas minimal.">
+          <NumberInput value={minAmount} onChange={(e) => setMinAmount(e.target.value)} min={0} max={1000000000} />
+        </Field>
+        <label className="flex items-center gap-2 text-sm text-ink">
+          <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} className="h-4 w-4 rounded border-line" />
+          Aktifkan voucher untuk booking baru
+        </label>
       </div>
     </Modal>
   );

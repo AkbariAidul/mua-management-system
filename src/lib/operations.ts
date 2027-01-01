@@ -1,7 +1,7 @@
 import { formatBookingLocationText } from "./booking";
-import { addDays, formatDateRangeLong, todayDateKey } from "./time";
+import { formatDateRangeLong } from "./time";
 import { formatIDR, normalizePhone } from "./utils";
-import type { AdminData, Booking, CustomerNote, SiteSettings } from "./types";
+import type { AdminData, Booking, CustomerNote, Payment, SiteSettings } from "./types";
 
 export type FollowUpGroup = "unpaid" | "verification" | "reminder" | "remaining" | "review";
 
@@ -83,13 +83,16 @@ export function buildCustomerSummaries(
   return summaries.sort((a, b) => b.lastBookingAt.localeCompare(a.lastBookingAt));
 }
 
-export function buildFollowUpBuckets(data: Pick<AdminData, "bookings">, now: Date = new Date()): FollowUpBuckets {
-  const tomorrow = addDays(todayDateKey(now), 1);
+export function buildFollowUpBuckets(
+  data: Pick<AdminData, "bookings">,
+  now: Date = new Date(),
+  reminderMinutes: number[] = [1440],
+): FollowUpBuckets {
   const sorted = [...data.bookings].sort((a, b) => a.startAt.localeCompare(b.startAt));
   return {
     unpaid: sorted.filter((b) => b.status === "pending_payment"),
     verification: sorted.filter((b) => b.status === "awaiting_verification"),
-    reminder: sorted.filter((b) => b.status === "confirmed" && todayDateKey(new Date(b.startAt)) === tomorrow),
+    reminder: buildReminderQueue(data.bookings, reminderMinutes, now).map((item) => item.booking),
     remaining: listReceivables(sorted),
     review: sorted
       .filter((b) => b.status === "completed")
@@ -121,6 +124,129 @@ export function customerCsvRows(summaries: CustomerSummary[]): Array<Array<strin
       c.lastBookingAt,
       c.notes,
     ]),
+  ];
+}
+
+export interface ReminderQueueItem {
+  booking: Booking;
+  minutesUntil: number;
+  windowMinutes: number;
+}
+
+/** Confirmed bookings inside the configured reminder window, soonest first. */
+export function buildReminderQueue(
+  bookings: Booking[],
+  reminderMinutes: number[],
+  now: Date = new Date(),
+): ReminderQueueItem[] {
+  const windows = reminderMinutes
+    .filter((value) => Number.isFinite(value) && value > 0)
+    .map((value) => Math.round(value))
+    .sort((a, b) => a - b);
+  const maxLead = windows.length > 0 ? windows[windows.length - 1] : 1440;
+  const items: ReminderQueueItem[] = [];
+  for (const booking of bookings) {
+    if (booking.status !== "confirmed") continue;
+    const diff = new Date(booking.startAt).getTime() - now.getTime();
+    if (diff <= 0) continue;
+    const minutesUntil = Math.round(diff / 60_000);
+    if (minutesUntil > maxLead) continue;
+    const windowMinutes = windows.find((value) => minutesUntil <= value) ?? maxLead;
+    items.push({ booking, minutesUntil, windowMinutes });
+  }
+  return items.sort((a, b) => a.booking.startAt.localeCompare(b.booking.startAt));
+}
+
+export function toCsv(rows: Array<Array<string | number>>): string {
+  return rows
+    .map((row) =>
+      row
+        .map((cell) => {
+          const text = String(cell ?? "");
+          return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+        })
+        .join(","),
+    )
+    .join("\r\n");
+}
+
+export function bookingsCsvRows(bookings: Booking[]): Array<Array<string | number>> {
+  return [
+    [
+      "Kode",
+      "Nama",
+      "WhatsApp",
+      "Layanan",
+      "Mulai",
+      "Selesai",
+      "Jumlah orang",
+      "Tipe lokasi",
+      "Alamat",
+      "Link Maps",
+      "Status",
+      "Status bayar",
+      "Total",
+      "Tagihan awal",
+      "Dibayar",
+      "Sisa",
+      "Biaya transport",
+      "Biaya tambahan",
+      "Catatan tambahan",
+      "Diskon manual",
+      "Diskon voucher",
+      "Kode voucher",
+      "Manual",
+      "Catatan",
+    ],
+    ...bookings.map((b) => [
+      b.code,
+      b.customerName,
+      b.customerPhone,
+      b.serviceName,
+      b.startAt,
+      b.endAt,
+      b.peopleCount ?? 1,
+      b.locationType,
+      b.eventAddress,
+      b.eventMapsUrl,
+      b.status,
+      b.paymentStatus,
+      b.totalAmount,
+      b.amountDue,
+      b.amountPaid,
+      bookingRemaining(b),
+      b.transportFee ?? 0,
+      b.addonFee ?? 0,
+      b.addonNote ?? "",
+      b.manualDiscount ?? 0,
+      b.discountAmount ?? 0,
+      b.voucherCode ?? "",
+      b.isManual ? "ya" : "tidak",
+      b.notes,
+    ]),
+  ];
+}
+
+export function paymentsCsvRows(
+  payments: Payment[],
+  bookings: Booking[],
+): Array<Array<string | number>> {
+  const bookingMap = new Map(bookings.map((b) => [b.id, b]));
+  return [
+    ["Tanggal", "Kode booking", "Nama", "Jenis", "Nominal", "Metode", "Status", "Catatan"],
+    ...payments.map((p) => {
+      const booking = bookingMap.get(p.bookingId);
+      return [
+        p.createdAt,
+        booking?.code ?? "",
+        booking?.customerName ?? "",
+        p.kind,
+        p.amount,
+        p.method,
+        p.status,
+        p.proofNote || p.rejectionReason || "",
+      ];
+    }),
   ];
 }
 
@@ -161,7 +287,7 @@ export function followUpWaMessage(
     return `${base}\n\nTerima kasih, bukti pembayaran booking ${booking.code} sudah kami terima dan sedang dicek.\n\n${detail}`;
   }
   if (group === "reminder") {
-    return `${base}\n\nPengingat jadwal besok untuk booking ${booking.code}.\n\n${detail}\n\nStatus booking: ${statusLink(origin, booking)}`;
+    return `${base}\n\nPengingat jadwal untuk booking ${booking.code}.\n\n${detail}\n\nStatus booking: ${statusLink(origin, booking)}`;
   }
   if (group === "remaining") {
     return `${base}\n\nTagihan booking ${booking.code} masih memiliki sisa ${formatIDR(bookingRemaining(booking))}.\n\n${detail}\n\nInvoice: ${invoiceLink(origin, booking)}`;

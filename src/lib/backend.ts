@@ -4,6 +4,11 @@ import type {
   AdminSession,
   AdminSettings,
   AdminSnapshot,
+  Booking,
+  BookingBriefing,
+  BookingBriefingInput,
+  BookingRequest,
+  BookingRequestInput,
   BookingWithPayments,
   CalendarSyncStatus,
   CompleteBookingInput,
@@ -20,6 +25,7 @@ import type {
   GoogleBusyEvent,
   Journal,
   CustomerNote,
+  ManualBookingInput,
   ManualJournalInput,
   Payment,
   PaymentKind,
@@ -34,7 +40,10 @@ import type {
   SiteSettings,
   SubmitReviewInput,
   TimeBlock,
+  UpdateBookingInput,
   UpdateProfileInput,
+  Voucher,
+  VoucherInput,
   WeeklyHour,
 } from "./types";
 
@@ -61,6 +70,8 @@ export interface Backend {
   getBookingByToken(token: string): Promise<BookingWithPayments | null>;
   submitProof(token: string, paymentId: string | null, input: { method: PaymentMethod; proofFile?: Blob | null; proofNote?: string }): Promise<void>;
   submitReview(input: SubmitReviewInput): Promise<void>;
+  submitBookingRequest(token: string, input: BookingRequestInput): Promise<BookingRequest>;
+  saveBookingBriefing(token: string, input: BookingBriefingInput): Promise<BookingBriefing>;
 
   // Realtime invalidation (local actions + Supabase Realtime signal)
   subscribe(listener: () => void): () => void;
@@ -106,6 +117,11 @@ export interface Backend {
   recordPayment(bookingId: string, input: RecordPaymentInput & { kind?: PaymentKind }): Promise<Payment>;
   completeBooking(bookingId: string, input?: CompleteBookingInput): Promise<void>;
   cancelBooking(bookingId: string, opts: { refundAccountId?: string | null }): Promise<void>;
+  createManualBooking(input: ManualBookingInput): Promise<Booking>;
+  updateBooking(input: UpdateBookingInput): Promise<Booking>;
+  resolveBookingRequest(id: string, action: "approve" | "reject", note?: string): Promise<BookingRequest>;
+  saveVoucher(input: VoucherInput): Promise<Voucher>;
+  deleteVoucher(id: string): Promise<void>;
   syncBookingCalendar(bookingId: string): Promise<SyncResult>;
   getGoogleBusy(fromDate: string, toDate: string): Promise<GoogleBusyEvent[]>;
 

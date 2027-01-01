@@ -6,6 +6,7 @@ import { handle, json, preflight, HttpError } from "../_shared/http.ts";
 import { requireAdmin, serviceClient } from "../_shared/supabase.ts";
 import { addDays, isDateKey, localDateTimeToIso } from "../_shared/wita.ts";
 import {
+  googleDeleteEvent,
   googleFreeBusy,
   googleInsertEvent,
   googleUpdateEvent,
@@ -123,16 +124,44 @@ Deno.serve(async (req) => {
       if (error) throw error;
       if (!bookingRow) return json({ error: "Booking tidak ditemukan." }, 404);
       const booking = bookingRow as Row;
+      const previousEventId =
+        typeof booking.google_event_id === "string" && booking.google_event_id ? booking.google_event_id : null;
+
       if (booking.status !== "confirmed" && booking.status !== "completed") {
-        return json({ error: "Hanya booking terkonfirmasi yang disinkronkan ke Google Calendar." }, 400);
+        if (!previousEventId) {
+          return json({ googleEventId: null, status: "not_synced" });
+        }
+        try {
+          const cfg = await loadGoogleConfig(sb);
+          await googleDeleteEvent(cfg, previousEventId);
+          const { error: clearError } = await sb
+            .from("bookings")
+            .update({
+              google_event_id: null,
+              calendar_sync_status: "not_synced",
+              calendar_sync_error: null,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", booking.id);
+          if (clearError) throw clearError;
+          return json({ googleEventId: null, status: "not_synced" });
+        } catch (deleteError) {
+          const message = deleteError instanceof Error ? deleteError.message : "Gagal menghapus acara Google Calendar.";
+          await sb
+            .from("bookings")
+            .update({
+              calendar_sync_status: "failed",
+              calendar_sync_error: message.slice(0, 500),
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", booking.id);
+          return json({ googleEventId: previousEventId, status: "failed", error: message });
+        }
       }
 
       const cfg = await loadGoogleConfig(sb);
       const { data: settingsRow } = await sb.from("settings").select("*").eq("id", 1).maybeSingle();
       const event = buildEvent(booking, (settingsRow as Row | null) ?? null);
-
-      const previousEventId =
-        typeof booking.google_event_id === "string" && booking.google_event_id ? booking.google_event_id : null;
 
       try {
         let eventId: string | null = previousEventId;

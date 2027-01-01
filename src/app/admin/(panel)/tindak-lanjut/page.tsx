@@ -55,9 +55,9 @@ const GROUPS: Array<{
   },
   {
     key: "reminder",
-    label: "Pengingat H-1",
-    description: "Booking terkonfirmasi untuk jadwal besok.",
-    empty: "Tidak ada booking terkonfirmasi untuk besok.",
+    label: "Pengingat jadwal",
+    description: "Booking terkonfirmasi di dalam jendela pengingat yang diatur.",
+    empty: "Tidak ada booking terkonfirmasi di dalam jendela pengingat.",
     icon: CalendarClock,
     tone: "rose",
   },
@@ -89,7 +89,7 @@ export default function AdminFollowUpPage() {
   }, []);
 
   const buckets = useMemo(
-    () => (snapshot ? buildFollowUpBuckets(snapshot, new Date()) : null),
+    () => (snapshot ? buildFollowUpBuckets(snapshot, new Date(), snapshot.settings.reminderMinutes) : null),
     [snapshot],
   );
 

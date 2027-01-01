@@ -781,6 +781,13 @@ export function createSeedState(now: Date = new Date()): AdminData {
       eventAddress: "",
       eventMapsUrl: "",
       peopleCount: null,
+      transportFee: 0,
+      addonFee: 0,
+      addonNote: "",
+      manualDiscount: 0,
+      discountAmount: 0,
+      voucherCode: "",
+      isManual: false,
       holdExpiresAt: null,
       googleEventId: null,
       calendarSyncStatus: "not_synced",
@@ -1736,6 +1743,19 @@ export function createSeedState(now: Date = new Date()): AdminData {
     expenses,
     reviews,
     customerNotes,
+    bookingRequests: [],
+    briefings: [],
+    vouchers: [
+      {
+        id: "d0000000-0000-4000-8000-000000000001",
+        code: "RIAS10",
+        discountType: "percent",
+        value: 10,
+        minAmount: 0,
+        isActive: true,
+        createdAt: nowIso,
+      },
+    ],
   };
 }
 

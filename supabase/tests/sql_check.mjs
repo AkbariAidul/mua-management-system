@@ -11,6 +11,7 @@ const migration6 = readFileSync(new URL("../migrations/0006_reviews_auto_publish
 const migration7 = readFileSync(new URL("../migrations/0007_complete_booking_settled.sql", import.meta.url), "utf8");
 const migration8 = readFileSync(new URL("../migrations/0008_operations_roles_push.sql", import.meta.url), "utf8");
 const migration9 = readFileSync(new URL("../migrations/0009_booking_people_count.sql", import.meta.url), "utf8");
+const migration10 = readFileSync(new URL("../migrations/0010_operational_features.sql", import.meta.url), "utf8");
 
 const ID = {
   svcWisuda: "10000000-0000-4000-8000-000000000001",
@@ -1183,6 +1184,193 @@ await db.query(`select public.admin_verify_payment(p_payment_id => $1, p_account
   assert.equal((await one(`select count(*)::int as c from pg_proc where proname = 'secure_create_booking'`)).c, 2);
   assert.equal((await one(`select people_count from bookings where id = $1`, [bookingPeopleSession.booking.id])).people_count, 3);
   ok("migration 0009: overload jumlah orang, validasi 1..100, harga sesi & per jam dikali orang, kompatibilitas 9 argumen, idempoten");
+}
+
+/* -------------------- operational features (0010) ------------------------- */
+{
+  await setActor("postgres");
+  assert.equal(
+    (await one(`select count(*)::int as c from information_schema.columns where table_schema = 'public' and table_name = 'bookings' and column_name = 'transport_fee'`)).c,
+    0,
+    "kolom tambahan belum ada sebelum 0010",
+  );
+  await db.exec(migration10);
+
+  await setActor("authenticated", "Owner@Aliyya.local");
+
+  // Voucher dikelola admin (authenticated owner/staff).
+  await db.query(`insert into public.vouchers (code, discount_type, value, min_amount, is_active) values ('RIAS10', 'percent', 10, 500000, true)`);
+  await expectError(
+    () => db.query(`insert into public.vouchers (code, discount_type, value) values ('RIAS10', 'percent', 5)`),
+    /duplicate key|unique constraint/,
+  );
+  await expectError(
+    () => db.query(`insert into public.vouchers (code, discount_type, value) values ('BAD', 'percent', 120)`),
+    /vouchers_value_check|check constraint/,
+  );
+
+  const day10 = addDaysKey(today, 10);
+  const day11 = addDaysKey(today, 11);
+  await setActor("authenticated", "Staff@Aliyya.local");
+  const manual = await callComposite(
+    `public.admin_save_booking(
+      p_booking_id => null, p_service_id => $1, p_start_at => $2::timestamptz, p_hours => null,
+      p_customer_name => 'Manual Satu', p_customer_phone => '081234567894', p_notes => 'Datang langsung',
+      p_location_type => 'onsite', p_event_address => 'Jl. Melati No. 5', p_event_maps_url => 'https://maps.app.goo.gl/abc',
+      p_people_count => 2, p_payment_option => 'dp', p_transport_fee => 50000, p_addon_fee => 25000,
+      p_addon_note => 'Hair do', p_manual_discount => 10000, p_voucher_code => 'rias10')`,
+    [ID.svcWisuda, witaIso(day10, "10:00")],
+  );
+  assert.equal(manual.status, "confirmed");
+  assert.equal(manual.is_manual, true);
+  assert.equal(manual.people_count, 2);
+  assert.equal(manual.location_type, "onsite");
+  assert.equal(manual.transport_fee, 50000);
+  assert.equal(manual.addon_fee, 25000);
+  assert.equal(manual.addon_note, "Hair do");
+  assert.equal(manual.manual_discount, 10000);
+  assert.equal(manual.discount_amount, 70000);
+  assert.equal(manual.voucher_code, "RIAS10");
+  assert.equal(manual.total_amount, 695000);
+  assert.equal(manual.dp_percent, 30);
+  assert.equal(manual.amount_due, 208500);
+  assert.equal(manual.payment_status, "unpaid");
+  assert.equal(manual.hold_expires_at, null);
+
+  await expectError(
+    () => db.query(
+      `select public.admin_save_booking(null, $1, $2::timestamptz, null, 'Manual Dua', '081234567895', '', 'studio', '', '', 1, 'full', 0, 0, '', 0, 'SALAH')`,
+      [ID.svcWisuda, witaIso(day10, "14:00")],
+    ),
+    /voucher tidak valid/i,
+  );
+  await expectError(
+    () => db.query(
+      `select public.admin_save_booking(null, $1, $2::timestamptz, null, 'Manual Tiga', '081234567895', '', 'onsite', '', '', 1, 'full', 0, 0, '', 0, '')`,
+      [ID.svcWisuda, witaIso(day10, "14:00")],
+    ),
+    /Alamat lokasi onsite wajib/,
+  );
+  await expectError(
+    () => db.query(
+      `select public.admin_save_booking(null, $1, $2::timestamptz, null, 'Manual Empat', '081234567895', '', 'studio', '', '', 0, 'full', 0, 0, '', 0, '')`,
+      [ID.svcWisuda, witaIso(day10, "14:00")],
+    ),
+    /Jumlah orang/,
+  );
+  await expectError(
+    () => db.query(
+      `select public.admin_save_booking(null, $1, $2::timestamptz, null, 'Manual Negatif', '081234567895', '', 'studio', '', '', 1, 'full', -1, 0, '', 0, '')`,
+      [ID.svcWisuda, witaIso(day10, "14:00")],
+    ),
+    /Biaya dan diskon harus/,
+  );
+
+  // Ubah booking: jumlah orang 1, tanpa biaya/diskon/voucher -> harga dasar.
+  const updated = await callComposite(
+    `public.admin_save_booking(
+      p_booking_id => $1, p_service_id => $2, p_start_at => $3::timestamptz, p_hours => null,
+      p_customer_name => 'Manual Satu Diubah', p_customer_phone => '081234567894', p_notes => '',
+      p_location_type => 'studio', p_event_address => '', p_event_maps_url => '',
+      p_people_count => 1, p_payment_option => 'full', p_transport_fee => 0, p_addon_fee => 0,
+      p_addon_note => '', p_manual_discount => 0, p_voucher_code => '')`,
+    [manual.id, ID.svcWisuda, witaIso(day10, "11:00")],
+  );
+  assert.equal(updated.customer_name, "Manual Satu Diubah");
+  assert.equal(updated.people_count, 1);
+  assert.equal(updated.total_amount, 350000);
+  assert.equal(updated.amount_due, 350000);
+  assert.equal(updated.payment_option, "full");
+  assert.equal(updated.location_type, "studio");
+  assert.equal(updated.discount_amount, 0);
+  await expectError(
+    () => db.query(`select public.admin_save_booking($1, $2, $3::timestamptz, null, 'Valid Diedit', '081234567895', '', 'studio', '', '', 1, 'full', 0, 0, '', 0, '')`, [bookingA.booking.id, ID.svcWisuda, witaIso(day10, "15:00")]),
+    /tidak bisa diubah/,
+  );
+
+  // Pengajuan klien: ubah jadwal lalu setujui.
+  const reqRe = await one(
+    `insert into public.booking_requests (booking_id, type, status, requested_start_at, reason)
+     values ($1, 'reschedule', 'pending', $2::timestamptz, 'Bentrok acara') returning *`,
+    [manual.id, witaIso(day11, "10:00")],
+  );
+  const resolvedRe = await callComposite(
+    `public.admin_resolve_booking_request(p_request_id => $1, p_action => 'approve', p_note => 'Disetujui')`,
+    [reqRe.id],
+  );
+  assert.equal(resolvedRe.status, "approved");
+  assert.equal(resolvedRe.admin_note, "Disetujui");
+  assert.ok(resolvedRe.resolved_at);
+  const moved = await one(`select start_at, end_at from bookings where id = $1`, [manual.id]);
+  assert.equal(new Date(moved.start_at).toISOString(), witaIso(day11, "10:00"));
+  assert.equal(new Date(moved.end_at).getTime() - new Date(moved.start_at).getTime(), 120 * 60000);
+  await expectError(
+    () => db.query(`select public.admin_resolve_booking_request($1, 'reject', '')`, [reqRe.id]),
+    /sudah diproses/,
+  );
+
+  // Pengajuan batal: setujui -> booking cancelled via admin_cancel_booking.
+  const manualCancel = await callComposite(
+    `public.admin_save_booking(
+      p_booking_id => null, p_service_id => $1, p_start_at => $2::timestamptz, p_hours => null,
+      p_customer_name => 'Manual Batal', p_customer_phone => '081234567896', p_notes => '',
+      p_location_type => 'studio', p_event_address => '', p_event_maps_url => '',
+      p_people_count => 1, p_payment_option => 'full', p_transport_fee => 0, p_addon_fee => 0,
+      p_addon_note => '', p_manual_discount => 0, p_voucher_code => '')`,
+    [ID.svcWisuda, witaIso(day10, "14:00")],
+  );
+  const reqCancel = await one(
+    `insert into public.booking_requests (booking_id, type, status, reason)
+     values ($1, 'cancel', 'pending', 'Sakit') returning *`,
+    [manualCancel.id],
+  );
+  const rejected = await callComposite(
+    `public.admin_resolve_booking_request(p_request_id => $1, p_action => 'reject', p_note => 'Bisa dijadwalkan ulang')`,
+    [reqCancel.id],
+  );
+  assert.equal(rejected.status, "rejected");
+  assert.equal((await one(`select status from bookings where id = $1`, [manualCancel.id])).status, "confirmed");
+  const reqCancel2 = await one(
+    `insert into public.booking_requests (booking_id, type, status, reason)
+     values ($1, 'cancel', 'pending', 'Sakit lagi') returning *`,
+    [manualCancel.id],
+  );
+  await db.query(`select public.admin_resolve_booking_request($1, 'approve', 'Dibatalkan')`, [reqCancel2.id]);
+  assert.equal((await one(`select status from bookings where id = $1`, [manualCancel.id])).status, "cancelled");
+
+  // Briefing + pengajuan: RLS admin boleh, anon ditolak.
+  await db.query(
+    `insert into public.booking_briefings (booking_id, theme, skin_condition, allergies, outfit, preferred_look, notes, reference_paths)
+     values ($1, 'Wisuda', 'Kering', 'Lateks', 'Kebaya', 'Natural', 'Datang pagi', array['briefing/a.webp'])`,
+    [manual.id],
+  );
+  await db.query(
+    `insert into public.booking_briefings (booking_id, theme) values ($1, 'Baru')
+     on conflict (booking_id) do update set theme = excluded.theme`,
+    [manual.id],
+  );
+  assert.equal((await one(`select theme, reference_paths from booking_briefings where booking_id = $1`, [manual.id])).theme, "Baru");
+  assert.equal((await one(`select count(*)::int as c from booking_requests`)).c, 3);
+
+  await setActor("anon");
+  await expectError(() => db.query(`select count(*)::int as c from booking_requests`), /permission denied|row-level security/);
+  await expectError(() => db.query(`select count(*)::int as c from booking_briefings`), /permission denied|row-level security/);
+  await expectError(() => db.query(`select count(*)::int as c from vouchers`), /permission denied|row-level security/);
+  await setActor("authenticated", "bukan@admin.local");
+  assert.equal((await one(`select count(*)::int as c from booking_requests`)).c, 0);
+  assert.equal((await one(`select count(*)::int as c from booking_briefings`)).c, 0);
+  assert.equal((await one(`select count(*)::int as c from vouchers`)).c, 0);
+  await expectError(
+    () => db.query(`select public.admin_save_booking(null, $1, $2::timestamptz, null, 'Nope', '081234567895', '', 'studio', '', '', 1, 'full', 0, 0, '', 0, '')`, [ID.svcWisuda, witaIso(day10, "16:00")]),
+    /Akses ditolak/,
+  );
+
+  await setActor("postgres");
+  await db.exec(migration10);
+  assert.equal((await one(`select count(*)::int as c from vouchers where code = 'RIAS10'`)).c, 1);
+  assert.equal((await one(`select count(*)::int as c from booking_requests`)).c, 3);
+  assert.equal((await one(`select total_amount from bookings where id = $1`, [manual.id])).total_amount, 350000);
+  ok("migration 0010: kolom biaya/diskon/voucher, booking manual/ubah, pengajuan klien, briefing, voucher RLS, idempoten");
 }
 
 await setActor("postgres");
