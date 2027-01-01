@@ -74,8 +74,10 @@ function buildEvent(booking: Row, settings: Row | null): CalendarEventInput {
   lines.push(`Lokasi: ${locationType === "onsite" ? "Onsite" : "Studio"}${location ? ` · ${location}` : ""}`);
   if (locationType === "onsite" && eventMapsUrl) lines.push(`Google Maps: ${eventMapsUrl}`);
   if (Number.isInteger(peopleCount) && peopleCount > 0) lines.push(`Jumlah orang: ${peopleCount}`);
+  const serviceName = String(booking.service_name).trim();
+  const titleService = /^makeup\b/i.test(serviceName) ? serviceName : `Makeup ${serviceName}`;
   return {
-    summary: `Makeup ${String(booking.service_name)} - ${String(booking.customer_name)}`,
+    summary: `${titleService} - ${String(booking.customer_name)}`,
     description: lines.join("\n"),
     location,
     startAt,

@@ -1170,7 +1170,15 @@ export const supabaseBackend: Backend = {
       },
       "Fitur booking manual",
     );
-    return mapBooking(data);
+    const booking = mapBooking(data);
+    if (booking.status === "confirmed" || booking.status === "completed") {
+      try {
+        await invokeFn("sync-calendar", { action: "sync", bookingId: booking.id });
+      } catch {
+        // Booking manual tetap tersimpan walau sinkron kalender gagal.
+      }
+    }
+    return booking;
   },
 
   async updateBooking(input: UpdateBookingInput): Promise<Booking> {

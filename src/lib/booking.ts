@@ -362,6 +362,19 @@ export function collectBusyIntervals(params: {
   return intervals;
 }
 
+/** Hides Google busy blocks that are just synced copies of local bookings. */
+export function excludeSyncedGoogleBusy(
+  busy: GoogleBusyEvent[],
+  bookings: Array<Pick<Booking, "startAt" | "endAt" | "status" | "googleEventId">>,
+): GoogleBusyEvent[] {
+  const ownEvents = new Set(
+    bookings
+      .filter((booking) => booking.googleEventId && (booking.status === "confirmed" || booking.status === "completed"))
+      .map((booking) => `${new Date(booking.startAt).getTime()}|${new Date(booking.endAt).getTime()}`),
+  );
+  return busy.filter((event) => !ownEvents.has(`${new Date(event.startAt).getTime()}|${new Date(event.endAt).getTime()}`));
+}
+
 export function getDayAvailability(params: {
   date: string;
   service: Pick<Service, "mode" | "durationMinutes" | "minHours" | "bufferMinutes">;

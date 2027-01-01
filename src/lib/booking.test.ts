@@ -6,6 +6,7 @@ import {
   calculateTotal,
   collectBusyIntervals,
   derivePaymentStatus,
+  excludeSyncedGoogleBusy,
   formatBookingLocationText,
   formatStudioAddress,
   generateStartTimes,
@@ -147,6 +148,35 @@ describe("slot generation", () => {
     expect(holdsSlot({ status: "confirmed", holdExpiresAt: null }, now)).toBe(true);
     expect(holdsSlot({ status: "completed", holdExpiresAt: null }, now)).toBe(true);
     expect(holdsSlot({ status: "cancelled", holdExpiresAt: null }, now)).toBe(false);
+  });
+
+  it("hides synced booking copies from Google busy", () => {
+    const busy = [
+      { startAt: "2027-01-01T00:00:00.000Z", endAt: "2027-01-01T02:00:00.000Z", title: "Sibuk (Google Calendar)" },
+      { startAt: "2027-01-01T03:00:00.000Z", endAt: "2027-01-01T04:00:00.000Z", title: "Sibuk (Google Calendar)" },
+      { startAt: "2027-01-01T05:00:00.000Z", endAt: "2027-01-01T06:00:00.000Z", title: "Sibuk (Google Calendar)" },
+    ];
+    const bookings = [
+      {
+        startAt: "2027-01-01T08:00:00+08:00",
+        endAt: "2027-01-01T10:00:00+08:00",
+        status: "confirmed" as const,
+        googleEventId: "evt-1",
+      },
+      {
+        startAt: "2027-01-01T11:00:00+08:00",
+        endAt: "2027-01-01T12:00:00+08:00",
+        status: "cancelled" as const,
+        googleEventId: "evt-2",
+      },
+      {
+        startAt: "2027-01-01T13:00:00+08:00",
+        endAt: "2027-01-01T14:00:00+08:00",
+        status: "confirmed" as const,
+        googleEventId: null,
+      },
+    ];
+    expect(excludeSyncedGoogleBusy(busy, bookings)).toEqual([busy[1], busy[2]]);
   });
 
   it("excludes slots conflicting with bookings, blocks, and Google busy", () => {

@@ -23,7 +23,7 @@ import { BookingStatusBadge } from "@/components/admin/StatusBadges";
 import { HintBanner } from "@/components/admin/AdminKit";
 import { Badge, Button, Card, PageHeader, useAction } from "@/components/ui";
 import { backend } from "@/lib/data";
-import { holdsSlot } from "@/lib/booking";
+import { excludeSyncedGoogleBusy, holdsSlot } from "@/lib/booking";
 import { addMinutes, formatDateID, formatTimeRange, minutesFromTime, timeFromMinutes, toDateKey, toTimeKey, todayDateKey, weekdayOfDate } from "@/lib/time";
 import { waLink } from "@/lib/utils";
 import type { Booking, GoogleBusyEvent, TimeBlock, WeeklyHour } from "@/lib/types";
@@ -103,6 +103,11 @@ export default function AdminCalendarPage() {
     [snapshot, nowIso],
   );
 
+  const visibleGoogleBusy = useMemo(
+    () => excludeSyncedGoogleBusy(googleBusy, snapshot?.bookings ?? []),
+    [googleBusy, snapshot?.bookings],
+  );
+
   const filterCounts = useMemo(() => {
     const counts: Record<string, number> = { all: activeBookings.length };
     for (const [key] of Object.entries(STATUS_COLOR)) {
@@ -138,7 +143,7 @@ export default function AdminCalendarPage() {
         extendedProps: { kind: "block" },
       });
     }
-    for (const [index, event] of googleBusy.entries()) {
+    for (const [index, event] of visibleGoogleBusy.entries()) {
       list.push({
         id: `google-${index}`,
         title: `Google: ${event.title || "Sibuk"}`,
@@ -152,7 +157,7 @@ export default function AdminCalendarPage() {
       });
     }
     return list;
-  }, [snapshot, activeBookings, statusFilter, googleBusy]);
+  }, [snapshot, activeBookings, statusFilter, visibleGoogleBusy]);
 
   const businessHours = useMemo(() => {
     const hours: WeeklyHour[] = snapshot?.weeklyHours ?? [];
@@ -366,7 +371,7 @@ export default function AdminCalendarPage() {
           className="xl:col-span-4"
           date={selectedDate}
           snapshot={snapshot}
-          googleBusy={googleBusy}
+          googleBusy={visibleGoogleBusy}
           nowIso={nowIso}
           busyLoading={busyLoading}
           onSelectDate={setSelectedDate}
