@@ -86,18 +86,8 @@ export function normalizeBookingLocation(input: BookingLocationInput): Normalize
   if (locationType === "onsite" && rawAddress.length < 5) {
     throw new Error("Alamat lokasi onsite wajib diisi minimal 5 karakter.");
   }
-  if (rawMaps.length > 500) throw new Error("Link Google Maps maksimal 500 karakter.");
-  if (rawMaps) {
-    let parsed: URL;
-    try {
-      parsed = new URL(rawMaps);
-    } catch {
-      throw new Error("Link Google Maps harus berupa URL http atau https yang valid.");
-    }
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-      throw new Error("Link Google Maps harus berupa URL http atau https yang valid.");
-    }
-  }
+  const mapsError = mapsUrlError(rawMaps);
+  if (mapsError) throw new Error(mapsError);
   const peopleCount = parsePeopleCount(input.peopleCount);
   return {
     locationType,
@@ -118,6 +108,19 @@ export function formatStudioAddress(settings?: { address?: string; city?: string
 export function googleMapsSearchUrl(query: string): string {
   const value = query.trim();
   return value ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(value)}` : "";
+}
+
+export function mapsUrlError(input: string): string | null {
+  const value = input.trim();
+  if (value.length > 500) return "Link Google Maps maksimal 500 karakter.";
+  if (!value) return null;
+  try {
+    const parsed = new URL(value);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") return null;
+  } catch {
+    // Fall through to the shared error message.
+  }
+  return "Link Google Maps harus berupa URL http atau https yang valid.";
 }
 
 export function formatBookingLocationText(

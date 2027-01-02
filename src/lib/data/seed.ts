@@ -288,6 +288,7 @@ export function createDemoSettings(): AdminSettings {
     whatsapp: "6281234567890",
     email: "hello@riasflow.id",
     address: "Banjarmasin, Kalimantan Selatan",
+    mapsUrl: "",
     city: "Banjarmasin",
     instagram: "@riasflow",
     tiktok: "",

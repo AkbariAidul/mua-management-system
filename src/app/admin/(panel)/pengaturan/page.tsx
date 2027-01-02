@@ -21,6 +21,7 @@ import { ImageDropzone } from "@/components/ImageDropzone";
 import { Button, Card, Field, Input, Modal, NumberInput, PageHeader, Select, Textarea, useAction, useToast } from "@/components/ui";
 import { backend } from "@/lib/data";
 import { resetDemoData } from "@/lib/data/demo";
+import { mapsUrlError } from "@/lib/booking";
 import { compressImage } from "@/lib/image";
 import {
   bookingsCsvRows,
@@ -44,6 +45,18 @@ import type { AdminSettings, BankAccount, DataUsage, TimeBlock, Voucher, Voucher
 const DAY_NAMES = ["Minggu", "Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
 const DATA_QUOTA_BYTES = 500 * 1024 * 1024;
 
+const SETTINGS_SECTIONS = [
+  { id: "profil", label: "Profil & kontak", icon: UserRound },
+  { id: "jam", label: "Jam operasional", icon: Clock },
+  { id: "pembayaran", label: "Pembayaran", icon: CreditCard },
+  { id: "voucher", label: "Voucher", icon: Tag },
+  { id: "blokir", label: "Blokir jadwal", icon: CalendarCog },
+  { id: "google", label: "Google Calendar", icon: Settings },
+  { id: "lain", label: "Lainnya", icon: Database },
+] as const;
+
+type SettingsSection = (typeof SETTINGS_SECTIONS)[number]["id"];
+
 const cleanHandle = (value: string) => value.replace(/^@/, "").replace(/[^a-zA-Z0-9._]/g, "");
 
 function newId(): string {
@@ -58,6 +71,7 @@ export default function AdminSettingsPage() {
 
   const [form, setForm] = useState<AdminSettings | null>(null);
   const [hours, setHours] = useState<WeeklyHour[] | null>(null);
+  const [activeSection, setActiveSection] = useState<SettingsSection>("profil");
   const [qrisUploading, setQrisUploading] = useState(false);
   const [heroUploading, setHeroUploading] = useState(false);
   const [aboutUploading, setAboutUploading] = useState(false);
@@ -73,6 +87,7 @@ export default function AdminSettingsPage() {
     if (!snapshot) return;
     setForm({
       ...snapshot.settings,
+      mapsUrl: snapshot.settings.mapsUrl ?? "",
       instagram: cleanHandle(snapshot.settings.instagram),
       tiktok: cleanHandle(snapshot.settings.tiktok),
       bankAccounts: snapshot.settings.bankAccounts.map((b) => ({ ...b })),
@@ -173,6 +188,7 @@ export default function AdminSettingsPage() {
   const saveAll = async () => {
     const dpPercent = Number(form.dpPercent);
     const holdMinutes = Number(form.holdMinutes);
+    const mapsUrl = (form.mapsUrl ?? "").trim();
     if (!form.brandName.trim()) {
       show("Nama brand wajib diisi.", "error");
       return;
@@ -183,6 +199,11 @@ export default function AdminSettingsPage() {
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       show("Format email tidak valid.", "error");
+      return;
+    }
+    const mapsError = mapsUrlError(mapsUrl);
+    if (mapsError) {
+      show(mapsError, "error");
       return;
     }
     if (!Number.isInteger(dpPercent) || dpPercent < 1 || dpPercent > 99) {
@@ -219,6 +240,7 @@ export default function AdminSettingsPage() {
         await backend.saveSettings({
           ...form,
           brandName: form.brandName.trim(),
+          mapsUrl,
           dpEnabled: Boolean(form.dpEnabled),
           dpPercent: Math.round(dpPercent),
           holdMinutes: Math.round(holdMinutes),
@@ -244,6 +266,8 @@ export default function AdminSettingsPage() {
     setHours((list) => (list ? list.map((h) => (h.weekday === weekday ? { ...h, ...patch } : h)) : list));
 
   const blocks = [...snapshot.timeBlocks].sort((a, b) => a.startAt.localeCompare(b.startAt));
+  const sectionClass = (section: SettingsSection) =>
+    `scroll-mt-24 p-5 sm:p-6${activeSection === section ? "" : " hidden"}`;
 
   return (
     <div className="space-y-5 pb-4">
@@ -258,30 +282,33 @@ export default function AdminSettingsPage() {
         }
       />
 
-      <div>
-        <nav className="no-scrollbar flex gap-5 overflow-x-auto border-b border-line">
-          {[
-            { href: "#profil", label: "Profil & kontak" },
-            { href: "#jam", label: "Jam operasional" },
-            { href: "#pembayaran", label: "Pembayaran" },
-            { href: "#voucher", label: "Voucher" },
-            { href: "#blokir", label: "Blokir jadwal" },
-            { href: "#google", label: "Google Calendar" },
-            { href: "#lain", label: "Lainnya" },
-          ].map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="-mb-px shrink-0 border-b-2 border-transparent pb-2 text-xs font-medium whitespace-nowrap text-muted transition-colors hover:border-ink hover:text-ink"
-            >
-              {item.label}
-            </a>
-          ))}
-        </nav>
-      </div>
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,15.5rem)_minmax(0,1fr)] lg:items-start">
+        <Card className="p-2 lg:sticky lg:top-20">
+          <nav aria-label="Bagian pengaturan" className="no-scrollbar flex gap-1.5 overflow-x-auto lg:flex-col">
+            {SETTINGS_SECTIONS.map((item) => {
+              const Icon = item.icon;
+              const active = activeSection === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveSection(item.id)}
+                  aria-current={active ? "true" : undefined}
+                  className={`flex shrink-0 items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium whitespace-nowrap transition-colors lg:w-full ${
+                    active ? "bg-brand-soft text-brand-deep" : "text-ink-2 hover:bg-paper hover:text-ink"
+                  }`}
+                >
+                  <Icon className={`h-4 w-4 shrink-0 ${active ? "text-brand" : "text-muted"}`} />
+                  <span>{item.label}</span>
+                </button>
+              );
+            })}
+          </nav>
+        </Card>
 
+        <div className="min-w-0 space-y-5">
       {/* Profil & kontak */}
-      <Card id="profil" className="scroll-mt-24 p-5 sm:p-6">
+      <Card id="profil" className={sectionClass("profil")}>
         <div className="flex items-start gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-paper text-brand">
             <UserRound className="h-5 w-5" />
@@ -323,7 +350,7 @@ export default function AdminSettingsPage() {
           </Field>
           <Field
             label="Alamat studio (opsional)"
-            hint="Tulis alamat lengkap agar tampil ke klien. Link Google Maps mengikuti alamat ini."
+            hint="Tulis alamat lengkap studio agar tampil ke klien."
           >
             <Input
               value={form.address}
@@ -334,6 +361,20 @@ export default function AdminSettingsPage() {
           </Field>
           <Field label="Kota / area layanan">
             <Input value={form.city} onChange={(e) => set("city", e.target.value)} placeholder="Makassar" maxLength={60} />
+          </Field>
+          <Field
+            label="Link Google Maps (opsional)"
+            hint="Tempel link Google Maps lokasi studio. Tampil sebagai tombol buka lokasi di halaman booking dan status booking."
+            className="sm:col-span-2"
+          >
+            <Input
+              value={form.mapsUrl ?? ""}
+              onChange={(e) => set("mapsUrl", e.target.value)}
+              placeholder="https://maps.app.goo.gl/..."
+              inputMode="url"
+              maxLength={500}
+              autoComplete="off"
+            />
           </Field>
           <Field label="Instagram" hint="Username tanpa @">
             <Input
@@ -386,7 +427,7 @@ export default function AdminSettingsPage() {
       </Card>
 
       {/* Jam operasional */}
-      <Card id="jam" className="scroll-mt-24 p-5 sm:p-6">
+      <Card id="jam" className={sectionClass("jam")}>
         <div className="flex items-start gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-ochre-soft text-ochre">
             <Clock className="h-5 w-5" />
@@ -440,7 +481,7 @@ export default function AdminSettingsPage() {
       </Card>
 
       {/* Pembayaran */}
-      <Card id="pembayaran" className="scroll-mt-24 p-5 sm:p-6">
+      <Card id="pembayaran" className={sectionClass("pembayaran")}>
         <div className="flex items-start gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-moss-soft text-moss">
             <CreditCard className="h-5 w-5" />
@@ -616,7 +657,7 @@ export default function AdminSettingsPage() {
       </Card>
 
       {/* Voucher */}
-      <Card id="voucher" className="scroll-mt-24 p-5 sm:p-6">
+      <Card id="voucher" className={sectionClass("voucher")}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-paper text-brand">
@@ -681,7 +722,7 @@ export default function AdminSettingsPage() {
       </Card>
 
       {/* Blokir jadwal */}
-      <Card id="blokir" className="scroll-mt-24 p-5 sm:p-6">
+      <Card id="blokir" className={sectionClass("blokir")}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-paper text-muted">
@@ -734,7 +775,7 @@ export default function AdminSettingsPage() {
       </Card>
 
       {/* Google Calendar */}
-      <Card id="google" className="scroll-mt-24 p-5 sm:p-6">
+      <Card id="google" className={sectionClass("google")}>
         <div className="flex items-start gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-paper text-brand">
             <Settings className="h-5 w-5" />
@@ -776,7 +817,7 @@ export default function AdminSettingsPage() {
       </Card>
 
       {/* Lain-lain */}
-      <Card id="lain" className="scroll-mt-24 p-5 sm:p-6">
+      <Card id="lain" className={sectionClass("lain")}>
         <div className="flex items-start gap-3">
           <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-soft text-brand-deep">
             <Database className="h-5 w-5" />
@@ -868,6 +909,8 @@ export default function AdminSettingsPage() {
           <Save className="h-4 w-4" />
           Simpan semua pengaturan
         </Button>
+      </div>
+        </div>
       </div>
 
       {blockModal ? (

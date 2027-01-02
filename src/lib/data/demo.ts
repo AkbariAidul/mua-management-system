@@ -109,6 +109,7 @@ function loadState(): AdminData {
   if (!Array.isArray(state.bookingRequests)) state.bookingRequests = [];
   if (!Array.isArray(state.briefings)) state.briefings = [];
   if (!Array.isArray(state.vouchers)) state.vouchers = [];
+  if (typeof state.settings.mapsUrl !== "string") state.settings.mapsUrl = "";
   for (const booking of state.bookings) {
     booking.locationType = booking.locationType === "onsite" ? "onsite" : "studio";
     booking.eventAddress = typeof booking.eventAddress === "string" ? booking.eventAddress : "";
@@ -966,6 +967,7 @@ export const demoBackend: Backend = {
     const next: AdminSettings = {
       ...settings,
       brandName: settings.brandName.trim(),
+      mapsUrl: (settings.mapsUrl ?? "").trim(),
       whatsapp: settings.whatsapp.trim(),
       dpPercent: Math.round(settings.dpPercent),
       holdMinutes: Math.round(settings.holdMinutes),

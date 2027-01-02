@@ -21,7 +21,7 @@ import { WhatsAppIcon } from "@/components/WhatsAppIcon";
 import { SmartImage } from "@/components/SmartImage";
 import { TurnstileWidget, turnstileEnabled } from "@/components/TurnstileWidget";
 import { Badge, Button, Card, Field, Input, LoadingBlock, Textarea } from "@/components/ui";
-import { BOOKING_LOCATION_LABEL, SLOT_STEP_MINUTES, formatStudioAddress, googleMapsSearchUrl } from "@/lib/booking";
+import { BOOKING_LOCATION_LABEL, SLOT_STEP_MINUTES, formatStudioAddress } from "@/lib/booking";
 import { addDays, formatDateID, formatDateShort, formatTimeRange, isDateKey, toTimeKey, todayDateKey, weekdayOfDate } from "@/lib/time";
 import { formatIDR, waLink } from "@/lib/utils";
 import { useBooking } from "./BookingProvider";
@@ -134,7 +134,7 @@ export function BookingStep({ step }: { step: BookingStepId }) {
   const waNumber = settings?.whatsapp ?? "";
   const brandName = settings?.brandName || "RiasFlow";
   const studioAddress = formatStudioAddress(settings);
-  const studioMapsUrl = googleMapsSearchUrl(studioAddress);
+  const studioMapsUrl = (settings?.mapsUrl ?? "").trim();
 
   if (quoteToken && quoteState === "missing") {
     return (

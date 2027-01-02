@@ -165,7 +165,7 @@ function BookingListPage() {
     <div className="space-y-5">
       <PageHeader
         title="Booking"
-        description="Semua booking dari halaman publik dan booking manual. Verifikasi pembayaran, catat pelunasan, selesaikan layanan, dan sinkron kalender."
+        description="Kelola booking, verifikasi pembayaran, dan sinkron kalender."
         actions={
           <>
             <CsvButton

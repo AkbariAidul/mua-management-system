@@ -13,6 +13,7 @@ import {
   googleMapsSearchUrl,
   getDayAvailability,
   holdsSlot,
+  mapsUrlError,
   normalizeBookingLocation,
   normalizeFeeAmount,
   resolveBookingPricing,
@@ -333,5 +334,13 @@ describe("booking operational location", () => {
       "https://www.google.com/maps/search/?api=1&query=Jl.%20Studio%20No.%201%2C%20Makassar",
     );
     expect(googleMapsSearchUrl("   ")).toBe("");
+  });
+
+  it("validates studio maps link separately from address", () => {
+    expect(mapsUrlError("")).toBeNull();
+    expect(mapsUrlError("https://maps.app.goo.gl/abc")).toBeNull();
+    expect(mapsUrlError("bukan link")).toContain("http");
+    expect(mapsUrlError("ftp://example.com/maps")).toContain("http");
+    expect(mapsUrlError(`https://maps.app.goo.gl/${"a".repeat(480)}`)).toContain("500");
   });
 });

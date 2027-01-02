@@ -58,6 +58,7 @@ export interface SiteSettings {
   whatsapp: string;
   email: string;
   address: string;
+  mapsUrl: string;
   city: string;
   instagram: string;
   tiktok: string;

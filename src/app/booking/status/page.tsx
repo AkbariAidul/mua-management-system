@@ -31,8 +31,6 @@ import {
   PAYMENT_METHOD_LABEL,
   PAYMENT_STATUS_LABEL,
   formatBookingLocationText,
-  formatStudioAddress,
-  googleMapsSearchUrl,
   resolveBookingPricing,
 } from "@/lib/booking";
 import { formatDateRangeLong, formatDateTimeID, localDateTimeToIso, toDateKey, toTimeKey, todayDateKey } from "@/lib/time";
@@ -343,7 +341,7 @@ function StatusContent({
   const mapsUrl =
     booking.locationType === "onsite"
       ? booking.eventMapsUrl
-      : googleMapsSearchUrl(formatStudioAddress(settings));
+      : (settings.mapsUrl ?? "").trim();
 
   const notifMessage = `Halo ${brandName}! Saya sudah transfer untuk booking ${booking.code} (${booking.serviceName}) sebesar ${formatIDR(payAmount)}. Bukti bayar sudah saya unggah di link status. Mohon dibantu verifikasi ya. Terima kasih!`;
 

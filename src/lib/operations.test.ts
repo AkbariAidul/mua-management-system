@@ -26,6 +26,7 @@ const SETTINGS: SiteSettings = {
   whatsapp: "628111111111",
   email: "hello@example.com",
   address: "Jl. Studio No. 1",
+  mapsUrl: "",
   city: "Makassar",
   instagram: "",
   tiktok: "",

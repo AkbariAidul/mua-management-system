@@ -34,7 +34,7 @@ export default function AdminCustomersPage() {
     return summaries.filter(
       (customer) =>
         customer.name.toLowerCase().includes(needle) ||
-        customer.phone.includes(phoneNeedle) ||
+        (phoneNeedle.length > 0 && customer.phone.includes(phoneNeedle)) ||
         customer.lastServiceName.toLowerCase().includes(needle) ||
         customer.notes.toLowerCase().includes(needle),
     );
