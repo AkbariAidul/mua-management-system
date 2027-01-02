@@ -1061,6 +1061,7 @@ await db.query(`select public.admin_verify_payment(p_payment_id => $1, p_account
     `with u as (update public.weekly_hours set open_time = '10:30' where weekday = 1 returning 1) select count(*)::int as c from u`,
   );
   assert.equal(ownerUpdated.c, 1, "owner can update weekly_hours");
+  await db.query(`update public.weekly_hours set open_time = '08:00' where weekday = 1`);
   await db.query(`insert into public.customer_notes (phone, notes) values ('081234567890', 'Alergi lateks')`);
   await db.query(
     `insert into public.push_subscriptions (endpoint, p256dh, auth) values ('https://push.example/owner', 'k', 'a')`,
@@ -1371,6 +1372,37 @@ await db.query(`select public.admin_verify_payment(p_payment_id => $1, p_account
   assert.equal((await one(`select count(*)::int as c from booking_requests`)).c, 3);
   assert.equal((await one(`select total_amount from bookings where id = $1`, [manual.id])).total_amount, 350000);
   ok("migration 0010: kolom biaya/diskon/voucher, booking manual/ubah, pengajuan klien, briefing, voucher RLS, idempoten");
+}
+
+await setActor("postgres");
+{
+  const migration11 = readFileSync(new URL("../migrations/0011_settings_maps_url.sql", import.meta.url), "utf8");
+  await db.exec(migration11);
+  await db.exec(migration11);
+  assert.equal((await one(`select maps_url from public.public_settings`)).maps_url, "");
+  const bankRows = await all(`select id, bank_name, account_number, account_holder, accounting_account_id, is_active, sort_order from bank_accounts`);
+  const banks = bankRows.map((b) => ({
+    id: b.id,
+    bankName: b.bank_name,
+    accountNumber: b.account_number,
+    accountHolder: b.account_holder,
+    accountingAccountId: b.accounting_account_id,
+    isActive: b.is_active,
+    sortOrder: b.sort_order,
+  }));
+  const payload = { brandName: "RiasFlow", dpPercent: 30, holdMinutes: 60, reminderMinutes: [1440, 120], mapsUrl: " https://maps.app.goo.gl/abc " };
+  await setActor("authenticated", "Owner@Aliyya.local");
+  await db.query(`select public.admin_save_settings(p_settings => $1::jsonb, p_banks => $2::jsonb)`, [JSON.stringify(payload), JSON.stringify(banks)]);
+  assert.equal((await one(`select maps_url from settings where id = 1`)).maps_url, "https://maps.app.goo.gl/abc");
+  await setActor("anon");
+  assert.equal((await one(`select maps_url from public.public_settings`)).maps_url, "https://maps.app.goo.gl/abc");
+  await setActor("authenticated", "Owner@Aliyya.local");
+  await expectError(
+    () => db.query(`select public.admin_save_settings(p_settings => $1::jsonb, p_banks => $2::jsonb)`, [JSON.stringify({ ...payload, mapsUrl: "bukan link" }), JSON.stringify(banks)]),
+    /Link Google Maps/,
+  );
+  await setActor("postgres");
+  ok("migration 0011: kolom maps_url terpisah, view publik, validasi RPC, idempoten");
 }
 
 await setActor("postgres");
