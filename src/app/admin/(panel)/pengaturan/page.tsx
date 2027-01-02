@@ -15,7 +15,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { useAdmin } from "@/components/admin/AdminShell";
-import { CsvButton, HintBanner } from "@/components/admin/AdminKit";
+import { CsvButton } from "@/components/admin/AdminKit";
 import { CHART_COLORS, DonutChart, DonutLegend } from "@/components/admin/Charts";
 import { ImageDropzone } from "@/components/ImageDropzone";
 import { Button, Card, Field, Input, Modal, NumberInput, PageHeader, Select, Textarea, useAction, useToast } from "@/components/ui";
@@ -359,13 +359,9 @@ export default function AdminSettingsPage() {
               maxLength={160}
             />
           </Field>
-          <Field label="Kota / area layanan">
-            <Input value={form.city} onChange={(e) => set("city", e.target.value)} placeholder="Makassar" maxLength={60} />
-          </Field>
           <Field
             label="Link Google Maps (opsional)"
             hint="Tempel link Google Maps lokasi studio. Tampil sebagai tombol buka lokasi di halaman booking dan status booking."
-            className="sm:col-span-2"
           >
             <Input
               value={form.mapsUrl ?? ""}
@@ -808,12 +804,6 @@ export default function AdminSettingsPage() {
             </p>
           </div>
         </div>
-
-        <HintBanner tone="sky" className="mt-4">
-          Koneksi Google Calendar membutuhkan service account yang dibuat owner di Google Cloud dan dibagikan akses ke
-          kalender. Langkah lengkap ada di <span className="tabular-nums">docs/SETUP.md</span>. Tanpa itu, sinkronisasi
-          kalender akan menampilkan pesan gagal di halaman booking/kalender.
-        </HintBanner>
       </Card>
 
       {/* Lain-lain */}
